@@ -1578,11 +1578,11 @@ class Films::MatcherTest < ActiveSupport::TestCase
   end
 
   test "falls back to trigram similarity for a near miss" do
-    create_film(title: "Lawrence of Arabia", year: 1962)
+    create_film(title: "The Lord of the Rings: The Fellowship of the Ring", year: 2001)
 
-    result = match("Lawrence of Arabea")
+    result = match("Lord of the Rings The Fellowship of the Rin")
 
-    assert_equal "Lawrence of Arabia", result.film&.title
+    assert_equal "The Lord of the Rings: The Fellowship of the Ring", result.film&.title
     assert_operator result.film_alias.confidence, :>=, Films::Matcher::TRIGRAM_THRESHOLD
     assert_operator result.film_alias.confidence, :<, 1.0
   end
