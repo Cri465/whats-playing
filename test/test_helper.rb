@@ -9,3 +9,9 @@ module ActiveSupport
     include Factories
   end
 end
+
+module ActionDispatch
+  class IntegrationTest
+    include Devise::Test::IntegrationHelpers
+  end
+end

@@ -10,4 +10,9 @@ module Factories
     Cinema.create!(chain: chain || create_chain, name:, site_slug:,
                    latitude:, longitude:, **extra)
   end
+
+  def create_user(email: nil, password: "password123", **extra)
+    User.create!(email: email || "user#{SecureRandom.hex(4)}@example.test",
+                 password:, **extra)
+  end
 end
