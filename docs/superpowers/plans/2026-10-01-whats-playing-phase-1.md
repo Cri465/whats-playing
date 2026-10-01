@@ -2523,14 +2523,12 @@ class CreateShowings < ActiveRecord::Migration[8.1]
     # Every query of interest starts from geography, so cinema leads.
     add_index :showings, [ :cinema_id, :starts_at ]
     add_index :showings, [ :cinema_id, :external_id ], where: "external_id IS NOT NULL"
-    add_index :showings, :scrape_run_id, name: "index_showings_on_scrape_run"
   end
 end
 ```
 
-`t.references :scrape_run` already creates an index, so the explicit
-`add_index :showings, :scrape_run_id` is redundant — delete that line if the
-migration errors with "index already exists".
+`t.references :scrape_run` already creates the `scrape_run_id` index, so no
+explicit `add_index` for it is needed.
 
 - [ ] **Step 4: Write the models**
 
@@ -4081,7 +4079,7 @@ class ShowingsNearQuery
     scope = Showing
       .live
       .joins(:cinema, release: :film)
-      .includes(:cinema, release: :film)
+      .preload(:cinema, release: :film)
       .merge(Cinema.geocoded)
       .where(starts_at: from.beginning_of_day..to.end_of_day)
       .select("showings.*", Arel.sql("#{distance_sql} AS distance_miles"))
@@ -4136,9 +4134,9 @@ alias — ActiveRecord exposes selected aliases as attributes.
 bin/rails test test/queries/showings_near_query_test.rb
 ```
 
-Expected: PASS, 24 runs. If the N+1 test fails, `includes` is being
-discarded by the custom `select` — add `.preload(:cinema, release: :film)`
-instead of `includes`.
+Expected: PASS, 24 runs. `preload` is used rather than `includes` because a
+custom `select` can cause `includes` to be discarded, reintroducing the N+1
+the test guards against.
 
 - [ ] **Step 6: Commit**
 
