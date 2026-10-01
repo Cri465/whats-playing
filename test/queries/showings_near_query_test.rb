@@ -79,6 +79,14 @@ class ShowingsNearQueryTest < ActiveSupport::TestCase
     assert_equal 1, query(radius_miles: -5).radius_miles
   end
 
+  test "falls back to the default radius for a non-numeric value" do
+    # These arrive as query-string parameters, so a junk value is a matter of
+    # when, not if. Falling back beats raising on a URL someone mistyped.
+    assert_equal 10, query(radius_miles: "abc").radius_miles
+    assert_equal 10, query(radius_miles: nil).radius_miles
+    assert_equal 10, query(radius_miles: "").radius_miles
+  end
+
   # --- dates ---
 
   test "includes showings inside the window" do
@@ -112,6 +120,12 @@ class ShowingsNearQueryTest < ActiveSupport::TestCase
   test "treats a non-positive day count as one day" do
     assert_equal 1, query(days: 0).days
     assert_equal 1, query(days: -3).days
+  end
+
+  test "falls back to the default day count for a non-numeric value" do
+    assert_equal 7, query(days: "soon").days
+    assert_equal 7, query(days: nil).days
+    assert_equal 7, query(days: "").days
   end
 
   # --- kind filter ---

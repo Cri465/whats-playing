@@ -30,13 +30,16 @@ class ShowingsNearQuery
 
     base_scope = base_scope.where(releases: { kind: kinds }) if kinds.any?
 
-    # Use a subquery approach to make .count work with the custom select
+    # Wrapped in a subquery because `.count` on a relation carrying a computed
+    # column folds the whole select list into COUNT(), which Postgres rejects.
     subquery = base_scope
       .select("showings.*", Arel.sql("#{distance_sql} AS distance_miles"))
       .to_sql
 
     Showing
       .from("(#{subquery}) AS showings")
+      # preload, not includes: includes can collapse into a join that discards
+      # the custom select, taking distance_miles with it.
       .preload(:cinema, release: :film)
       .order(Arel.sql("starts_at, distance_miles"))
   end
