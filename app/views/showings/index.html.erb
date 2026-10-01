@@ -1,0 +1,62 @@
+<h1>What's Playing</h1>
+
+<% unless @located %>
+  <p>
+    We do not know where you are yet. Phase 1 has no location lookup, so set a
+    location on your account to see nearby showings.
+  </p>
+<% end %>
+
+<% if @located %>
+  <form method="get" action="<%= showings_path %>">
+    <label>Radius (miles) <input type="number" name="radius" value="<%= @query.radius_miles %>"></label>
+    <label>Days <input type="number" name="days" value="<%= @query.days %>"></label>
+    <label>
+      Kind
+      <select name="kind">
+        <option value="">Everything</option>
+        <% Release::KINDS.each do |kind| %>
+          <option value="<%= kind %>" <%= "selected" if @query.kinds.include?(kind) %>>
+            <%= kind.humanize %>
+          </option>
+        <% end %>
+      </select>
+    </label>
+    <button type="submit">Show</button>
+  </form>
+
+  <% if @days_by_date.empty? %>
+    <p>No showings found within <%= @query.radius_miles %> miles over the next <%= @query.days %> days.</p>
+  <% else %>
+    <% @days_by_date.each do |date, showings| %>
+      <section data-day="<%= date.iso8601 %>">
+        <h2><%= date.strftime("%A %-d %B") %></h2>
+        <ul>
+          <% showings.each do |showing| %>
+            <li>
+              <strong><%= showing.release.film.title %></strong>
+              <%= showing.starts_at.strftime("%H:%M") %>
+              &middot; <%= showing.cinema.name %>
+              <% if showing.screen_name.present? %>(<%= showing.screen_name %>)<% end %>
+              &middot; <%= number_with_precision(showing.distance_miles, precision: 1) %> mi
+              <% showing_badges(showing).each do |badge| %>
+                <span data-badge><%= badge %></span>
+              <% end %>
+              <small><%= engagement_window(showing.release) %></small>
+              <% if showing.booking_url.present? %>
+                <a href="<%= showing.booking_url %>">Book</a>
+              <% end %>
+            </li>
+          <% end %>
+        </ul>
+      </section>
+    <% end %>
+  <% end %>
+<% end %>
+
+<% if @unmatched_count.positive? %>
+  <p>
+    <span data-unmatched-count><%= @unmatched_count %></span>
+    scraped title(s) could not be matched to a film yet.
+  </p>
+<% end %>
