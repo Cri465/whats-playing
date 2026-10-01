@@ -105,6 +105,13 @@ class Showings::ImporterTest < ActiveSupport::TestCase
     assert_equal 1, Showing.count
   end
 
+  test "re-importing with nil screen_name creates no duplicates" do
+    import(rows: [ row(screen_name: nil) ])
+    import(rows: [ row(screen_name: nil) ])
+
+    assert_equal 1, Showing.count
+  end
+
   test "re-importing updates mutable fields in place" do
     import(rows: [ row(booking_url: "https://example.test/old") ])
     import(rows: [ row(booking_url: "https://example.test/new") ])
@@ -200,7 +207,7 @@ class Showings::ImporterTest < ActiveSupport::TestCase
     assert_equal 1, Showing.live.count, "stale data beats missing data"
   end
 
-  test "a failure part-way through rolls back everything it had written" do
+  test "a nil raw_title mid-batch is skipped and the run succeeds" do
     rows = [ row(external_id: "x-1"), row(raw_title: nil, external_id: "x-2") ]
 
     run = Showings::Importer.call(
@@ -211,6 +218,26 @@ class Showings::ImporterTest < ActiveSupport::TestCase
     # A nil raw_title is skipped rather than fatal, so this run succeeds.
     assert_equal "succeeded", run.status
     assert_equal 1, Showing.count
+  end
+
+  test "a failure mid-batch rolls back everything it had written" do
+    call_count = 0
+    original_method = Releases::Resolver.method(:call)
+
+    Releases::Resolver.define_singleton_method(:call) do |**kwargs|
+      call_count += 1
+      raise ActiveRecord::StatementInvalid, "constraint violation" if call_count == 2
+      original_method.call(**kwargs)
+    end
+
+    rows = [ row(external_id: "x-1"), row(external_id: "x-2", starts_at: Time.utc(2026, 10, 4, 14, 0)) ]
+    run = import(rows: rows)
+
+    assert_equal "failed", run.status
+    assert_match "constraint violation", run.error_message
+    assert_equal 0, Showing.count, "first row's write must be rolled back"
+  ensure
+    Releases::Resolver.define_singleton_method(:call, original_method)
   end
 
   test "a database failure rolls the whole run back" do

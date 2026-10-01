@@ -34,8 +34,10 @@ module Showings
                     showings_created: created, showings_updated: updated,
                     showings_skipped: skipped)
       rescue StandardError => e
-        run.update!(status: "failed", finished_at: Time.current,
-                    error_message: "#{e.class}: #{e.message}")
+        backtrace_line = e.backtrace&.first
+        message = "#{e.class}: #{e.message}"
+        message += " (#{backtrace_line})" if backtrace_line
+        run.update!(status: "failed", finished_at: Time.current, error_message: message)
       end
 
       run
@@ -56,7 +58,9 @@ module Showings
     def import_rows(run)
       rows = scraper.fetch_showings(cinemas)
 
-      # If scraper succeeded but returned no rows, it scraped all cinemas and found nothing
+      # If scraper succeeded but returned no rows, it scraped all cinemas and found nothing.
+      # Scrapers must raise on failure and never return [] silently; a scraper that swallowed
+      # an error and returned [] would withdraw the whole chain.
       @seen_cinema_ids = cinemas.map(&:id) if rows.empty?
 
       rows.each { |data| import_row(data, run) }
