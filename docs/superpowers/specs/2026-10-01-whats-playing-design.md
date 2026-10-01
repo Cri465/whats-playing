@@ -72,7 +72,7 @@ FilmAlias     film (nullable), raw_title, source_chain (nullable),
               confidence
 Release       film, kind, label, starts_on, ends_on
 Showing       release, cinema, starts_at, screen_name,
-              attributes (string array), booking_url, external_id,
+              formats (string array), booking_url, external_id,
               scrape_run, withdrawn_at
 ScrapeRun     chain, status, started_at, finished_at,
               showings_created, showings_updated, error_message
@@ -174,8 +174,10 @@ and used where a chain exposes stable identifiers.
 
 No `Screen` table. Chains report auditorium names inconsistently, and what
 matters is the format, not the room. `screen_name` is free text;
-`attributes` is a string array holding `IMAX`, `70mm`, `Dolby`, `subtitled`
-and similar.
+`formats` is a string array holding `IMAX`, `70mm`, `Dolby`, `subtitled`
+and similar. It is named `formats` rather than `attributes` because
+`attributes` is a core ActiveRecord method and a column of that name would
+shadow it.
 
 No price on Showing. Chains vary too much and it does not affect the
 decision the app supports.
@@ -324,7 +326,7 @@ answer: the showing still appears in listings, merely unflagged.
 stripped. Those tokens are the highest-signal data in the system for this
 problem: `4K restoration`, `anniversary`, `in 70mm` and `Q&A` are how a
 showing is known to be a re-release or a one-off. `Showings::Importer`
-uses them to set `Release.kind` and populate `Showing.attributes`. The
+uses them to set `Release.kind` and populate `Showing.formats`. The
 noise that breaks matching is the same noise that answers "what is special
 this week."
 
@@ -351,7 +353,7 @@ In the order to be written:
 1. `Geo::Haversine` — known UK coordinate pairs against known distances in
    miles.
 2. `Films::TitleNormalizer` — a table of roughly thirty real chain-site
-   titles with expected cleaned title, year, inferred kind and attributes.
+   titles with expected cleaned title, year, inferred kind and formats.
 3. `ShowingsNearQuery` — venues at plotted distances; radius boundary
    includes and excludes correctly, date range clamps, `kind` filter
    isolates re-releases.
@@ -374,6 +376,6 @@ In the order to be written:
 ## Interface
 
 One `ShowingsController#index`: plain ERB, `radius` and `days` params,
-grouped by day, re-releases and special attributes flagged. Deliberately
+grouped by day, re-releases and special formats flagged. Deliberately
 unstyled. It proves the query works end to end and gives phase 4 something
 to replace rather than invent.
