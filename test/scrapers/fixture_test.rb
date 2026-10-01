@@ -1,4 +1,5 @@
 require "test_helper"
+require "socket"
 
 class Scrapers::FixtureTest < ActiveSupport::TestCase
   setup do
@@ -100,8 +101,22 @@ class Scrapers::FixtureTest < ActiveSupport::TestCase
     write_fixture([ { cinema_site_slug: "the-ritzy", raw_title: "Anora",
                       starts_in_days: 1, time: "18:00" } ])
 
-    # Fixture scraper reads from disk only - verified by implementation inspection
-    # No HTTP client libraries are used in app/services/scrapers/fixture.rb
-    assert_equal 1, Scrapers::Fixture.new(chain: @chain).fetch_showings([ @cinema ]).size
+    # Phase 1 forbids network access outright, so prove it rather than assert
+    # that we looked. Every HTTP client ultimately opens a TCP socket, so
+    # refusing to open one catches any of them.
+    attempts = []
+    original = TCPSocket.method(:open)
+    TCPSocket.define_singleton_method(:open) do |*args, **kwargs, &block|
+      attempts << args
+      original.call(*args, **kwargs, &block)
+    end
+
+    begin
+      assert_equal 1, Scrapers::Fixture.new(chain: @chain).fetch_showings([ @cinema ]).size
+    ensure
+      TCPSocket.define_singleton_method(:open, original)
+    end
+
+    assert_empty attempts, "scraper opened a TCP socket"
   end
 end
