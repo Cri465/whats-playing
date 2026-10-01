@@ -113,10 +113,12 @@ module Showings
       # Only showings still ahead of us can be withdrawn. A screening that
       # already happened is absent from today's listings because it is over,
       # not because it was cancelled, and withdrawing it would misrecord it.
+      # Use IS DISTINCT FROM to include NULL scrape_run_ids (orphaned showings
+      # from pruned runs).
       Showing.live
              .upcoming
              .where(cinema_id: seen_cinema_ids)
-             .where.not(scrape_run_id: run.id)
+             .where("scrape_run_id IS DISTINCT FROM ?", run.id)
              .update_all(withdrawn_at: Time.current)
     end
 

@@ -164,6 +164,17 @@ class Showings::ImporterTest < ActiveSupport::TestCase
                  "a past screening is absent from listings because it is over, not cancelled"
   end
 
+  test "a live showing with null scrape_run_id is withdrawn if absent from new listings" do
+    future = 3.days.from_now.change(hour: 19, min: 30)
+    release = create_release(film: @anora, starts_on: future.to_date)
+    showing = create_showing(release: release, cinema: @ritzy, starts_at: future, scrape_run_id: nil)
+
+    import(rows: [ row ])
+
+    assert_not_nil showing.reload.withdrawn_at,
+                   "orphaned showings from pruned scrape runs must be withdrawable"
+  end
+
   # --- unmatched and unknown input ---
 
   test "an unmatchable title is skipped and recorded as an unmatched alias" do
