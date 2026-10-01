@@ -40,4 +40,17 @@ class ChainTest < ActiveSupport::TestCase
 
     assert_equal [ live ], Chain.active.to_a
   end
+
+  test "destroying a chain destroys its film_aliases, cinemas and scrape_runs" do
+    chain = create_chain
+    cinema = create_cinema(chain: chain)
+    scrape_run = create_scrape_run(chain: chain)
+    film_alias = FilmAlias.create!(raw_title: "Test Film", source_chain: chain)
+
+    assert_difference -> { FilmAlias.count } => -1,
+                      -> { Cinema.count } => -1,
+                      -> { ScrapeRun.count } => -1 do
+      chain.destroy!
+    end
+  end
 end
