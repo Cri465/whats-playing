@@ -1,0 +1,16 @@
+{
+  "showings": [
+    { "cinema_site_slug": "soho", "raw_title": "The Thing [1982] + Q&A",
+      "starts_in_days": 2, "time": "20:00", "screen_name": "Screen 1", "external_id": "cz-1" },
+    { "cinema_site_slug": "soho", "raw_title": "Anora",
+      "starts_in_days": 1, "time": "18:30", "external_id": "cz-2" },
+    { "cinema_site_slug": "bloomsbury", "raw_title": "Stalker (1979) Remastered",
+      "starts_in_days": 6, "time": "19:15", "screen_name": "Screen 3", "external_id": "cz-3" },
+    { "cinema_site_slug": "mayfair", "raw_title": "Dune: Part Two",
+      "starts_in_days": 4, "time": "19:45", "formats": [ "Dolby" ], "external_id": "cz-4" },
+    { "cinema_site_slug": "aldgate", "raw_title": "Vertigo",
+      "starts_in_days": 3, "time": "15:00", "external_id": "cz-5" },
+    { "cinema_site_slug": "venue-we-do-not-know-about", "raw_title": "Anora",
+      "starts_in_days": 2, "time": "19:00", "external_id": "cz-6" }
+  ]
+}
