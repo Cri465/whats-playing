@@ -122,11 +122,28 @@ class ShowingsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "root path serves the listings" do
+    create_listing(title: "Anora")
     sign_in @user
 
     get root_path
 
     assert_response :success
+    assert_select "body", text: /Anora/
+    assert_select "body", text: /Curzon Soho/
+  end
+
+  test "renders a showing with no screen name without a dangling separator" do
+    # Most scraped listings carry no screen, so this is the common case, not
+    # an edge one. An empty screen_name must not leave "()" on the page.
+    listing = create_listing(title: "Anora")
+    listing.update!(screen_name: "")
+    sign_in @user
+
+    get showings_path
+
+    assert_response :success
+    assert_select "body", text: /Anora/
+    assert_no_match(/\(\s*\)/, response.body, "empty screen_name left a bare () on the page")
   end
 
   test "shows the unmatched title backlog as a count" do
