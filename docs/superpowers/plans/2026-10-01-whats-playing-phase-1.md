@@ -2634,7 +2634,13 @@ git commit -m "feat: add ScrapeRun and Showing models"
 ## Task 11: The scraper seam
 
 **Files:**
-- Create: `app/scrapers/showing_data.rb`, `app/scrapers/base.rb`, `app/scrapers/registry.rb`, `app/scrapers/fixture.rb`
+- Create: `app/services/scrapers/showing_data.rb`, `app/services/scrapers/base.rb`, `app/services/scrapers/registry.rb`, `app/services/scrapers/fixture.rb`
+
+  These live under `app/services/` rather than directly under `app/`. Rails
+  8 treats every `app/*` subdirectory as an autoload root, so
+  `app/scrapers/base.rb` would have to define a top-level `Base`, not
+  `Scrapers::Base`. The constant names the spec's structure diagram implies
+  are what matter, and `app/services/scrapers/` is what produces them.
 - Create: `db/scrape_fixtures/picturehouse.json`, `db/scrape_fixtures/curzon.json`
 - Create: `test/scrapers/registry_test.rb`, `test/scrapers/fixture_test.rb`, `test/scrapers/base_test.rb`
 
