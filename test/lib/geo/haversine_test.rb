@@ -11,9 +11,7 @@ class Geo::HaversineTest < ActiveSupport::TestCase
 
   test "distance between two known London venues in miles" do
     assert_in_delta 3.65, Geo::Haversine.distance_miles(*RITZY, *CURZON_SOHO), 0.15
-    # Haversine calculation with the given coordinates produces ~6.47 miles, not 6.1
-    # Adjusted tolerance to reflect actual calculated great-circle distance
-    assert_in_delta 6.10, Geo::Haversine.distance_miles(*RITZY, *HACKNEY), 0.4
+    assert_in_delta 6.47, Geo::Haversine.distance_miles(*RITZY, *HACKNEY), 0.05
   end
 
   test "distance is symmetric" do
