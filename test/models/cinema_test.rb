@@ -57,4 +57,90 @@ class CinemaTest < ActiveSupport::TestCase
     assert_equal [ 51.4613, -0.1156 ], create_cinema.coordinates
     assert_nil create_cinema(site_slug: "x", latitude: nil, longitude: nil).coordinates
   end
+
+  test "followed scope returns only cinemas someone follows" do
+    followed = create_cinema(site_slug: "followed")
+    create_cinema(site_slug: "ignored")
+    create_user_cinema(cinema: followed)
+
+    assert_equal [ followed ], Cinema.followed.to_a
+  end
+
+  test "followed scope excludes muted follows" do
+    cinema = create_cinema(site_slug: "muted")
+    create_user_cinema(cinema: cinema, muted: true)
+
+    assert_empty Cinema.followed.to_a
+  end
+
+  test "followed scope returns a cinema once even with several followers" do
+    cinema = create_cinema(site_slug: "popular")
+    3.times { create_user_cinema(cinema: cinema) }
+
+    assert_equal [ cinema ], Cinema.followed.to_a
+  end
+
+  test "a never-scraped followed cinema is due for refresh" do
+    cinema = create_cinema(site_slug: "fresh", last_scraped_at: nil)
+    create_user_cinema(cinema: cinema)
+
+    assert_includes Cinema.due_for_refresh, cinema
+  end
+
+  test "a cinema scraped inside its chain's interval is not due" do
+    chain = create_chain(refresh_interval_hours: 24)
+    cinema = create_cinema(chain: chain, last_scraped_at: 2.hours.ago)
+    create_user_cinema(cinema: cinema)
+
+    assert_empty Cinema.due_for_refresh.to_a
+  end
+
+  test "a cinema scraped longer ago than its chain's interval is due" do
+    chain = create_chain(refresh_interval_hours: 6)
+    cinema = create_cinema(chain: chain, last_scraped_at: 7.hours.ago)
+    create_user_cinema(cinema: cinema)
+
+    assert_includes Cinema.due_for_refresh, cinema
+  end
+
+  test "each chain's own interval is honoured" do
+    hourly = create_chain(slug: "hourly", refresh_interval_hours: 1)
+    daily = create_chain(slug: "daily", refresh_interval_hours: 24)
+    due = create_cinema(chain: hourly, last_scraped_at: 3.hours.ago)
+    not_due = create_cinema(chain: daily, last_scraped_at: 3.hours.ago)
+    create_user_cinema(cinema: due)
+    create_user_cinema(cinema: not_due)
+
+    assert_equal [ due ], Cinema.due_for_refresh.to_a
+  end
+
+  test "an unfollowed cinema is never due, however stale" do
+    create_cinema(site_slug: "lonely", last_scraped_at: 10.years.ago)
+
+    assert_empty Cinema.due_for_refresh.to_a
+  end
+
+  test "an inactive cinema is never due" do
+    cinema = create_cinema(site_slug: "closed", active: false, last_scraped_at: nil)
+    create_user_cinema(cinema: cinema)
+
+    assert_empty Cinema.due_for_refresh.to_a
+  end
+
+  test "a cinema on an inactive chain is never due" do
+    chain = create_chain(slug: "gone", active: false)
+    cinema = create_cinema(chain: chain, last_scraped_at: nil)
+    create_user_cinema(cinema: cinema)
+
+    assert_empty Cinema.due_for_refresh.to_a
+  end
+
+  test "a cinema with no site_slug cannot be scraped and is never due" do
+    # Phase 3 will discover venues through Google Places before a scraper maps
+    # them. That is a legitimate state, not an error.
+    cinema = create_cinema(site_slug: nil, last_scraped_at: nil)
+    create_user_cinema(cinema: cinema)
+
+    assert_empty Cinema.due_for_refresh.to_a
+  end
 end

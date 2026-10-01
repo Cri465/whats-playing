@@ -35,4 +35,12 @@ module Factories
                     cinema: cinema || @cinema || create_cinema,
                     starts_at:, **extra)
   end
+
+  def create_user_cinema(user: nil, cinema: nil, **extra)
+    UserCinema.create!(user: user || create_user, cinema: cinema || create_cinema, **extra)
+  end
+
+  def create_user_film(user: nil, film: nil, **extra)
+    UserFilm.create!(user: user || create_user, film: film || create_film, **extra)
+  end
 end

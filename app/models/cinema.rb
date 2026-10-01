@@ -14,6 +14,24 @@ class Cinema < ApplicationRecord
   scope :active, -> { where(active: true) }
   scope :geocoded, -> { where.not(latitude: nil).where.not(longitude: nil) }
 
+  scope :scrapable, -> { active.where.not(site_slug: nil).joins(:chain).merge(Chain.active) }
+
+  scope :followed, lambda {
+    where(id: UserCinema.active.select(:cinema_id))
+  }
+
+  # Phase 2 schedules work over this scope, staggered through the day rather
+  # than as one nightly batch. The interval is a per-chain column, so a chain
+  # that needs six hours is a data change, not a code change.
+  scope :due_for_refresh, lambda {
+    scrapable
+      .followed
+      .where(
+        "cinemas.last_scraped_at IS NULL OR " \
+        "cinemas.last_scraped_at < (NOW() - (chains.refresh_interval_hours * INTERVAL '1 hour'))"
+      )
+  }
+
   def coordinates
     return nil if latitude.nil? || longitude.nil?
 
