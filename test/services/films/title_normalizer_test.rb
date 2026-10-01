@@ -153,4 +153,38 @@ class Films::TitleNormalizerTest < ActiveSupport::TestCase
     assert_equal "previewing the apocalypse", normalize("Previewing the Apocalypse").title
     assert_empty normalize("Previewing the Apocalypse").tokens
   end
+
+  test "does not strip 'with' from real titles" do
+    assert_equal "gone with the wind", normalize("Gone with the Wind").title
+    assert_equal "interview with the vampire", normalize("Interview with the Vampire").title
+    assert_equal "fire with fire", normalize("Fire with Fire").title
+  end
+
+  test "strips trailing guest list after separator" do
+    result = normalize("Anora + Q&A with Sean Baker")
+
+    assert_equal "anora", result.title
+    assert_equal [ "Q&A" ], result.tokens
+  end
+
+  test "strips trailing guest list when Q&A token is present" do
+    result = normalize("Anora Q&A with Sean Baker")
+
+    assert_equal "anora", result.title
+    assert_equal [ "Q&A" ], result.tokens
+  end
+
+  test "extracts the first plausible year when multiple are present" do
+    result = normalize("Some Film (1999) (2020)")
+
+    assert_equal 1999, result.year
+    assert_equal "some film 2020", result.title
+  end
+
+  test "a title that is only decoration yields empty title" do
+    result = normalize("IMAX")
+
+    assert_equal "", result.title
+    assert_equal [ "IMAX" ], result.tokens
+  end
 end

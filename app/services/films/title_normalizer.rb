@@ -29,7 +29,7 @@ module Films
       [ /\bq\s*&\s*a\b/,                                "Q&A" ],
       [ /\bpreviews?\b/,                                "preview" ],
       [ /\bscreenings?\b/,                              nil ],
-      [ /\bwith\s+.+\z/,                                nil ]
+      [ /[+\-–—:,]\s*with\s+.+\z/,                      nil ]
     ].freeze
 
     LEADING_ARTICLE = /\A(?:the|a|an)\s+/
@@ -53,7 +53,7 @@ module Films
 
         stripped = working.gsub(/[\(\[]\s*((?:18|19|20)\d{2})\s*[\)\]]/) do
           candidate = Regexp.last_match(1).to_i
-          if PLAUSIBLE_YEARS.cover?(candidate)
+          if found.nil? && PLAUSIBLE_YEARS.cover?(candidate)
             found = candidate
             " "
           else
@@ -72,6 +72,11 @@ module Films
 
           tokens << name if name
           working = working.gsub(pattern, " ")
+        end
+
+        # If Q&A was recognised, also strip trailing "with <names>" even without separator
+        if tokens.include?("Q&A")
+          working = working.gsub(/\bwith\s+.+\z/, " ")
         end
 
         [ tokens.uniq, working ]
