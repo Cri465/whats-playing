@@ -12,7 +12,7 @@ curzon = Chain.find_or_create_by!(slug: "curzon") do |chain|
   chain.base_url = "https://www.curzon.com"
 end
 
-VENUES = [
+venues = [
   [ picturehouse, "The Ritzy",               "the-ritzy",               "SW2 1JG", 51.4613, -0.1156 ],
   [ picturehouse, "Clapham Picturehouse",    "clapham-picturehouse",    "SW4 7UG", 51.4626, -0.1382 ],
   [ picturehouse, "Hackney Picturehouse",    "hackney-picturehouse",    "E8 1HE",  51.5470, -0.0552 ],
@@ -21,9 +21,9 @@ VENUES = [
   [ curzon,       "Curzon Bloomsbury",       "bloomsbury",              "WC1N 1AW", 51.5219, -0.1270 ],
   [ curzon,       "Curzon Mayfair",          "mayfair",                 "W1J 7TY", 51.5071, -0.1458 ],
   [ curzon,       "Curzon Aldgate",          "aldgate",                 "E1 8AL",  51.5143, -0.0755 ]
-].freeze
+]
 
-VENUES.each do |chain, name, slug, postcode, latitude, longitude|
+venues.each do |chain, name, slug, postcode, latitude, longitude|
   Cinema.find_or_create_by!(chain: chain, site_slug: slug) do |cinema|
     cinema.name = name
     cinema.postcode = postcode
@@ -35,16 +35,16 @@ end
 # Films arrive from seeds in phase 1 and from TMDB in phase 2. The matcher
 # never invents them, so anything the fixtures list that is absent here
 # becomes an unmatched FilmAlias — which is the backlog, working as intended.
-FILMS = [
+films = [
   [ "Vertigo", 1958, 128, "PG" ],
   [ "The Thing", 1982, 109, "18" ],
   [ "2001: A Space Odyssey", 1968, 149, "U" ],
   [ "Stalker", 1979, 162, "PG" ],
   [ "Dune: Part Two", 2024, 166, "12A" ],
   [ "Anora", 2024, 139, "18" ]
-].freeze
+]
 
-FILMS.each do |title, year, runtime, certificate|
+films.each do |title, year, runtime, certificate|
   Film.find_or_create_by!(title: title, year: year) do |film|
     film.runtime_minutes = runtime
     film.certificate = certificate
