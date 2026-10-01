@@ -7,6 +7,7 @@ module ActiveSupport
   class TestCase
     parallelize(workers: :number_of_processors)
     include Factories
+    include ActiveRecord::Assertions::QueryAssertions
   end
 end
 
