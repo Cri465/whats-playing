@@ -1,6 +1,7 @@
 module Factories
-  def create_chain(name: "Picturehouse", slug: "picturehouse", scraper_key: "fixture",
+  def create_chain(name: "Picturehouse", slug: nil, scraper_key: "fixture",
                    base_url: "https://example.test", **extra)
+    slug ||= "chain-#{SecureRandom.hex(4)}"
     Chain.create!(name:, slug:, scraper_key:, base_url:, **extra)
   end
 

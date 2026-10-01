@@ -34,4 +34,13 @@ class Geo::HaversineTest < ActiveSupport::TestCase
       Geo::Haversine.distance_sql(latitude: "51.5); drop table cinemas; --", longitude: 0)
     end
   end
+
+  test "distance_sql agrees with the Ruby implementation against real rows" do
+    cinema = create_cinema(latitude: HACKNEY[0], longitude: HACKNEY[1])
+    sql = Geo::Haversine.distance_sql(latitude: RITZY[0], longitude: RITZY[1])
+
+    from_db = Cinema.where(id: cinema.id).pick(Arel.sql("#{sql} AS distance")).to_f
+
+    assert_in_delta Geo::Haversine.distance_miles(*RITZY, *HACKNEY), from_db, 0.01
+  end
 end
