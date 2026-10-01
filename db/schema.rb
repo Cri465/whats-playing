@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_01_125615) do
+ActiveRecord::Schema[8.1].define(version: 2026_10_01_132142) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -74,6 +74,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_01_125615) do
     t.index ["tmdb_id"], name: "index_films_on_tmdb_id", unique: true, where: "(tmdb_id IS NOT NULL)"
   end
 
+  create_table "releases", force: :cascade do |t|
+    t.bigint "film_id", null: false
+    t.string "kind", null: false
+    t.string "label"
+    t.date "starts_on", null: false
+    t.date "ends_on", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["film_id", "kind", "starts_on"], name: "index_releases_on_film_id_and_kind_and_starts_on"
+    t.index ["film_id"], name: "index_releases_on_film_id"
+    t.index ["kind", "ends_on"], name: "index_releases_on_kind_and_ends_on"
+  end
+
   create_table "users", force: :cascade do |t|
     t.string "email", default: "", null: false
     t.string "encrypted_password", default: "", null: false
@@ -93,4 +106,5 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_01_125615) do
   add_foreign_key "cinemas", "chains"
   add_foreign_key "film_aliases", "chains", column: "source_chain_id"
   add_foreign_key "film_aliases", "films"
+  add_foreign_key "releases", "films"
 end

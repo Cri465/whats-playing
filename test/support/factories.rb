@@ -19,4 +19,9 @@ module Factories
   def create_film(title: "Vertigo", year: 1958, **extra)
     Film.create!(title:, year:, **extra)
   end
+
+  def create_release(film: nil, kind: "wide", starts_on: Date.new(2026, 10, 3), ends_on: nil, **extra)
+    Release.create!(film: film || create_film, kind:, starts_on:,
+                    ends_on: ends_on || starts_on, **extra)
+  end
 end
