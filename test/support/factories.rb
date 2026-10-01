@@ -15,4 +15,8 @@ module Factories
     User.create!(email: email || "user#{SecureRandom.hex(4)}@example.test",
                  password:, **extra)
   end
+
+  def create_film(title: "Vertigo", year: 1958, **extra)
+    Film.create!(title:, year:, **extra)
+  end
 end

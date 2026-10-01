@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_01_123510) do
+ActiveRecord::Schema[8.1].define(version: 2026_10_01_125615) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -45,6 +45,35 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_01_123510) do
     t.index ["latitude", "longitude"], name: "index_cinemas_on_latitude_and_longitude"
   end
 
+  create_table "film_aliases", force: :cascade do |t|
+    t.bigint "film_id"
+    t.bigint "source_chain_id"
+    t.string "raw_title", null: false
+    t.decimal "confidence", precision: 4, scale: 3, default: "0.0", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["film_id"], name: "index_film_aliases_on_film_id"
+    t.index ["raw_title", "source_chain_id"], name: "index_film_aliases_on_raw_title_and_source_chain_id", unique: true, where: "(source_chain_id IS NOT NULL)"
+    t.index ["raw_title"], name: "index_film_aliases_on_raw_title", unique: true, where: "(source_chain_id IS NULL)"
+    t.index ["source_chain_id"], name: "index_film_aliases_on_source_chain_id"
+  end
+
+  create_table "films", force: :cascade do |t|
+    t.string "title", null: false
+    t.string "normalized_title", null: false
+    t.integer "year"
+    t.integer "runtime_minutes"
+    t.string "certificate"
+    t.integer "tmdb_id"
+    t.text "synopsis"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["normalized_title", "year"], name: "index_films_on_normalized_title_and_year", unique: true, where: "(year IS NOT NULL)"
+    t.index ["normalized_title"], name: "index_films_on_normalized_title", unique: true, where: "(year IS NULL)"
+    t.index ["normalized_title"], name: "index_films_on_normalized_title_trgm", opclass: :gin_trgm_ops, using: :gin
+    t.index ["tmdb_id"], name: "index_films_on_tmdb_id", unique: true, where: "(tmdb_id IS NOT NULL)"
+  end
+
   create_table "users", force: :cascade do |t|
     t.string "email", default: "", null: false
     t.string "encrypted_password", default: "", null: false
@@ -62,4 +91,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_01_123510) do
   end
 
   add_foreign_key "cinemas", "chains"
+  add_foreign_key "film_aliases", "chains", column: "source_chain_id"
+  add_foreign_key "film_aliases", "films"
 end
