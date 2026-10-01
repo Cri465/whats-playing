@@ -147,6 +147,16 @@ class Showings::ImporterTest < ActiveSupport::TestCase
                  "a cinema the scraper returned nothing for must not be pruned"
   end
 
+  test "a showing that has already happened is never withdrawn" do
+    past = 2.days.ago.change(hour: 19, min: 30)
+    import(rows: [ row(starts_at: past, external_id: "x-past") ])
+
+    import(rows: [ row ])
+
+    assert_equal 0, Showing.withdrawn.count,
+                 "a past screening is absent from listings because it is over, not cancelled"
+  end
+
   # --- unmatched and unknown input ---
 
   test "an unmatchable title is skipped and recorded as an unmatched alias" do

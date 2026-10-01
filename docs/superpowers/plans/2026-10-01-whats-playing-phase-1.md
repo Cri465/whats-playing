@@ -3458,7 +3458,11 @@ module Showings
     def withdraw_unseen(run)
       return if seen_cinema_ids.empty?
 
+      # Only showings still ahead of us can be withdrawn. A screening that
+      # already happened is absent from today's listings because it is over,
+      # not because it was cancelled, and withdrawing it would misrecord it.
       Showing.live
+             .upcoming
              .where(cinema_id: seen_cinema_ids)
              .where.not(scrape_run_id: run.id)
              .update_all(withdrawn_at: Time.current)
