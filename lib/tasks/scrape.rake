@@ -2,13 +2,17 @@ namespace :scrape do
   desc "Import listings for every active chain through its registered scraper"
   task all: :environment do
     Chain.active.find_each do |chain|
-      run = Showings::Importer.call(chain: chain)
+      begin
+        run = Showings::Importer.call(chain: chain)
 
-      puts format(
-        "%-14s %-9s created=%d updated=%d skipped=%d %s",
-        chain.slug, run.status, run.showings_created, run.showings_updated,
-        run.showings_skipped, run.error_message
-      )
+        puts format(
+          "%-14s %-9s created=%d updated=%d skipped=%d %s",
+          chain.slug, run.status, run.showings_created, run.showings_updated,
+          run.showings_skipped, run.error_message
+        )
+      rescue StandardError => e
+        puts "%-14s %-9s %s" % [ chain.slug, "error", "#{e.class}: #{e.message}" ]
+      end
     end
   end
 

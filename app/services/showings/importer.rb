@@ -11,7 +11,7 @@ module Showings
 
     def initialize(chain:, scraper: nil)
       @chain = chain
-      @scraper = scraper || Scrapers::Registry.for(chain)
+      @scraper = scraper
       @created = 0
       @updated = 0
       @skipped = 0
@@ -24,6 +24,8 @@ module Showings
       run = ScrapeRun.create!(chain: chain, status: "running", started_at: Time.current)
 
       begin
+        @scraper ||= Scrapers::Registry.for(chain)
+
         ActiveRecord::Base.transaction do
           import_rows(run)
           withdraw_unseen(run)

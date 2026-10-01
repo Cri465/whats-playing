@@ -270,4 +270,16 @@ class Showings::ImporterTest < ActiveSupport::TestCase
 
     assert_equal "succeeded", run.status
   end
+
+  test "a chain with an unknown scraper_key creates a failed ScrapeRun" do
+    @chain.update!(scraper_key: "nonexistent")
+
+    run = Showings::Importer.call(chain: @chain)
+
+    assert_equal "failed", run.status
+    assert_match(/no scraper registered/i, run.error_message)
+    assert_match("nonexistent", run.error_message)
+    assert_not_nil run.finished_at
+    assert_equal 1, ScrapeRun.count
+  end
 end
