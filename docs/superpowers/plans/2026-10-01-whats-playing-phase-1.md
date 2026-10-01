@@ -907,7 +907,7 @@ class Films::TitleNormalizerTest < ActiveSupport::TestCase
   # --- basic cleaning ---
 
   test "downcases and collapses whitespace" do
-    assert_equal "the godfather part ii", normalize("  The   GODFATHER  Part II ").title
+    assert_equal "godfather part ii", normalize("  The   GODFATHER  Part II ").title
   end
 
   test "strips punctuation but keeps word boundaries" do
