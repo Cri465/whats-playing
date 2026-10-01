@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_01_132142) do
+ActiveRecord::Schema[8.1].define(version: 2026_10_01_132847) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -87,6 +87,41 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_01_132142) do
     t.index ["kind", "ends_on"], name: "index_releases_on_kind_and_ends_on"
   end
 
+  create_table "scrape_runs", force: :cascade do |t|
+    t.bigint "chain_id", null: false
+    t.string "status", default: "running", null: false
+    t.datetime "started_at"
+    t.datetime "finished_at"
+    t.integer "showings_created", default: 0, null: false
+    t.integer "showings_updated", default: 0, null: false
+    t.integer "showings_skipped", default: 0, null: false
+    t.text "error_message"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["chain_id", "status", "started_at"], name: "index_scrape_runs_on_chain_id_and_status_and_started_at"
+    t.index ["chain_id"], name: "index_scrape_runs_on_chain_id"
+  end
+
+  create_table "showings", force: :cascade do |t|
+    t.bigint "release_id", null: false
+    t.bigint "cinema_id", null: false
+    t.bigint "scrape_run_id"
+    t.datetime "starts_at", null: false
+    t.string "screen_name", default: "", null: false
+    t.string "formats", default: [], null: false, array: true
+    t.string "booking_url"
+    t.string "external_id"
+    t.datetime "withdrawn_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["cinema_id", "external_id"], name: "index_showings_on_cinema_id_and_external_id", where: "(external_id IS NOT NULL)"
+    t.index ["cinema_id", "release_id", "starts_at", "screen_name"], name: "index_showings_uniqueness", unique: true
+    t.index ["cinema_id", "starts_at"], name: "index_showings_on_cinema_id_and_starts_at"
+    t.index ["cinema_id"], name: "index_showings_on_cinema_id"
+    t.index ["release_id"], name: "index_showings_on_release_id"
+    t.index ["scrape_run_id"], name: "index_showings_on_scrape_run_id"
+  end
+
   create_table "users", force: :cascade do |t|
     t.string "email", default: "", null: false
     t.string "encrypted_password", default: "", null: false
@@ -107,4 +142,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_01_132142) do
   add_foreign_key "film_aliases", "chains", column: "source_chain_id"
   add_foreign_key "film_aliases", "films"
   add_foreign_key "releases", "films"
+  add_foreign_key "scrape_runs", "chains"
+  add_foreign_key "showings", "cinemas"
+  add_foreign_key "showings", "releases"
+  add_foreign_key "showings", "scrape_runs"
 end

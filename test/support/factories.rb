@@ -24,4 +24,15 @@ module Factories
     Release.create!(film: film || create_film, kind:, starts_on:,
                     ends_on: ends_on || starts_on, **extra)
   end
+
+  def create_scrape_run(chain: nil, status: "running", **extra)
+    ScrapeRun.create!(chain: chain || create_chain, status:,
+                      started_at: extra.delete(:started_at) || Time.current, **extra)
+  end
+
+  def create_showing(release: nil, cinema: nil, starts_at: Time.utc(2026, 10, 3, 19, 30), **extra)
+    Showing.create!(release: release || @release || create_release,
+                    cinema: cinema || @cinema || create_cinema,
+                    starts_at:, **extra)
+  end
 end
