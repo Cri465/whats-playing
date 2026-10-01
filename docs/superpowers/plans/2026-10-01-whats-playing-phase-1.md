@@ -1099,7 +1099,7 @@ module Films
       [ /\bq\s*&\s*a\b/,                                "Q&A" ],
       [ /\bpreviews?\b/,                                "preview" ],
       [ /\bscreenings?\b/,                              nil ],
-      [ /\bwith\s+.+\z/,                                nil ]
+      [ /[+\-–—:,]\s*with\s+.+\z/,                      nil ]
     ].freeze
 
     LEADING_ARTICLE = /\A(?:the|a|an)\s+/
@@ -1163,7 +1163,11 @@ end
 Two notes on the decoration list, both deliberate:
 
 - Entries with a `nil` name are removed without being recorded. `screening`
-  is noise on its own, and a trailing `with <names>` is a Q&A guest list.
+  is noise on its own, and a trailing `with <names>` is a Q&A guest list. The
+  `with` pattern must require a preceding separator (`+`, a dash, a colon or a
+  comma), or a `Q&A` token already recognised in the same title. An unanchored
+  `/\bwith\s+.+\z/` would destroy real titles — `Gone with the Wind` becomes
+  `gone`, `Interview with the Vampire` becomes `interview`.
 - `/\bq\s*&\s*a\b/` runs before punctuation is stripped, because stripping
   `&` first would leave `q a` and make the pattern unrecognisable.
 
