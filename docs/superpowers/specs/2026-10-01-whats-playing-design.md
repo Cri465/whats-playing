@@ -82,10 +82,11 @@ UserCinema    user, cinema, favourite, muted
 
 ### Film identity
 
-A `Film` is the work. A `Release` is a theatrical run of that work, with
-`kind` in `wide`, `limited`, `re_release`, `preview`, `special`. Showings
-belong to a Release, so "re-releases near me this week" is a column filter
-rather than a heuristic. One Film has many Releases over its lifetime.
+A `Film` is the work. A `Release` is a theatrical engagement of that work,
+with `kind` in `wide`, `limited`, `re_release`, `preview`, `special`.
+Showings belong to a Release, so "re-releases near me this week" is a
+column filter rather than a heuristic. One Film has many Releases over its
+lifetime.
 
 `FilmAlias` records the raw title string a chain's site used, pointing at
 the Film it resolved to. `raw_title` is unique per source chain. A miss
@@ -94,6 +95,62 @@ resolves; scraping never blocks on film identity.
 
 `normalized_title` is a stored column, unique with `year`, produced by
 `Films::TitleNormalizer`.
+
+Note on terminology: "run" is avoided throughout this document because it
+would otherwise name two unrelated things. `ScrapeRun` is one execution of
+one scraper and concerns provenance only; `Release` is a theatrical
+engagement and concerns a film's life in cinemas. The two never interact
+beyond `Showing` carrying a `scrape_run_id`.
+
+### Releases
+
+A `Release` groups showings into one engagement. It is derived from
+showings, never from aliases: `FilmAlias` answers "which film is this,"
+dates answer "which engagement is this." Keeping those separate is what
+lets the matcher ignore time entirely.
+
+Derivation, performed by `Showings::Importer` once it has a film and an
+inferred `kind`:
+
+1. Look for an existing Release for that `(film, kind)` whose date window
+   contains or abuts the showing's date.
+2. Found — attach the showing, widening `ends_on` if the showing is later.
+3. Not found — create a Release with `starts_on` and `ends_on` both set to
+   the showing's date.
+
+Two rules make this deterministic:
+
+- **Keyed by `(film, kind)`.** A film playing an ordinary week while also
+  having a single 70mm screening is two Releases. That is intended: the
+  special engagement must be filterable on its own.
+- **A 21-day gap closes a Release.** If the nearest known showing for that
+  `(film, kind)` is more than 21 days away, create a new Release rather
+  than widening the existing one. Without this, a 2026 re-release and a
+  2029 re-release of the same film would collapse into one Release
+  spanning three years. The threshold is a bound on *silence between
+  consecutive showings*, not on an engagement's length — it is safely
+  longer than any internal gap in a real engagement and far shorter than
+  the interval between re-releases.
+
+Nothing assumes a fixed duration. `starts_on` and `ends_on` are the
+earliest and latest observed showing dates: a one-night Q&A has a one-day
+window, a wide release may span months. A long engagement never trips the
+gap threshold, because no two of its consecutive showings are 21 days
+apart.
+
+**`ends_on` means "last showing currently known," not "closing date."**
+Chains publish a rolling window two to three weeks ahead, so an engagement
+in rude health always appears to end soon — that is the publishing horizon,
+not a closure. Consequently the interface must render this as "showing
+until at least 14 October" and never "ends 14 October." Treating the
+horizon as a closing date would make every healthy engagement look like it
+is about to end, which is precisely the false alarm this application
+exists to avoid.
+
+This derivation is inference and will occasionally be wrong: an engagement
+that pauses for four weeks and resumes becomes two Releases. That is
+acceptable, because `Release` exists to answer "is this special, and when
+can I see it," and two adjacent Releases still answer it correctly.
 
 ### Geography
 
@@ -245,6 +302,24 @@ against `Dune: Part Two`. Semantic similarity is the wrong axis. The pairs
 that should join differ only by string noise, which normalization handles
 directly.
 
+### Inferring `kind`
+
+Decoration tokens give `kind` when present: `Q&A` and `relaxed screening`
+imply `special`, `preview` implies `preview`, `4K restoration`,
+`remastered` and `anniversary` imply `re_release`.
+
+Chains frequently list a re-release as a bare title with no decoration at
+all, so a fallback is required: **if the Film's `year` is known and falls
+more than two years before the showing's date, default `kind` to
+`re_release`.** A 1958 film screening in 2026 is a re-release however the
+site titled it. Decoration tokens, where present, override the fallback
+with something more specific.
+
+The fallback depends on `Film.year` being populated — taken from the title
+where the site includes it, and filled reliably by TMDB in phase 2. A
+seeded Film with no year falls back to `wide`, which is the safe wrong
+answer: the showing still appears in listings, merely unflagged.
+
 `TitleNormalizer` returns both the cleaned title and the tokens it
 stripped. Those tokens are the highest-signal data in the system for this
 problem: `4K restoration`, `anniversary`, `in 70mm` and `Q&A` are how a
@@ -261,7 +336,7 @@ wraps each run in a transaction. On failure the `ScrapeRun` records
 data beats missing data, since a week-old listing is useful and an empty
 page is not.
 
-Showings absent from the latest successful run for a cinema are soft-pruned
+Showings absent from the latest successful `ScrapeRun` for a cinema are soft-pruned
 by setting `withdrawn_at`, not deleted, so a cancelled screening leaves a
 trace rather than vanishing.
 
@@ -282,13 +357,19 @@ In the order to be written:
    isolates re-releases.
 4. `Films::Matcher` — alias hit, normalized hit, punctuation and
    leading-article cases, trigram hit, miss creating an unmatched alias.
-5. `Showings::Importer` — fixture in, Showings out; re-running the same
+5. Release derivation — a showing within the gap threshold attaches and
+   widens `ends_on`; a showing beyond it creates a second Release; the same
+   film with two different `kind` values yields two Releases; a re-release
+   three years after an earlier one is a separate Release even when the
+   alias already exists; `kind` falls back to `re_release` from
+   `Film.year`, and to `wide` when the year is unknown.
+6. `Showings::Importer` — fixture in, Showings out; re-running the same
    fixture creates no duplicates, which is the real test of the unique
-   index; a raising scraper leaves prior data intact and marks the run
-   failed; withdrawn showings are flagged, not deleted.
-6. `Cinema.due_for_refresh` — interval honoured, unfollowed cinemas
+   index; a raising scraper leaves prior data intact and marks the
+   `ScrapeRun` failed; withdrawn showings are flagged, not deleted.
+7. `Cinema.due_for_refresh` — interval honoured, unfollowed cinemas
    excluded.
-7. Model validations, and one controller test for `ShowingsController#index`.
+8. Model validations, and one controller test for `ShowingsController#index`.
 
 ## Interface
 
