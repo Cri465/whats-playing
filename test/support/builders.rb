@@ -25,6 +25,13 @@ module Builders
     ScrapeRun.create!({ status: "running" }.merge(attrs)) { |run| run.chain ||= create_chain }
   end
 
+  def create_showing(**attrs)
+    Showing.create!({ starts_at: 2.days.from_now.change(usec: 0) }.merge(attrs)) do |showing|
+      showing.release ||= create_release(film: create_film(title: "Film #{next_builder_number}"))
+      showing.cinema ||= create_cinema
+    end
+  end
+
   private
 
   def next_builder_number

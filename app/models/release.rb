@@ -3,6 +3,7 @@ class Release < ApplicationRecord
   KINDS = %w[wide limited re_release preview special].freeze
 
   belongs_to :film, inverse_of: :releases
+  has_many :showings, dependent: :destroy
 
   before_validation { self.ends_on ||= starts_on }
 

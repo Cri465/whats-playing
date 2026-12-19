@@ -1,5 +1,6 @@
 class Cinema < ApplicationRecord
   belongs_to :chain
+  has_many :showings, dependent: :destroy
 
   normalizes :site_slug, with: ->(value) { value.strip.presence }
 
