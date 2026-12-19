@@ -37,7 +37,7 @@ module Films
       "preview" => /preview#{ENDS_DECORATION}/
     }.transform_values { |pattern| /(?<![\p{L}\p{N}])#{pattern}(?![\p{L}\p{N}])/ }.freeze
     # "with ..." to the end, only straight after a separator: "Gone with the Wind" stays whole.
-    GUEST_LIST = /[+\-\u2013\u2014:,]\s*with(?![\p{L}\p{N}]).*\z/m
+    GUEST_LIST = /[+\-\u2013\u2014:]\s*with(?![\p{L}\p{N}]).*\z/m
     ARTICLES = %w[the a an].freeze
     SCREENING = /(?<![\p{L}\p{N}])screenings?(?![\p{L}\p{N}])/
 

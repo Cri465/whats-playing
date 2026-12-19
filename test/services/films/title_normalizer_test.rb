@@ -163,7 +163,6 @@ class Films::TitleNormalizerTest < ActiveSupport::TestCase
       "Anora – with Sean Baker" => "anora",
       "Anora — with Sean Baker" => "anora",
       "Anora: with Sean Baker" => "anora",
-      "Anora, with Sean Baker" => "anora",
       "Gone with the Wind" => "gone with the wind",
       "Gone with the Wind + Q&A" => "gone with the wind",
       "Interview with the Vampire" => "interview with the vampire"
@@ -190,5 +189,10 @@ class Films::TitleNormalizerTest < ActiveSupport::TestCase
       result = Films::TitleNormalizer.call(raw)
       assert_equal expected, [ result.title, result.tokens ], raw
     end
+  end
+
+  test "a comma does not start a guest list" do
+    assert_equal "to sir with love", title("To Sir, with Love")
+    assert_equal "anora", title("Anora + with Sean Baker")
   end
 end
