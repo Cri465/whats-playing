@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_19_203523) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_19_203602) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -27,4 +27,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_203523) do
     t.datetime "updated_at", null: false
     t.index ["slug"], name: "index_chains_on_slug", unique: true
   end
+
+  create_table "cinemas", force: :cascade do |t|
+    t.bigint "chain_id", null: false
+    t.string "name", null: false
+    t.string "site_slug"
+    t.string "address"
+    t.string "postcode"
+    t.decimal "latitude", precision: 9, scale: 6
+    t.decimal "longitude", precision: 9, scale: 6
+    t.boolean "active", default: true, null: false
+    t.datetime "last_scraped_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["chain_id", "site_slug"], name: "index_cinemas_on_chain_id_and_site_slug", unique: true
+    t.index ["chain_id"], name: "index_cinemas_on_chain_id"
+  end
+
+  add_foreign_key "cinemas", "chains", on_delete: :cascade
 end
