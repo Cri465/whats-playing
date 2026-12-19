@@ -14,9 +14,19 @@ module Showings
       ActiveRecord::Base.transaction { import }
       @run.update!(status: "succeeded", finished_at: Time.current)
       @run
+    rescue StandardError, NotImplementedError => e
+      fail_run(e)
     end
 
     private
+
+    # The run row was made outside the transaction, so it survives the rollback;
+    # reloading drops the counts the rollback undid.
+    def fail_run(error)
+      @run.reload.update!(status: "failed", finished_at: Time.current,
+                          error_message: "#{error.class}: #{error.message} (#{error.backtrace&.first})")
+      @run
+    end
 
     def import
       cinemas = @chain.cinemas.active.where.not(site_slug: nil).to_a

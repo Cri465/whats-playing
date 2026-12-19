@@ -150,4 +150,55 @@ class Showings::ImporterTest < ActiveSupport::TestCase
     import(row(cinema_site_slug: "nowhere", raw_title: "Venue Unknown Film"))
     assert_not FilmAlias.exists?(raw_title: "Venue Unknown Film")
   end
+
+  class RaisingScraper
+    def initialize(error)
+      @error = error
+    end
+
+    def fetch_showings(_cinemas) = raise(@error)
+  end
+
+  class BrokenRow < Scrapers::ShowingData
+    def formats = raise("bad formats")
+  end
+
+  def assert_failed(run, error_class, message)
+    assert_equal "failed", run.reload.status
+    assert_match(/\A#{Regexp.escape(error_class)}: #{Regexp.escape(message)}.* \(.+:\d+/, run.error_message)
+    assert_equal NOW, run.finished_at
+  end
+
+  test "a scraper that raises gives a failed run" do
+    run = Showings::Importer.call(chain: @chain, scraper: RaisingScraper.new(RuntimeError.new("site down")))
+    assert_failed run, "RuntimeError", "site down"
+    assert_equal 0, Showing.count
+  end
+
+  test "a scraper raising NotImplementedError gives a failed run" do
+    run = Showings::Importer.call(chain: @chain, scraper: RaisingScraper.new(NotImplementedError.new("nope")))
+    assert_failed run, "NotImplementedError", "nope"
+  end
+
+  test "an unknown scraper key gives a failed run" do
+    chain = create_chain(scraper_key: "no_such_scraper")
+    create_cinema(chain: chain, site_slug: "ritzy")
+    run = Showings::Importer.call(chain: chain)
+    assert_failed run, "Scrapers::UnknownScraper", "No scraper registered"
+  end
+
+  test "an error after the first row is saved rolls the run back and leaves earlier showings alone" do
+    earlier = create_showing(cinema: @cinema, release: create_release(film: @film), scrape_run: create_scrape_run(chain: @chain))
+    broken = BrokenRow.new(cinema_site_slug: "ritzy", raw_title: "Vertigo", starts_at: NOW + 3.days)
+
+    run = nil
+    assert_no_difference "Showing.count" do
+      run = import(row, broken)
+    end
+
+    assert_failed run, "RuntimeError", "bad formats"
+    assert_equal 0, run.showings_created
+    assert_equal 0, Release.where.not(id: earlier.release_id).count
+    assert_equal earlier.attributes, earlier.reload.attributes
+  end
 end
