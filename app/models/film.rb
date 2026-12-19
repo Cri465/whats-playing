@@ -4,6 +4,7 @@ class Film < ApplicationRecord
   normalizes :tmdb_id, with: ->(value) { value.strip.presence }
 
   has_many :film_aliases, dependent: :nullify
+  has_many :releases, dependent: :destroy
 
   # Also before_save, so a save that skips validation still has its key.
   before_validation :set_normalized_title

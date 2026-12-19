@@ -17,6 +17,10 @@ module Builders
     Film.create!({ title: title, year: year }.merge(attrs))
   end
 
+  def create_release(**attrs)
+    Release.create!({ film: create_film, kind: "wide", starts_on: Date.new(2026, 6, 1) }.merge(attrs))
+  end
+
   private
 
   def next_builder_number

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_19_204329) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_19_204815) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -73,7 +73,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_204329) do
     t.index ["tmdb_id"], name: "index_films_on_tmdb_id", unique: true
   end
 
+  create_table "releases", force: :cascade do |t|
+    t.bigint "film_id", null: false
+    t.string "kind", null: false
+    t.string "label"
+    t.date "starts_on", null: false
+    t.date "ends_on", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["film_id"], name: "index_releases_on_film_id"
+  end
+
   add_foreign_key "cinemas", "chains", on_delete: :cascade
   add_foreign_key "film_aliases", "chains", column: "source_chain_id", on_delete: :cascade
   add_foreign_key "film_aliases", "films", on_delete: :nullify
+  add_foreign_key "releases", "films", on_delete: :cascade
 end
