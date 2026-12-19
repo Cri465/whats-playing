@@ -254,4 +254,21 @@ class Showings::ImporterTest < ActiveSupport::TestCase
     import
     assert_nil elsewhere.reload.withdrawn_at
   end
+
+  test "a skipped row protects the showing at the same cinema, time and screen" do
+    import(row(screen_name: "Screen 1"), row(starts_at: NOW + 3.days, screen_name: "Screen 1"), row(starts_at: NOW + 4.days, screen_name: "Screen 1"))
+
+    import(row(starts_at: NOW + 4.days, screen_name: "Screen 1"),
+           row(raw_title: "Vertigo Reworded Beyond Recognition", screen_name: "Screen 1"),
+           row(raw_title: "Vertigo Reworded Beyond Recognition", starts_at: NOW + 3.days, screen_name: "Screen 2"))
+
+    assert_nil Showing.find_by!(starts_at: NOW + 2.days).withdrawn_at
+    assert_equal NOW, Showing.find_by!(starts_at: NOW + 3.days).withdrawn_at
+  end
+
+  test "a skipped row at another time doesn't protect a showing" do
+    import(row(screen_name: "Screen 1"), row(starts_at: NOW + 4.days))
+    import(row(starts_at: NOW + 4.days), row(raw_title: "Vertigo Reworded Beyond Recognition", starts_at: NOW + 2.days + 1.hour, screen_name: "Screen 1"))
+    assert_equal NOW, Showing.find_by!(starts_at: NOW + 2.days).withdrawn_at
+  end
 end

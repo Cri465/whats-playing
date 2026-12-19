@@ -36,8 +36,9 @@ module Showings
       scraper = @scraper || Scrapers::Registry.for(@chain)
       rows = scraper.fetch_showings(cinemas)
       usable, unusable = rows.partition { |row| @cinemas_by_slug.key?(row.cinema_site_slug) && row.raw_title.present? && row.starts_at }
-      skip(unusable.size)
       @seen_ids = []
+      @skipped_keys = Set.new
+      unusable.each { |row| skip(row) }
       @covered_cinema_ids = Set.new
       usable.sort_by(&:starts_at).each { |row| save(row) }
       withdraw_unseen(cinemas, covered_all: rows.empty?)
@@ -47,17 +48,23 @@ module Showings
     # not scrape runs, so showings whose run was deleted can be withdrawn too.
     def withdraw_unseen(cinemas, covered_all:)
       covered_ids = covered_all ? cinemas.map(&:id) : @covered_cinema_ids.to_a
-      Showing.live.upcoming.where(cinema_id: covered_ids).where.not(id: @seen_ids).update_all(withdrawn_at: Time.current)
+      missing = Showing.live.upcoming.where(cinema_id: covered_ids).where.not(id: @seen_ids)
+      missing = missing.reject { |showing| @skipped_keys.include?([ showing.cinema_id, showing.starts_at.to_i, showing.screen_name ]) }
+      Showing.where(id: missing).update_all(withdrawn_at: Time.current)
     end
 
-    def skip(count)
-      @run.increment!(:showings_skipped, count) if count.positive?
+    # A skipped row still sees whatever is showing at its cinema, time and screen,
+    # so a reworded title doesn't withdraw a screening that is still on.
+    def skip(row)
+      @run.increment!(:showings_skipped)
+      cinema = @cinemas_by_slug[row.cinema_site_slug]
+      @skipped_keys << [ cinema.id, row.starts_at.to_i, row.screen_name.to_s ] if cinema && row.starts_at
     end
 
     def save(row)
       cinema = @cinemas_by_slug.fetch(row.cinema_site_slug)
       match = Films::Matcher.call(raw_title: row.raw_title, chain: @chain)
-      return skip(1) unless match.film
+      return skip(row) unless match.film
 
       tokens = match.normalized.tokens
       date = row.starts_at.in_time_zone.to_date
