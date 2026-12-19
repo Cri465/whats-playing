@@ -63,4 +63,94 @@ class Films::TitleNormalizerTest < ActiveSupport::TestCase
       assert_nil Films::TitleNormalizer.call("Later (2033)").year
     end
   end
+
+  def tokens(raw) = Films::TitleNormalizer.call(raw).tokens
+
+  test "takes decorations off the title" do
+    {
+      "VERTIGO (1958) – 4K Restoration" => [ "vertigo", [ "4K restoration" ] ],
+      "Heat in 4K" => [ "heat", [ "4K" ] ],
+      "Vertigo 70th Anniversary" => [ "vertigo", [ "anniversary" ] ],
+      "Jaws Anniversary Screening" => [ "jaws", [ "anniversary" ] ],
+      "Blade Runner Director’s Cut" => [ "blade runner", [ "director's cut" ] ],
+      "Dune IMAX (IMAX)" => [ "dune", [ "IMAX" ] ],
+      "Lawrence of Arabia (1962) – 4K Restoration in 70mm + Q&A" =>
+        [ "lawrence of arabia", [ "4K restoration", "70mm", "Q&A" ] ],
+      "Previewing the Apocalypse" => [ "previewing the apocalypse", [] ],
+      "Anniversary (2025)" => [ "anniversary", [] ]
+    }.each do |raw, expected|
+      result = Films::TitleNormalizer.call(raw)
+      assert_equal expected, [ result.title, result.tokens ], raw
+    end
+  end
+
+  test "recognises every decoration" do
+    {
+      "Heat 4K Restoration" => "4K restoration",
+      "Heat 4K" => "4K",
+      "Heat Remastered" => "remastered",
+      "Heat 25th Anniversary" => "anniversary",
+      "Heat Re-release" => "re-release",
+      "Heat Director's Cut" => "director's cut",
+      "Heat Extended Edition" => "extended edition",
+      "Heat 70mm" => "70mm",
+      "Heat IMAX" => "IMAX",
+      "Heat Dolby" => "Dolby",
+      "Heat Single Screening" => "single screening",
+      "Heat Subtitled" => "subtitled",
+      "Heat Relaxed Screening" => "relaxed screening",
+      "Heat Parent & Baby" => "parent & baby",
+      "Heat Q&A" => "Q&A",
+      "Heat Preview" => "preview"
+    }.each do |raw, token|
+      result = Films::TitleNormalizer.call(raw)
+      assert_equal [ "heat", [ token ] ], [ result.title, result.tokens ], raw
+    end
+  end
+
+  test "accepts the spelling variants" do
+    {
+      "Heat Director's Cut" => "director's cut",
+      "Heat Directors Cut" => "director's cut",
+      "Heat in 4K Restoration" => "4K restoration",
+      "Heat in 70mm" => "70mm",
+      "Heat 70 mm" => "70mm",
+      "Heat in IMAX" => "IMAX",
+      "Heat in Dolby" => "Dolby",
+      "Heat Dolby Atmos" => "Dolby",
+      "Heat in Dolby Atmos" => "Dolby",
+      "Heat Rerelease" => "re-release",
+      "Heat Parent and Baby" => "parent & baby",
+      "Heat Q & A" => "Q&A"
+    }.each do |raw, token|
+      result = Films::TitleNormalizer.call(raw)
+      assert_equal [ "heat", [ token ] ], [ result.title, result.tokens ], raw
+    end
+  end
+
+  test "drops the plain word screening without a token" do
+    assert_equal [ "heat", [] ], [ title("Heat Screening"), tokens("Heat Screening") ]
+    assert_equal [ "heat", [] ], [ title("Heat Screenings"), tokens("Heat Screenings") ]
+  end
+
+  test "prefers the specific decoration to the general one it contains" do
+    assert_equal [ "4K restoration" ], tokens("Heat 4K Restoration")
+    assert_equal [ "single screening" ], tokens("Heat Single Screening")
+    assert_equal [ "relaxed screening" ], tokens("Heat Relaxed Screening")
+  end
+
+  test "returns tokens in a fixed order without repeats" do
+    assert_equal [ "4K", "IMAX", "preview" ], tokens("Heat Preview IMAX 4K IMAX")
+  end
+
+  test "keeps the decorations when nothing else would be left" do
+    result = Films::TitleNormalizer.call("IMAX")
+    assert_equal "imax", result.title
+    assert_equal [], result.tokens
+
+    result = Films::TitleNormalizer.call("4K Restoration (1999)")
+    assert_equal "4k restoration", result.title
+    assert_equal 1999, result.year
+    assert_equal [], result.tokens
+  end
 end

@@ -8,6 +8,29 @@ module Films
     FIRST_YEAR = 1888
     BRACKETED_YEAR = /[(\[]\s*(\d{4})\s*[)\]]/
 
+    IN = /(?:in\s+)?/
+    # In the order tokens are returned. A specific decoration comes before any
+    # general one it contains, because each match is removed before the next.
+    DECORATIONS = {
+      "4K restoration" => /#{IN}4k\s+restoration/,
+      "4K" => /#{IN}4k/,
+      "remastered" => /remastered/,
+      "anniversary" => /(?:\d+(?:st|nd|rd|th)\s+)?anniversary/,
+      "re-release" => /re[\s-]?release/,
+      "director's cut" => /director['\u2019]?s\s+cut/,
+      "extended edition" => /extended\s+edition/,
+      "70mm" => /#{IN}70\s?mm/,
+      "IMAX" => /#{IN}imax/,
+      "Dolby" => /#{IN}dolby(?:\s+atmos)?/,
+      "single screening" => /single\s+screening/,
+      "subtitled" => /subtitled/,
+      "relaxed screening" => /relaxed\s+screening/,
+      "parent & baby" => /parent\s*(?:&|and)\s*baby/,
+      "Q&A" => /q\s*&\s*a/,
+      "preview" => /preview/
+    }.transform_values { |pattern| /(?<![\p{L}\p{N}])#{pattern}(?![\p{L}\p{N}])/ }.freeze
+    SCREENING = /(?<![\p{L}\p{N}])screenings?(?![\p{L}\p{N}])/
+
     EXTRA_FOLDS_PATTERN = Regexp.union(EXTRA_FOLDS.keys)
 
     def self.call(raw_title) = new(raw_title).call
@@ -18,7 +41,11 @@ module Films
 
     def call
       text, year = take_year(fold(@raw_title))
-      Result.new(title: clean(text), year: year, tokens: [])
+      stripped, tokens = take_decorations(text)
+      title = clean(stripped)
+      # A title that is nothing but decorations ("Anniversary") keeps them.
+      title, tokens = clean(text), [] if title.empty?
+      Result.new(title: title, year: year, tokens: tokens)
     end
 
     private
@@ -39,6 +66,17 @@ module Films
         return [ match.pre_match + " " + match.post_match, year ]
       end
       [ text, nil ]
+    end
+
+    def take_decorations(text)
+      tokens = []
+      DECORATIONS.each do |token, pattern|
+        next unless text.match?(pattern)
+
+        tokens << token
+        text = text.gsub(pattern, " ")
+      end
+      [ text.gsub(SCREENING, " "), tokens ]
     end
 
     def clean(text)
