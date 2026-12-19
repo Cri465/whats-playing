@@ -51,6 +51,17 @@ module Showings
       missing = Showing.live.upcoming.where(cinema_id: covered_ids).where.not(id: @seen_ids)
       missing = missing.reject { |showing| @skipped_keys.include?([ showing.cinema_id, showing.starts_at.to_i, showing.screen_name ]) }
       Showing.where(id: missing).update_all(withdrawn_at: Time.current)
+      shrink_windows(missing.map(&:release_id).uniq)
+    end
+
+    # "Until at least" must stay true: a release's window is its live showings.
+    def shrink_windows(release_ids)
+      Release.where(id: release_ids).find_each do |release|
+        dates = release.showings.live.pluck(:starts_at).map { |time| time.in_time_zone.to_date }
+        next if dates.empty?
+
+        release.update!(starts_on: dates.min, ends_on: dates.max)
+      end
     end
 
     # A skipped row still sees whatever is showing at its cinema, time and screen,

@@ -271,4 +271,46 @@ class Showings::ImporterTest < ActiveSupport::TestCase
     import(row(starts_at: NOW + 4.days), row(raw_title: "Vertigo Reworded Beyond Recognition", starts_at: NOW + 2.days + 1.hour, screen_name: "Screen 1"))
     assert_equal NOW, Showing.find_by!(starts_at: NOW + 2.days).withdrawn_at
   end
+
+  test "withdrawing the last showing moves ends_on to the last live one" do
+    import(row(starts_at: NOW + 2.days), row(starts_at: NOW + 3.days), row(starts_at: NOW + 4.days))
+    import(row(starts_at: NOW + 2.days), row(starts_at: NOW + 3.days))
+    assert_equal (NOW + 3.days).to_date, Release.sole.ends_on
+    assert_equal (NOW + 2.days).to_date, Release.sole.starts_on
+  end
+
+  test "ends_on uses the London date" do
+    late = Time.zone.local(2026, 6, 10, 23, 30)
+    import(row(starts_at: NOW + 2.days), row(starts_at: late), row(starts_at: late + 1.day))
+    import(row(starts_at: NOW + 2.days), row(starts_at: late))
+    assert_equal Date.new(2026, 6, 10), Release.sole.ends_on
+  end
+
+  test "withdrawing the first showing moves starts_on" do
+    import(row(starts_at: NOW + 2.days), row(starts_at: NOW + 3.days), row(starts_at: NOW + 4.days))
+    import(row(starts_at: NOW + 3.days), row(starts_at: NOW + 4.days))
+    assert_equal (NOW + 3.days).to_date, Release.sole.starts_on
+    assert_equal (NOW + 4.days).to_date, Release.sole.ends_on
+  end
+
+  test "with no live showings left the window is unchanged" do
+    import(row(starts_at: NOW + 2.days), row(starts_at: NOW + 3.days))
+    import
+    release = Release.sole
+    assert_equal (NOW + 2.days).to_date, release.starts_on
+    assert_equal (NOW + 3.days).to_date, release.ends_on
+  end
+
+  test "releases that lost nothing aren't touched" do
+    create_film(title: "Alien", year: 1979)
+    import(row(starts_at: NOW + 2.days), row(starts_at: NOW + 3.days), row(raw_title: "Alien", starts_at: NOW + 2.days))
+    untouched = Release.find_by!(film: Film.find_by!(title: "Alien"))
+    stamp = untouched.updated_at
+    travel_to NOW + 1.hour
+
+    import(row(starts_at: NOW + 2.days), row(raw_title: "Alien", starts_at: NOW + 2.days))
+
+    assert_equal stamp, untouched.reload.updated_at
+    assert_equal (NOW + 2.days).to_date, Release.find_by!(film: @film).ends_on
+  end
 end
