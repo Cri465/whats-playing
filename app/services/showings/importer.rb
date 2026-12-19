@@ -1,0 +1,45 @@
+module Showings
+  # The only code that writes showings: runs a chain's scraper, matches each row
+  # to a film and release, and saves it.
+  class Importer
+    def self.call(chain:, scraper: nil) = new(chain, scraper).call
+
+    def initialize(chain, scraper)
+      @chain = chain
+      @scraper = scraper
+    end
+
+    def call
+      @run = @chain.scrape_runs.create!(status: "running", started_at: Time.current)
+      ActiveRecord::Base.transaction { import }
+      @run.update!(status: "succeeded", finished_at: Time.current)
+      @run
+    end
+
+    private
+
+    def import
+      cinemas = @chain.cinemas.active.where.not(site_slug: nil).to_a
+      return if cinemas.empty?
+
+      @cinemas_by_slug = cinemas.index_by(&:site_slug)
+      scraper = @scraper || Scrapers::Registry.for(@chain)
+      rows = scraper.fetch_showings(cinemas).sort_by(&:starts_at)
+      rows.each { |row| save(row) }
+    end
+
+    def save(row)
+      cinema = @cinemas_by_slug.fetch(row.cinema_site_slug)
+      match = Films::Matcher.call(raw_title: row.raw_title, chain: @chain)
+      tokens = match.normalized.tokens
+      date = row.starts_at.in_time_zone.to_date
+      kind = Films::KindInference.call(film: match.film, tokens: tokens, showing_date: date)
+      release = Releases::Resolver.call(film: match.film, kind: kind, date: date)
+
+      showing = Showing.find_or_initialize_by(cinema: cinema, release: release, starts_at: row.starts_at, screen_name: row.screen_name.to_s)
+      created = showing.new_record?
+      showing.update!(scrape_run: @run, formats: (tokens + row.formats).uniq, booking_url: row.booking_url, external_id: row.external_id)
+      @run.increment!(created ? :showings_created : :showings_updated)
+    end
+  end
+end
