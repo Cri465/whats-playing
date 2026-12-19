@@ -313,4 +313,18 @@ class Showings::ImporterTest < ActiveSupport::TestCase
     assert_equal stamp, untouched.reload.updated_at
     assert_equal (NOW + 2.days).to_date, Release.find_by!(film: @film).ends_on
   end
+
+  test "a successful run sets last_scraped_at on every cinema fetched, including one with no rows" do
+    other = create_cinema(chain: @chain, site_slug: "other")
+    unfetched = create_cinema(chain: @chain, site_slug: "closed", active: false)
+    import(row)
+    assert_equal NOW, @cinema.reload.last_scraped_at
+    assert_equal NOW, other.reload.last_scraped_at
+    assert_nil unfetched.reload.last_scraped_at
+  end
+
+  test "a failed run doesn't set last_scraped_at" do
+    Showings::Importer.call(chain: @chain, scraper: RaisingScraper.new(RuntimeError.new("down")))
+    assert_nil @cinema.reload.last_scraped_at
+  end
 end

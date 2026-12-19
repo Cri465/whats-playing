@@ -42,6 +42,7 @@ module Showings
       @covered_cinema_ids = Set.new
       usable.sort_by(&:starts_at).each { |row| save(row) }
       withdraw_unseen(cinemas, covered_all: rows.empty?)
+      Cinema.where(id: cinemas).update_all(last_scraped_at: Time.current)
     end
 
     # Future showings this run didn't see, at cinemas it covered. Compares ids,
