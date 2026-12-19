@@ -176,4 +176,19 @@ class Films::TitleNormalizerTest < ActiveSupport::TestCase
     assert_equal [ "Q&A" ], tokens("Anora Q&A with Sean Baker")
     assert_equal [], tokens("Anora + with Sean Baker")
   end
+
+  test "keeps preview and anniversary when a title word follows" do
+    {
+      "The Anniversary Party" => [ "anniversary party", [] ],
+      "The Preview Murders" => [ "preview murders", [] ],
+      "The Anniversary" => [ "anniversary", [] ],
+      "Preview: Wicked" => [ "wicked", [ "preview" ] ],
+      "Wicked Preview Screening" => [ "wicked", [ "preview" ] ],
+      "Jaws Anniversary Relaxed Screening" => [ "jaws", [ "anniversary", "relaxed screening" ] ],
+      "Vertigo 70th Anniversary Edition" => [ "vertigo edition", [ "anniversary" ] ]
+    }.each do |raw, expected|
+      result = Films::TitleNormalizer.call(raw)
+      assert_equal expected, [ result.title, result.tokens ], raw
+    end
+  end
 end

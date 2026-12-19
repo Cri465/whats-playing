@@ -9,13 +9,20 @@ module Films
     BRACKETED_YEAR = /[(\[]\s*(\d{4})\s*[)\]]/
 
     IN = /(?:in\s+)?/
+    # What may follow a bare "preview" or "anniversary" without it being part of
+    # a title: another decoration or "screening(s)".
+    FOLLOWER = /(?:4k|remastered|re[\s-]?release|director['\u2019]?s\s+cut|extended\s+edition|70\s?mm|imax|dolby|
+      single\s+screening|subtitled|relaxed\s+screening|parent\s*(?:&|and)\s*baby|q\s*&\s*a|
+      anniversary|preview|screenings?|in\s+(?:4k|70\s?mm|imax|dolby))(?![\p{L}\p{N}])/x
+    # Not followed by another title word.
+    ENDS_DECORATION = /(?!\s+(?!#{FOLLOWER})[\p{L}\p{N}])/
     # In the order tokens are returned. A specific decoration comes before any
     # general one it contains, because each match is removed before the next.
     DECORATIONS = {
       "4K restoration" => /#{IN}4k\s+restoration/,
       "4K" => /#{IN}4k/,
       "remastered" => /remastered/,
-      "anniversary" => /(?:\d+(?:st|nd|rd|th)\s+)?anniversary/,
+      "anniversary" => /(?:\d+(?:st|nd|rd|th)\s+anniversary|anniversary#{ENDS_DECORATION})/,
       "re-release" => /re[\s-]?release/,
       "director's cut" => /director['\u2019]?s\s+cut/,
       "extended edition" => /extended\s+edition/,
@@ -27,10 +34,11 @@ module Films
       "relaxed screening" => /relaxed\s+screening/,
       "parent & baby" => /parent\s*(?:&|and)\s*baby/,
       "Q&A" => /q\s*&\s*a/,
-      "preview" => /preview/
+      "preview" => /preview#{ENDS_DECORATION}/
     }.transform_values { |pattern| /(?<![\p{L}\p{N}])#{pattern}(?![\p{L}\p{N}])/ }.freeze
     # "with ..." to the end, only straight after a separator: "Gone with the Wind" stays whole.
     GUEST_LIST = /[+\-\u2013\u2014:,]\s*with(?![\p{L}\p{N}]).*\z/m
+    ARTICLES = %w[the a an].freeze
     SCREENING = /(?<![\p{L}\p{N}])screenings?(?![\p{L}\p{N}])/
 
     EXTRA_FOLDS_PATTERN = Regexp.union(EXTRA_FOLDS.keys)
@@ -46,7 +54,7 @@ module Films
       stripped, tokens = take_decorations(text)
       title = clean(stripped)
       # A title that is nothing but decorations ("Anniversary") keeps them.
-      title, tokens = clean(text), [] if title.empty?
+      title, tokens = clean(text), [] if title.empty? || ARTICLES.include?(title)
       Result.new(title: title, year: year, tokens: tokens)
     end
 
