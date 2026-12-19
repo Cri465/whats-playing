@@ -96,4 +96,35 @@ class ShowingTest < ActiveSupport::TestCase
     run.delete
     assert_nil showing.reload.scrape_run_id
   end
+
+  test "a second showing with the same cinema, release, starts_at and screen_name is invalid" do
+    original = create_showing(screen_name: "Screen 1")
+    duplicate = Showing.new(original.slice(:release, :cinema, :starts_at, :screen_name))
+    assert_not duplicate.valid?
+    assert_includes duplicate.errors[:screen_name], "has already been taken"
+  end
+
+  test "a duplicate is invalid when neither has a screen name" do
+    original = create_showing
+    duplicate = Showing.new(original.slice(:release, :cinema, :starts_at))
+    assert_not duplicate.valid?
+  end
+
+  test "changing any one of the four makes it valid" do
+    original = create_showing(screen_name: "Screen 1")
+    attrs = original.slice(:release, :cinema, :starts_at, :screen_name)
+    other_release = create_release(film: create_film(title: "Other"))
+    [
+      { release: other_release },
+      { cinema: create_cinema },
+      { starts_at: original.starts_at + 1.hour },
+      { screen_name: "Screen 2" }
+    ].each do |change|
+      assert Showing.new(attrs.merge(change)).valid?, change.keys.inspect
+    end
+  end
+
+  test "saving an existing showing again is valid" do
+    assert create_showing(screen_name: "Screen 1").valid?
+  end
 end
