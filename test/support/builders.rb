@@ -21,6 +21,10 @@ module Builders
     Release.create!({ kind: "wide", starts_on: Date.new(2026, 6, 1) }.merge(attrs)) { |release| release.film ||= create_film }
   end
 
+  def create_scrape_run(**attrs)
+    ScrapeRun.create!({ status: "running" }.merge(attrs)) { |run| run.chain ||= create_chain }
+  end
+
   private
 
   def next_builder_number

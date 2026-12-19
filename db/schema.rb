@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_19_204815) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_19_205132) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -84,8 +84,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_204815) do
     t.index ["film_id"], name: "index_releases_on_film_id"
   end
 
+  create_table "scrape_runs", force: :cascade do |t|
+    t.bigint "chain_id", null: false
+    t.string "status", null: false
+    t.datetime "started_at"
+    t.datetime "finished_at"
+    t.integer "showings_created", default: 0, null: false
+    t.integer "showings_updated", default: 0, null: false
+    t.integer "showings_skipped", default: 0, null: false
+    t.text "error_message"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["chain_id"], name: "index_scrape_runs_on_chain_id"
+  end
+
   add_foreign_key "cinemas", "chains", on_delete: :cascade
   add_foreign_key "film_aliases", "chains", column: "source_chain_id", on_delete: :cascade
   add_foreign_key "film_aliases", "films", on_delete: :nullify
   add_foreign_key "releases", "films", on_delete: :cascade
+  add_foreign_key "scrape_runs", "chains", on_delete: :cascade
 end
