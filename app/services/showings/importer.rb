@@ -37,7 +37,17 @@ module Showings
       rows = scraper.fetch_showings(cinemas)
       usable, unusable = rows.partition { |row| @cinemas_by_slug.key?(row.cinema_site_slug) && row.raw_title.present? && row.starts_at }
       skip(unusable.size)
+      @seen_ids = []
+      @covered_cinema_ids = Set.new
       usable.sort_by(&:starts_at).each { |row| save(row) }
+      withdraw_unseen(cinemas, covered_all: rows.empty?)
+    end
+
+    # Future showings this run didn't see, at cinemas it covered. Compares ids,
+    # not scrape runs, so showings whose run was deleted can be withdrawn too.
+    def withdraw_unseen(cinemas, covered_all:)
+      covered_ids = covered_all ? cinemas.map(&:id) : @covered_cinema_ids.to_a
+      Showing.live.upcoming.where(cinema_id: covered_ids).where.not(id: @seen_ids).update_all(withdrawn_at: Time.current)
     end
 
     def skip(count)
@@ -56,7 +66,9 @@ module Showings
 
       showing = Showing.find_or_initialize_by(cinema: cinema, release: release, starts_at: row.starts_at, screen_name: row.screen_name.to_s)
       created = showing.new_record?
-      showing.update!(scrape_run: @run, formats: (tokens + row.formats).uniq, booking_url: row.booking_url, external_id: row.external_id)
+      showing.update!(scrape_run: @run, formats: (tokens + row.formats).uniq, booking_url: row.booking_url, external_id: row.external_id, withdrawn_at: nil)
+      @seen_ids << showing.id
+      @covered_cinema_ids << cinema.id
       @run.increment!(created ? :showings_created : :showings_updated)
     end
   end

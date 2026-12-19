@@ -201,4 +201,57 @@ class Showings::ImporterTest < ActiveSupport::TestCase
     assert_equal 0, Release.where.not(id: earlier.release_id).count
     assert_equal earlier.attributes, earlier.reload.attributes
   end
+
+  def vertigo_showing(cinema: @cinema, starts_at: NOW + 2.days, **attrs)
+    create_showing(cinema: cinema, starts_at: starts_at, release: create_release(film: @film, kind: "re_release"), **attrs)
+  end
+
+  test "an upcoming showing missing from the next run is withdrawn, not deleted" do
+    import(row(starts_at: NOW + 2.days), row(starts_at: NOW + 3.days))
+    gone = Showing.find_by!(starts_at: NOW + 3.days)
+
+    import(row(starts_at: NOW + 2.days))
+
+    assert_equal NOW, gone.reload.withdrawn_at
+    assert_nil Showing.find_by!(starts_at: NOW + 2.days).withdrawn_at
+  end
+
+  test "a withdrawn showing returns when listed again" do
+    import(row(starts_at: NOW + 2.days), row(starts_at: NOW + 3.days))
+    import(row(starts_at: NOW + 2.days))
+    import(row(starts_at: NOW + 2.days), row(starts_at: NOW + 3.days))
+    assert_equal 2, Showing.live.count
+  end
+
+  test "past showings are never withdrawn" do
+    past = vertigo_showing(starts_at: NOW - 1.day)
+    import(row)
+    assert_nil past.reload.withdrawn_at
+  end
+
+  test "a showing whose scrape run is null is withdrawn" do
+    orphan = vertigo_showing(scrape_run: nil)
+    import(row(starts_at: NOW + 5.days))
+    assert_equal NOW, orphan.reload.withdrawn_at
+  end
+
+  test "a cinema with no saved rows keeps its showings when others have rows" do
+    other = create_cinema(chain: @chain, site_slug: "other")
+    kept = vertigo_showing(cinema: other)
+    import(row)
+    assert_nil kept.reload.withdrawn_at
+  end
+
+  test "a completely empty fetch withdraws all the chain's upcoming showings" do
+    other = create_cinema(chain: @chain, site_slug: "other")
+    shows = [ vertigo_showing, vertigo_showing(cinema: other) ]
+    import
+    assert shows.all? { |showing| showing.reload.withdrawn_at }
+  end
+
+  test "other chains are untouched" do
+    elsewhere = vertigo_showing(cinema: create_cinema(site_slug: "ritzy"))
+    import
+    assert_nil elsewhere.reload.withdrawn_at
+  end
 end
