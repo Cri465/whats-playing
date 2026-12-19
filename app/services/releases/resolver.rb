@@ -1,0 +1,42 @@
+module Releases
+  # Finds the release a showing date belongs to, or starts one. The gap limits
+  # silence between showings, not how long a run can be.
+  class Resolver
+    GAP_DAYS = 21
+
+    def self.call(film:, kind:, date:) = new(film, kind, date).call
+
+    def initialize(film, kind, date)
+      @film = film
+      @kind = kind
+      @date = date
+    end
+
+    def call
+      raise ArgumentError, "unknown release kind: #{@kind.inspect}" unless Release::KINDS.include?(@kind)
+
+      release = nearest
+      return Release.create!(film: @film, kind: @kind, starts_on: @date, ends_on: @date) unless release
+
+      release.starts_on = [ release.starts_on, @date ].min
+      release.ends_on = [ release.ends_on, @date ].max
+      release.save! if release.changed?
+      release
+    end
+
+    private
+
+    # Nearest by days outside its window (0 inside it), then the earlier start.
+    def nearest
+      @film.releases.where(kind: @kind)
+           .where(starts_on: ..(@date + GAP_DAYS), ends_on: (@date - GAP_DAYS)..)
+           .min_by { |release| [ distance(release), release.starts_on, release.id ] }
+    end
+
+    def distance(release)
+      return 0 if release.covers?(@date)
+
+      [ (release.starts_on - @date).abs, (@date - release.ends_on).abs ].min
+    end
+  end
+end

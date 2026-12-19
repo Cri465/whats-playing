@@ -18,7 +18,7 @@ module Builders
   end
 
   def create_release(**attrs)
-    Release.create!({ film: create_film, kind: "wide", starts_on: Date.new(2026, 6, 1) }.merge(attrs))
+    Release.create!({ kind: "wide", starts_on: Date.new(2026, 6, 1) }.merge(attrs)) { |release| release.film ||= create_film }
   end
 
   private
