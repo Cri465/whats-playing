@@ -1,0 +1,27 @@
+class Film < ApplicationRecord
+  FIRST_YEAR = 1888
+
+  normalizes :tmdb_id, with: ->(value) { value.strip.presence }
+
+  # Also before_save, so a save that skips validation still has its key.
+  before_validation :set_normalized_title
+  before_save :set_normalized_title
+
+  validates :title, presence: true
+  validates :normalized_title, uniqueness: { scope: :year }, if: -> { year.present? }
+  validates :normalized_title, uniqueness: { conditions: -> { where(year: nil) } }, if: -> { year.nil? }
+  validates :year, numericality: { only_integer: true, greater_than_or_equal_to: FIRST_YEAR }, allow_nil: true
+  validate :year_not_too_far_ahead
+  validates :tmdb_id, uniqueness: true, allow_nil: true
+
+  private
+
+  def set_normalized_title
+    self.normalized_title = Films::TitleNormalizer.call(title).title
+  end
+
+  def year_not_too_far_ahead
+    last_year = Date.current.year + 2
+    errors.add(:year, "must be #{last_year} or earlier") if year && year > last_year
+  end
+end

@@ -13,6 +13,10 @@ module Builders
     }.merge(attrs))
   end
 
+  def create_film(title: "Vertigo", year: 1958, **attrs)
+    Film.create!({ title: title, year: year }.merge(attrs))
+  end
+
   private
 
   def next_builder_number

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_19_203602) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_19_204252) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -42,6 +42,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_203602) do
     t.datetime "updated_at", null: false
     t.index ["chain_id", "site_slug"], name: "index_cinemas_on_chain_id_and_site_slug", unique: true
     t.index ["chain_id"], name: "index_cinemas_on_chain_id"
+  end
+
+  create_table "films", force: :cascade do |t|
+    t.string "title", null: false
+    t.string "normalized_title", null: false
+    t.integer "year"
+    t.integer "runtime_minutes"
+    t.string "certificate"
+    t.string "tmdb_id"
+    t.text "synopsis"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["normalized_title", "year"], name: "index_films_on_normalized_title_and_year", unique: true
+    t.index ["normalized_title"], name: "index_films_on_normalized_title_trgm", opclass: :gin_trgm_ops, using: :gin
+    t.index ["normalized_title"], name: "index_films_on_normalized_title_without_year", unique: true, where: "(year IS NULL)"
+    t.index ["tmdb_id"], name: "index_films_on_tmdb_id", unique: true
   end
 
   add_foreign_key "cinemas", "chains", on_delete: :cascade
