@@ -153,4 +153,27 @@ class Films::TitleNormalizerTest < ActiveSupport::TestCase
     assert_equal 1999, result.year
     assert_equal [], result.tokens
   end
+
+  test "strips a guest list" do
+    {
+      "Anora + Q&A with Sean Baker" => "anora",
+      "Anora Q&A with Sean Baker" => "anora",
+      "Anora + with Sean Baker" => "anora",
+      "Anora - with Sean Baker" => "anora",
+      "Anora – with Sean Baker" => "anora",
+      "Anora — with Sean Baker" => "anora",
+      "Anora: with Sean Baker" => "anora",
+      "Anora, with Sean Baker" => "anora",
+      "Gone with the Wind" => "gone with the wind",
+      "Gone with the Wind + Q&A" => "gone with the wind",
+      "Interview with the Vampire" => "interview with the vampire"
+    }.each do |raw, expected|
+      assert_equal expected, title(raw), raw
+    end
+  end
+
+  test "a stripped guest list still reports the Q&A" do
+    assert_equal [ "Q&A" ], tokens("Anora Q&A with Sean Baker")
+    assert_equal [], tokens("Anora + with Sean Baker")
+  end
 end

@@ -29,6 +29,8 @@ module Films
       "Q&A" => /q\s*&\s*a/,
       "preview" => /preview/
     }.transform_values { |pattern| /(?<![\p{L}\p{N}])#{pattern}(?![\p{L}\p{N}])/ }.freeze
+    # "with ..." to the end, only straight after a separator: "Gone with the Wind" stays whole.
+    GUEST_LIST = /[+\-\u2013\u2014:,]\s*with(?![\p{L}\p{N}]).*\z/m
     SCREENING = /(?<![\p{L}\p{N}])screenings?(?![\p{L}\p{N}])/
 
     EXTRA_FOLDS_PATTERN = Regexp.union(EXTRA_FOLDS.keys)
@@ -74,9 +76,10 @@ module Films
         next unless text.match?(pattern)
 
         tokens << token
-        text = text.gsub(pattern, " ")
+        # A "+" marks where a Q&A was, so a guest list after it can be told apart.
+        text = text.gsub(pattern, token == "Q&A" ? " + " : " ")
       end
-      [ text.gsub(SCREENING, " "), tokens ]
+      [ text.gsub(SCREENING, " ").sub(GUEST_LIST, " "), tokens ]
     end
 
     def clean(text)
