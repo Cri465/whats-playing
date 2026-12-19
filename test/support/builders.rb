@@ -1,0 +1,22 @@
+module Builders
+  def create_chain(**attrs)
+    n = next_builder_number
+    Chain.create!({
+      name: "Chain #{n}", slug: "chain-#{n}", scraper_key: "fixture", base_url: "https://chain-#{n}.example.com"
+    }.merge(attrs))
+  end
+
+  def create_cinema(**attrs)
+    n = next_builder_number
+    Cinema.create!({
+      chain: create_chain, name: "Cinema #{n}"
+    }.merge(attrs))
+  end
+
+  private
+
+  def next_builder_number
+    @builder_number = (@builder_number || 0) + 1
+    "#{Process.pid}-#{@builder_number}"
+  end
+end

@@ -10,9 +10,21 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_19_203148) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_19_203523) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
 
+  create_table "chains", force: :cascade do |t|
+    t.string "name", null: false
+    t.string "slug", null: false
+    t.string "scraper_key", null: false
+    t.string "base_url", null: false
+    t.boolean "active", default: true, null: false
+    t.integer "refresh_interval_hours", default: 24, null: false
+    t.datetime "robots_checked_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["slug"], name: "index_chains_on_slug", unique: true
+  end
 end
