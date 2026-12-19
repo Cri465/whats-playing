@@ -124,4 +124,30 @@ class Showings::ImporterTest < ActiveSupport::TestCase
     assert_equal 1, Release.count
     assert_equal 3, Showing.count
   end
+
+  test "unusable rows are each skipped and counted, and the others are saved" do
+    run = import(
+      row(cinema_site_slug: "nowhere", raw_title: "Venue Unknown Film"),
+      row(raw_title: "  "),
+      row(raw_title: nil),
+      row(starts_at: nil),
+      row(raw_title: "Completely Unmatched Picture"),
+      row
+    )
+
+    assert_equal "succeeded", run.status
+    assert_equal 5, run.showings_skipped
+    assert_equal 1, run.showings_created
+    assert_equal 1, Showing.count
+  end
+
+  test "an unmatched film leaves an unmatched alias" do
+    import(row(raw_title: "Completely Unmatched Picture"))
+    assert_nil FilmAlias.find_by!(source_chain: @chain, raw_title: "Completely Unmatched Picture").film
+  end
+
+  test "a row from an unknown venue never creates an alias" do
+    import(row(cinema_site_slug: "nowhere", raw_title: "Venue Unknown Film"))
+    assert_not FilmAlias.exists?(raw_title: "Venue Unknown Film")
+  end
 end

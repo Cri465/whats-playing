@@ -24,13 +24,21 @@ module Showings
 
       @cinemas_by_slug = cinemas.index_by(&:site_slug)
       scraper = @scraper || Scrapers::Registry.for(@chain)
-      rows = scraper.fetch_showings(cinemas).sort_by(&:starts_at)
-      rows.each { |row| save(row) }
+      rows = scraper.fetch_showings(cinemas)
+      usable, unusable = rows.partition { |row| @cinemas_by_slug.key?(row.cinema_site_slug) && row.raw_title.present? && row.starts_at }
+      skip(unusable.size)
+      usable.sort_by(&:starts_at).each { |row| save(row) }
+    end
+
+    def skip(count)
+      @run.increment!(:showings_skipped, count) if count.positive?
     end
 
     def save(row)
       cinema = @cinemas_by_slug.fetch(row.cinema_site_slug)
       match = Films::Matcher.call(raw_title: row.raw_title, chain: @chain)
+      return skip(1) unless match.film
+
       tokens = match.normalized.tokens
       date = row.starts_at.in_time_zone.to_date
       kind = Films::KindInference.call(film: match.film, tokens: tokens, showing_date: date)
