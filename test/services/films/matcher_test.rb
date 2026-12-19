@@ -118,4 +118,68 @@ class Films::MatcherTest < ActiveSupport::TestCase
       [ nil, "", "  ", "(1958)" ].each { |raw| match(raw) }
     end
   end
+
+  test "a close misspelling matches, saving the score as the alias's confidence" do
+    film = create_film(title: "Eternal Sunshine of the Spotless Mind", year: 2004)
+    result = match("Eternal Sunshine of the Spotless Min")
+    assert_equal film, result.film
+    assert_equal result.film_alias, FilmAlias.sole
+    assert_operator result.film_alias.confidence, :>=, 0.85
+    assert_operator result.film_alias.confidence, :<, 1
+  end
+
+  test "a similar title found once is remembered" do
+    film = create_film(title: "Eternal Sunshine of the Spotless Mind", year: 2004)
+    match("Eternal Sunshine of the Spotless Min")
+    film.update!(title: "Something Else")
+    assert_equal film, match("Eternal Sunshine of the Spotless Min").film
+  end
+
+  test "Aliens doesn't match Alien" do
+    create_film(title: "Alien", year: 1979)
+    assert_nil match("Aliens").film
+  end
+
+  test "Rocky II doesn't match Rocky III" do
+    create_film(title: "Rocky III", year: 1982)
+    assert_nil match("Rocky II").film
+  end
+
+  test "numbers are compared by value across digits, Roman numerals and words" do
+    film = create_film(title: "Lord of the Rings the Return of the King Part 2", year: nil)
+    assert_equal film, match("Lord of the Rings the Return of the King Part II").film
+    assert_equal film, match("Lord of the Rings the Return of the King Part Two").film
+    assert_nil match("Lord of the Rings the Return of the King Part III").film
+    assert_nil match("Lord of the Rings the Return of the King Part 3").film
+  end
+
+  test "a misspelling with a year doesn't match a film of another year" do
+    create_film(title: "Eternal Sunshine of the Spotless Mind", year: 2004)
+    assert_nil match("Eternal Sunshine of the Spotless Min (1999)").film
+  end
+
+  test "a misspelling matches nothing when two films share the real title" do
+    create_film(title: "Eternal Sunshine of the Spotless Mind", year: 2004)
+    create_film(title: "Eternal Sunshine of the Spotless Mind", year: 1999)
+    assert_nil match("Eternal Sunshine of the Spotless Min").film
+  end
+
+  test "a misspelling with a year picks the film of that year" do
+    create_film(title: "Eternal Sunshine of the Spotless Mind", year: 2004)
+    film = create_film(title: "Eternal Sunshine of the Spotless Mind", year: 1999)
+    assert_equal film, match("Eternal Sunshine of the Spotless Min (1999)").film
+  end
+
+  test "two films with the exact title and no year in the title still give none" do
+    create_film(title: "Dune", year: 1984)
+    create_film(title: "Dune", year: 2021)
+    create_film(title: "Dune Part Two", year: 2024)
+    assert_nil match("Dune").film
+  end
+
+  test "the better score wins" do
+    best = create_film(title: "Eternal Sunshine of the Spotless Mind", year: 2004)
+    create_film(title: "Eternal Sunshine of the Spotless Minds", year: 2005)
+    assert_equal best, match("Eternal Sunshine of the Spotless Min").film
+  end
 end

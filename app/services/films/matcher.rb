@@ -4,6 +4,11 @@ module Films
   class Matcher
     Result = Data.define(:film, :normalized, :film_alias)
 
+    SIMILARITY_THRESHOLD = 0.85
+    ROMAN_NUMERALS = %w[i ii iii iv v vi vii viii ix x xi xii xiii xiv xv xvi xvii xviii xix xx].each_with_index.to_h { |n, i| [ n, i + 1 ] }
+    NUMBER_WORDS = %w[one two three four five six seven eight nine ten].each_with_index.to_h { |n, i| [ n, i + 1 ] }
+    NUMBER_VALUES = ROMAN_NUMERALS.merge(NUMBER_WORDS).freeze
+
     def self.call(raw_title:, chain:) = new(raw_title: raw_title, chain: chain).call
 
     def initialize(raw_title:, chain:)
@@ -18,33 +23,57 @@ module Films
       film_alias = FilmAlias.find_by(source_chain: @chain, raw_title: @raw_title)
       return Result.new(film: film_alias.film, normalized: normalized, film_alias: film_alias) if film_alias&.film
 
-      film = find_exact(normalized)
-      Result.new(film: film, normalized: normalized, film_alias: record(film_alias, film))
+      film, confidence = find_exact(normalized)&.then { |exact| [ exact, 1.0 ] } || find_similar(normalized) || [ nil, 0 ]
+      Result.new(film: film, normalized: normalized, film_alias: record(film_alias, film, confidence))
     end
 
     private
-
-    # Saves the outcome on this chain's alias for the title: matched, or still unmatched to retry later.
-    def record(film_alias, film)
-      film_alias ||= FilmAlias.new(source_chain: @chain, raw_title: @raw_title)
-      film_alias.film = film
-      film_alias.confidence = film ? 1.0 : 0
-      film_alias.save!
-      film_alias
-    rescue ActiveRecord::RecordNotUnique
-      # A concurrent run recorded this title first.
-      film_alias = FilmAlias.find_by!(source_chain: @chain, raw_title: @raw_title)
-      film_alias.update!(film: film, confidence: film ? 1.0 : 0) if film && film_alias.film.nil?
-      film_alias
-    end
 
     def find_exact(normalized)
       with_title = Film.where(normalized_title: normalized.title)
       return with_title.find_by(year: normalized.year) if normalized.year && with_title.exists?(year: normalized.year)
 
-      # A title that names a year can only fall back to a film whose year is unknown.
-      candidates = normalized.year ? with_title.where(year: nil) : with_title
+      candidates = compatible_year(with_title, normalized.year)
       candidates.limit(2).to_a.then { |films| films.first if films.one? }
+    end
+
+    # The best film scoring at least the threshold with the same numbers, and its score.
+    # Two films sharing the best score give none.
+    def find_similar(normalized)
+      scored = compatible_year(Film, normalized.year)
+               .where("normalized_title % ?", normalized.title)
+               .where("similarity(normalized_title, ?) >= ?", normalized.title, SIMILARITY_THRESHOLD)
+               .pluck(Arel.sql("films.id"), Arel.sql(Film.sanitize_sql_array([ "similarity(normalized_title, ?)", normalized.title ])), :normalized_title)
+               .select { |_id, _score, title| numbers(title) == numbers(normalized.title) }
+               .sort_by { |_id, score, _title| -score }
+      best, runner_up = scored.first(2)
+      return if best.nil? || (runner_up && runner_up[1] == best[1])
+
+      [ Film.find(best[0]), best[1] ]
+    end
+
+    # A title that names a year can only match a film of that year, or of unknown year.
+    def compatible_year(films, year)
+      year ? films.where(year: [ nil, year ]) : films
+    end
+
+    # The numbers in a title by value, so "ii", "2" and "two" agree.
+    def numbers(title)
+      title.split.filter_map { |word| word.match?(/\A\d+\z/) ? word.to_i : NUMBER_VALUES[word] }
+    end
+
+    # Saves the outcome on this chain's alias for the title: matched, or still unmatched to retry later.
+    def record(film_alias, film, confidence)
+      film_alias ||= FilmAlias.new(source_chain: @chain, raw_title: @raw_title)
+      film_alias.film = film
+      film_alias.confidence = confidence
+      film_alias.save!
+      film_alias
+    rescue ActiveRecord::RecordNotUnique
+      # A concurrent run recorded this title first.
+      film_alias = FilmAlias.find_by!(source_chain: @chain, raw_title: @raw_title)
+      film_alias.update!(film: film, confidence: confidence) if film && film_alias.film.nil?
+      film_alias
     end
   end
 end
