@@ -1,0 +1,8 @@
+module Scrapers
+  # One showing as a cinema's site lists it, before any matching to films.
+  class ShowingData < Data.define(:cinema_site_slug, :raw_title, :starts_at, :screen_name, :formats, :booking_url, :external_id)
+    def initialize(cinema_site_slug:, raw_title:, starts_at:, screen_name: "", formats: [], booking_url: nil, external_id: nil)
+      super
+    end
+  end
+end
