@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_19_204252) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_19_204329) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -44,6 +44,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_204252) do
     t.index ["chain_id"], name: "index_cinemas_on_chain_id"
   end
 
+  create_table "film_aliases", force: :cascade do |t|
+    t.string "raw_title", null: false
+    t.bigint "source_chain_id"
+    t.bigint "film_id"
+    t.float "confidence", default: 0.0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["film_id"], name: "index_film_aliases_on_film_id"
+    t.index ["raw_title"], name: "index_film_aliases_on_raw_title_without_chain", unique: true, where: "(source_chain_id IS NULL)"
+    t.index ["source_chain_id", "raw_title"], name: "index_film_aliases_on_source_chain_id_and_raw_title", unique: true
+    t.index ["source_chain_id"], name: "index_film_aliases_on_source_chain_id"
+  end
+
   create_table "films", force: :cascade do |t|
     t.string "title", null: false
     t.string "normalized_title", null: false
@@ -61,4 +74,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_204252) do
   end
 
   add_foreign_key "cinemas", "chains", on_delete: :cascade
+  add_foreign_key "film_aliases", "chains", column: "source_chain_id", on_delete: :cascade
+  add_foreign_key "film_aliases", "films", on_delete: :nullify
 end
