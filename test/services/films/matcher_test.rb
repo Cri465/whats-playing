@@ -53,12 +53,69 @@ class Films::MatcherTest < ActiveSupport::TestCase
 
   test "a blank title gives none" do
     create_film(title: "Vertigo")
-    [ nil, "", "  ", "4K" ].each { |raw| assert_nil match(raw).film, raw.inspect }
+    [ nil, "", "  ", "(1958)" ].each { |raw| assert_nil match(raw).film, raw.inspect }
   end
 
-  test "no film gives none, with no alias yet" do
+  test "a match records an alias with confidence 1.0" do
+    film = create_film(title: "Vertigo")
+    result = match("Vertigo (1958)")
+    film_alias = FilmAlias.sole
+    assert_equal film_alias, result.film_alias
+    assert_equal [ "Vertigo (1958)", @chain, film, 1.0 ], film_alias.values_at(:raw_title, :source_chain, :film, :confidence)
+  end
+
+  test "a miss records an unmatched alias with confidence 0" do
     result = match("Unknown")
     assert_nil result.film
-    assert_nil result.film_alias
+    film_alias = FilmAlias.sole
+    assert_equal film_alias, result.film_alias
+    assert_equal [ "Unknown", @chain, nil, 0.0 ], film_alias.values_at(:raw_title, :source_chain, :film, :confidence)
+  end
+
+  test "repeating a miss adds no second alias" do
+    match("Unknown")
+    assert_no_difference "FilmAlias.count" do
+      assert_nil match("Unknown").film
+    end
+  end
+
+  test "a repeated miss finds the film once it exists, on the same alias" do
+    match("Unknown")
+    film = create_film(title: "Unknown", year: 2000)
+    assert_no_difference "FilmAlias.count" do
+      assert_equal film, match("Unknown").film
+    end
+    assert_equal [ film, 1.0 ], FilmAlias.sole.values_at(:film, :confidence)
+  end
+
+  test "an existing matched alias is used even when the film's title has changed" do
+    film = create_film(title: "Vertigo")
+    match("Vertigo")
+    film.update!(title: "Rear Window")
+    result = match("Vertigo")
+    assert_equal film, result.film
+    assert_equal FilmAlias.sole, result.film_alias
+  end
+
+  test "an alias whose film was deleted is retried" do
+    film = create_film(title: "Vertigo")
+    match("Vertigo")
+    film.destroy!
+    replacement = create_film(title: "Vertigo", year: 1958)
+    assert_equal replacement, match("Vertigo").film
+    assert_equal 1, FilmAlias.count
+  end
+
+  test "another chain's alias isn't used" do
+    film = create_film(title: "Vertigo")
+    FilmAlias.create!(raw_title: "Showing Title", source_chain: create_chain, film: film)
+    assert_nil match("Showing Title").film
+    assert_equal 2, FilmAlias.count
+  end
+
+  test "a blank title records nothing" do
+    assert_no_difference "FilmAlias.count" do
+      [ nil, "", "  ", "(1958)" ].each { |raw| match(raw) }
+    end
   end
 end
