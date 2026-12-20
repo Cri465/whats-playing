@@ -2,7 +2,7 @@ require "test_helper"
 
 class Showings::ImporterTest < ActiveSupport::TestCase
   class FakeScraper
-    attr_reader :cinemas, :from, :to
+    attr_reader :cinemas, :from, :to, :open_transactions
 
     def initialize(rows)
       @rows = rows
@@ -12,6 +12,7 @@ class Showings::ImporterTest < ActiveSupport::TestCase
       @cinemas = cinemas
       @from = from
       @to = to
+      @open_transactions = ActiveRecord::Base.connection.open_transactions
       @rows
     end
   end
@@ -149,6 +150,15 @@ class Showings::ImporterTest < ActiveSupport::TestCase
     Showings::Importer.call(chain: @chain, scraper: scraper)
     assert_equal Date.new(2026, 6, 1), scraper.from
     assert_equal Date.new(2026, 6, 14), scraper.to
+  end
+
+  # Each test runs inside its own transaction, so the count before the call is
+  # the baseline: the importer must not have added one when it fetches.
+  test "the fetch runs with no transaction open" do
+    scraper = FakeScraper.new([ row ])
+    baseline = ActiveRecord::Base.connection.open_transactions
+    Showings::Importer.call(chain: @chain, scraper: scraper)
+    assert_equal baseline, scraper.open_transactions
   end
 
   test "with no cinemas to fetch the scraper isn't called" do

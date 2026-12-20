@@ -13,7 +13,8 @@ module Showings
 
     def call
       @run = @chain.scrape_runs.create!(status: "running", started_at: Time.current)
-      ActiveRecord::Base.transaction { import }
+      rows = fetch
+      ActiveRecord::Base.transaction { import(rows) }
       @run.update!(status: "succeeded", finished_at: Time.current)
       @run
     rescue StandardError, NotImplementedError => e
@@ -30,22 +31,26 @@ module Showings
       @run
     end
 
-    def import
-      cinemas = @chain.cinemas.active.where.not(site_slug: nil).followed.to_a
-      return if cinemas.empty?
-
-      @cinemas_by_slug = cinemas.index_by(&:site_slug)
-      scraper = @scraper || Scrapers::Registry.for(@chain)
+    # The network fetch, kept outside the transaction.
+    def fetch
       from = Time.zone.today
       @to = from + WINDOW_DAYS - 1
-      rows = scraper.fetch_showings(cinemas, from: from, to: @to)
+      @cinemas = @chain.cinemas.active.where.not(site_slug: nil).followed.to_a
+      return [] if @cinemas.empty?
+
+      scraper = @scraper || Scrapers::Registry.for(@chain)
+      scraper.fetch_showings(@cinemas, from: from, to: @to)
+    end
+
+    def import(rows)
+      @cinemas_by_slug = @cinemas.index_by(&:site_slug)
       usable, unusable = rows.partition { |row| @cinemas_by_slug.key?(row.cinema_site_slug) && row.raw_title.present? && row.starts_at }
       @seen_ids = []
       @skipped_keys = Set.new
       unusable.each { |row| skip(row) }
       usable.sort_by(&:starts_at).each { |row| save(row) }
-      withdraw_unseen(cinemas)
-      Cinema.where(id: cinemas).update_all(last_scraped_at: Time.current)
+      withdraw_unseen(@cinemas)
+      Cinema.where(id: @cinemas).update_all(last_scraped_at: Time.current)
     end
 
     # Future showings in the window this run didn't see, at the cinemas it
