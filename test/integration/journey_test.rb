@@ -5,7 +5,19 @@ require "rake"
 class JourneyTest < ActionDispatch::IntegrationTest
   setup do
     Rails.application.load_tasks unless Rake::Task.task_defined?("scrape:all")
+    # The seeds add the ODEON chain; its real scraper would reach the network.
+    @original_odeon = Scrapers::Registry.scrapers["odeon"]
+    Scrapers::Registry.register("odeon", EmptyOdeon)
     load Rails.root.join("db/seeds.rb")
+  end
+
+  teardown do
+    Scrapers::Registry.register("odeon", @original_odeon)
+  end
+
+  class EmptyOdeon < Scrapers::Base
+    def fetch_showings(_cinemas, from:, to:) = []
+    def listings_url(_cinema) = nil
   end
 
   def scrape_all
@@ -18,6 +30,7 @@ class JourneyTest < ActionDispatch::IntegrationTest
     output = scrape_all
     assert_match(/^picturehouse: succeeded/, output)
     assert_match(/^curzon: succeeded/, output)
+    assert_match(/^odeon: succeeded/, output)
 
     get "/users/sign_in"
     assert_select "form[action='/users/sign_in']"

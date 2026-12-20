@@ -32,6 +32,20 @@ end
   cinema.update!(listings_url: listings_url) unless cinema.listings_url == listings_url
 end
 
+odeon = Chain.find_or_create_by!(slug: Odeon::CinemaSync::CHAIN[:slug]) do |chain|
+  chain.assign_attributes(Odeon::CinemaSync::CHAIN)
+end
+
+# `odeon:sync_cinemas` owns every other ODEON cinema and refines this one.
+hull = Cinema.find_or_create_by!(chain: odeon, site_slug: "440") do |new_cinema|
+  new_cinema.name = "ODEON Hull"
+  new_cinema.address = "Kingston Park, Kingston Street, Hull"
+  new_cinema.latitude = 53.737
+  new_cinema.longitude = -0.3447
+  new_cinema.listings_url = "https://www.odeon.co.uk/cinemas/hull/"
+end
+hull.update!(listings_url: "https://www.odeon.co.uk/cinemas/hull/") if hull.listings_url.nil?
+
 # The matcher never invents films, so a listing for a film not seeded here
 # stays an unmatched alias.
 [
@@ -61,5 +75,15 @@ unless Rails.env.production?
   end
 
   # Following is what makes a cinema due for a scrape.
-  Cinema.find_each { |cinema| UserCinema.find_or_create_by!(user: user, cinema: cinema) }
+  Cinema.where(chain: [ picturehouse, curzon ]).find_each do |cinema|
+    UserCinema.find_or_create_by!(user: user, cinema: cinema)
+  end
+
+  hull_user = User.find_or_create_by!(email: "hull@example.test") do |new_user|
+    new_user.password = "password123"
+    new_user.home_latitude = hull.latitude
+    new_user.home_longitude = hull.longitude
+    new_user.search_radius_miles = 10
+  end
+  UserCinema.find_or_create_by!(user: hull_user, cinema: hull)
 end
