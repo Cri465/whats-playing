@@ -44,7 +44,7 @@ module Films
                .where("normalized_title % ?", normalized.title)
                .where("similarity(normalized_title, ?) >= ?", normalized.title, SIMILARITY_THRESHOLD)
                .pluck(Arel.sql("films.id"), Arel.sql(Film.sanitize_sql_array([ "similarity(normalized_title, ?)", normalized.title ])), :normalized_title)
-               .select { |_id, _score, title| numbers(title) == numbers(normalized.title) }
+               .select { |_id, _score, title| numbers(title) == numbers(normalized.title) && same_words?(title, normalized.title) }
                .sort_by { |_id, score, _title| -score }
       best, runner_up = scored.first(2)
       return if best.nil? || (runner_up && runner_up[1] == best[1])
@@ -55,6 +55,13 @@ module Films
     # A title that names a year can only match a film of that year, or of unknown year.
     def compatible_year(films, year)
       year ? films.where(year: [ nil, year ]) : films
+    end
+
+    # Trigram similarity ignores repeated and reordered words, so compare the words:
+    # as many of them, and not just the same ones in another order.
+    def same_words?(title, other)
+      words, other_words = title.split, other.split
+      words.size == other_words.size && (words == other_words || words.sort != other_words.sort)
     end
 
     # The numbers in a title by value, so "ii", "2" and "two" agree.

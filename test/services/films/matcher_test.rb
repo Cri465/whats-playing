@@ -182,4 +182,21 @@ class Films::MatcherTest < ActiveSupport::TestCase
     create_film(title: "Eternal Sunshine of the Spotless Minds", year: 2005)
     assert_equal best, match("Eternal Sunshine of the Spotless Min").film
   end
+
+  test "repeated words don't match a title without them, and match the film that has them" do
+    create_film(title: "New York", year: 2009)
+    assert_nil match("New York, New York").film
+    film = create_film(title: "New York, New York", year: 1977)
+    assert_equal film, match("New York, New York").film
+  end
+
+  test "Liar Liar doesn't match Liar" do
+    create_film(title: "Liar", year: 1997)
+    assert_nil match("Liar Liar").film
+  end
+
+  test "the same words in a different order don't match" do
+    create_film(title: "Boy Meets Girl", year: 2014)
+    assert_nil match("Girl Meets Boy").film
+  end
 end
