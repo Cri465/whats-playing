@@ -25,6 +25,10 @@ module Builders
     ScrapeRun.create!({ status: "running" }.merge(attrs)) { |run| run.chain ||= create_chain }
   end
 
+  def create_user(**attrs)
+    User.create!({ email: "user-#{next_builder_number}@example.com", password: "password123" }.merge(attrs))
+  end
+
   def create_showing(**attrs)
     Showing.create!({ starts_at: 2.days.from_now.change(usec: 0) }.merge(attrs)) do |showing|
       showing.release ||= create_release(film: create_film(title: "Film #{next_builder_number}"))
