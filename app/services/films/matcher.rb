@@ -1,6 +1,10 @@
 module Films
   # Finds the film a cinema's raw title refers to, or none when it can't be sure.
   # A wrong match is worse than no match, so every ambiguity gives none.
+  # Order: a film holding one of the listing's ids; this chain's alias for the raw
+  # title; an exact normalized title (and year); a close title; and last, when the
+  # listing carries film data, a new film from it. The outcome is saved as the
+  # chain's alias, and the listing's ids are attached to the film found.
   class Matcher
     Result = Data.define(:film, :normalized, :film_alias)
 

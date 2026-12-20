@@ -46,8 +46,9 @@ hull = Cinema.find_or_create_by!(chain: odeon, site_slug: "440") do |new_cinema|
 end
 hull.update!(listings_url: "https://www.odeon.co.uk/cinemas/hull/") if hull.listings_url.nil?
 
-# The matcher never invents films, so a listing for a film not seeded here
-# stays an unmatched alias.
+# Listings that carry film data (ODEON's) create their own films when nothing
+# matches; one without it (a title only) for a film not seeded here stays an
+# unmatched alias.
 [
   [ "Vertigo",               1958, 128, "PG" ],
   [ "The Thing",             1982, 109, "18" ],
