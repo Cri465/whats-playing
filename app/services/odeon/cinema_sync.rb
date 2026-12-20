@@ -2,6 +2,8 @@ module Odeon
   # Mirrors ODEON's UK cinema list (from the odeon_uk gem) into the ODEON
   # chain's cinemas. Cinemas are never deleted; missing ones become inactive.
   class CinemaSync
+    class EmptyList < StandardError; end
+
     Result = Data.define(:created, :updated, :deactivated)
 
     CHAIN = { name: "ODEON", slug: "odeon", scraper_key: "odeon", base_url: "https://www.odeon.co.uk" }.freeze
@@ -18,6 +20,8 @@ module Odeon
     def call
       @token.call
       listed = @source.all
+      raise EmptyList, "ODEON returned no cinemas" if listed.empty?
+
       created = updated = 0
 
       Chain.transaction do

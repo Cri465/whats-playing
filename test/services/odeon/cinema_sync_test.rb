@@ -70,8 +70,8 @@ class Odeon::CinemaSyncTest < ActiveSupport::TestCase
   end
 
   test "a deactivated cinema that reappears is active again" do
-    sync(hull)
-    sync
+    sync(hull, leicester_square)
+    sync(leicester_square)
     assert_not Cinema.find_by!(site_slug: "440").active
     sync(hull)
     assert Cinema.find_by!(site_slug: "440").active
@@ -80,8 +80,8 @@ class Odeon::CinemaSyncTest < ActiveSupport::TestCase
   test "other chains' cinemas are untouched" do
     other = create_chain(slug: "curzon")
     soho = other.cinemas.create!(name: "Soho", site_slug: "440")
-    sync(hull)
-    sync
+    sync(hull, leicester_square)
+    sync(leicester_square)
     assert soho.reload.active
     assert_equal "Soho", soho.name
   end
@@ -89,7 +89,8 @@ class Odeon::CinemaSyncTest < ActiveSupport::TestCase
   test "the token is ensured once before listing" do
     calls = []
     source = Object.new
-    source.define_singleton_method(:all) { calls << :all; [] }
+    listed = [ hull ]
+    source.define_singleton_method(:all) { calls << :all; listed }
     Odeon::CinemaSync.call(source: source, token: -> { calls << :token })
     assert_equal [ :token, :all ], calls
   end
@@ -109,5 +110,14 @@ class Odeon::CinemaSyncTest < ActiveSupport::TestCase
     end
     assert_equal 0, Chain.where(slug: "odeon").count
     assert_equal 0, Cinema.count
+  end
+
+  test "an empty list raises and leaves the chain's cinemas active" do
+    sync(hull)
+
+    error = assert_raises(Odeon::CinemaSync::EmptyList) { sync }
+
+    assert_equal "ODEON returned no cinemas", error.message
+    assert Chain.find_by!(slug: "odeon").cinemas.all?(&:active)
   end
 end
