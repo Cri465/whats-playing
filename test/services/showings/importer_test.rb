@@ -38,6 +38,15 @@ class Showings::ImporterTest < ActiveSupport::TestCase
     assert_equal [ "HO1", "MX1" ], @film.identifiers.order(:scheme).pluck(:value).sort
   end
 
+  test "a row with film data creates its film and showing" do
+    data = Scrapers::FilmData.new(title: "Dune: Part Three", year: 2026, identifiers: { "odeon" => "HO9" })
+    assert_difference -> { Film.count }, 1 do
+      run = import(row(raw_title: "Dune: Part Three", film: data))
+      assert_equal 1, run.showings_created
+    end
+    assert_equal "Dune: Part Three", Showing.sole.release.film.title
+  end
+
   test "saves the film start time" do
     film_starts_at = NOW + 2.days + 20.minutes
     import(row(film_starts_at: film_starts_at))

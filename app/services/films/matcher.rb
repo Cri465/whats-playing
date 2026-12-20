@@ -32,7 +32,7 @@ module Films
         return Result.new(film: film_alias.film, normalized: normalized, film_alias: film_alias)
       end
 
-      film, confidence = find_exact(normalized)&.then { |exact| [ exact, 1.0 ] } || find_similar(normalized) || [ nil, 0 ]
+      film, confidence = find_exact(normalized)&.then { |exact| [ exact, 1.0 ] } || find_similar(normalized) || create_film&.then { |created| [ created, 1.0 ] } || [ nil, 0 ]
       attach_identifiers(film) if film
       Result.new(film: film, normalized: normalized, film_alias: record(film_alias, film, confidence))
     end
@@ -48,6 +48,24 @@ module Films
         found = FilmIdentifier.find_by(scheme: scheme, value: ids[scheme]) if ids[scheme].present?
         return found.film if found
       end
+      nil
+    end
+
+    # A new film from the listing's data, or none when it has no title or collides with an existing film.
+    # A savepoint keeps a failed create from poisoning the import's transaction.
+    # A film of unknown year is no use beside films of that title, which step 3 refused as ambiguous.
+    def create_film
+      return if @film_data.nil? || @film_data.title.blank?
+
+      title = TitleNormalizer.call(@film_data.title)
+      year = title.year || @film_data.year || @film_data.release_date&.year
+      return if year.nil? && Film.exists?(normalized_title: title.title)
+
+      Film.transaction(requires_new: true) do
+        Film.create!(title: @film_data.title, year: year,
+                     runtime_minutes: @film_data.runtime_minutes, certificate: @film_data.certificate, synopsis: @film_data.synopsis)
+      end
+    rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotUnique
       nil
     end
 

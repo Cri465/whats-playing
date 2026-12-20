@@ -258,4 +258,54 @@ class Films::MatcherTest < ActiveSupport::TestCase
   test "without film data an unknown title still matches nothing" do
     assert_nil match("Unknown Film").film
   end
+
+  test "with film data and no match a film is created" do
+    data = film_data(title: "Dune: Part Three", release_date: Date.new(2026, 12, 18), runtime_minutes: 150, certificate: "12A",
+                     synopsis: "S", identifiers: { "odeon" => "HO9", "moviexchange" => "MX9" })
+    result = match("Dune: Part Three", film_data: data)
+    film = result.film
+    assert film.persisted?
+    assert_equal [ "Dune: Part Three", 2026, 150, "12A", "S", "dune part three" ],
+                 film.slice(:title, :year, :runtime_minutes, :certificate, :synopsis, :normalized_title).values
+    assert_equal [ [ "moviexchange", "MX9" ], [ "odeon", "HO9" ] ], film.identifiers.order(:scheme).pluck(:scheme, :value)
+    assert_equal film, result.film_alias.film
+    assert_equal 1.0, result.film_alias.confidence
+  end
+
+  test "a year in the film data title beats the release date" do
+    film = match("Vertigo", film_data: film_data(title: "Vertigo (1958)", release_date: Date.new(2026, 1, 1), year: 2020)).film
+    assert_equal 1958, film.year
+  end
+
+  test "the film data year beats the release date when the title has none" do
+    assert_equal 2019, match("Joker", film_data: film_data(title: "Joker", year: 2019, release_date: Date.new(2026, 1, 1))).film.year
+  end
+
+  test "film data without a title creates nothing" do
+    [ nil, "", "  " ].each do |title|
+      result = match("Unknown Film", film_data: film_data(title: title, identifiers: { "odeon" => "HO7" }))
+      assert_nil result.film
+      assert_nil result.film_alias.film
+    end
+    assert_equal 0, Film.count
+    assert_equal 0, FilmIdentifier.count
+  end
+
+  test "a create that collides leaves an unmatched alias" do
+    create_film(title: "Crash", year: 1996)
+    create_film(title: "Crash", year: 2004)
+    result = nil
+    assert_no_difference -> { Film.count } do
+      result = match("Crash", film_data: film_data(title: "Crash", identifiers: { "odeon" => "HO5" }))
+    end
+    assert_nil result.film
+    assert_nil result.film_alias.film
+    assert_equal 0, FilmIdentifier.count
+  end
+
+  test "a create with a year out of range gives no film" do
+    result = match("Old", film_data: film_data(title: "Old", year: 1500))
+    assert_nil result.film
+    assert_nil result.film_alias.film
+  end
 end
