@@ -36,3 +36,7 @@
     </section>
   <% end %>
 <% end %>
+
+<% if @unmatched_count > 0 %>
+  <p><span data-unmatched-count><%= @unmatched_count %></span> scraped <%= "title".pluralize(@unmatched_count) %> could not be matched to a film yet.</p>
+<% end %>

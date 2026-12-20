@@ -3,6 +3,7 @@ class ShowingsController < ApplicationController
 
   def index
     @user = current_user
+    @unmatched_count = FilmAlias.unmatched.count
     return unless @user.located?
 
     # A blank radius means the user's own; junk is left for the query to default.

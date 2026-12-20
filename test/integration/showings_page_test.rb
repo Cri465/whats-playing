@@ -213,4 +213,20 @@ class ShowingsPageTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "li", text: /Vertigo/
   end
+
+  test "the unmatched count shows the number of unmatched titles" do
+    FilmAlias.create!(raw_title: "Mystery One")
+    FilmAlias.create!(raw_title: "Mystery Two")
+    FilmAlias.create!(raw_title: "Matched", film: create_film)
+    sign_in @user
+    get "/showings"
+    assert_select "[data-unmatched-count]", text: "2"
+  end
+
+  test "the unmatched count is absent at zero" do
+    FilmAlias.create!(raw_title: "Matched", film: create_film)
+    sign_in @user
+    get "/showings"
+    assert_select "[data-unmatched-count]", count: 0
+  end
 end
