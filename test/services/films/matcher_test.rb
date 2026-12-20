@@ -3,7 +3,11 @@ require "test_helper"
 class Films::MatcherTest < ActiveSupport::TestCase
   setup { @chain = create_chain }
 
-  def match(raw_title) = Films::Matcher.call(raw_title: raw_title, chain: @chain)
+  def match(raw_title, film_data: nil) = Films::Matcher.call(raw_title: raw_title, chain: @chain, film_data: film_data)
+
+  def film_data(**attrs) = Scrapers::FilmData.new(**attrs)
+
+  def identify(film, scheme, value) = film.identifiers.create!(scheme: scheme, value: value)
 
   test "matches a title and year" do
     film = create_film(title: "Dune", year: 2021)
@@ -198,5 +202,60 @@ class Films::MatcherTest < ActiveSupport::TestCase
   test "the same words in a different order don't match" do
     create_film(title: "Boy Meets Girl", year: 2014)
     assert_nil match("Girl Meets Boy").film
+  end
+
+  test "an odeon id finds its film whatever the title" do
+    film = create_film(title: "Vertigo", year: 1958)
+    identify(film, "odeon", "HO1")
+    result = match("Completely Different", film_data: film_data(identifiers: { "odeon" => "HO1" }))
+    assert_equal film, result.film
+    assert_equal 1.0, result.film_alias.confidence
+    assert_equal film, result.film_alias.film
+  end
+
+  test "a moviexchange id finds its film" do
+    film = create_film(title: "Vertigo", year: 1958)
+    identify(film, "moviexchange", "MX1")
+    result = match("Completely Different", film_data: film_data(identifiers: { "moviexchange" => "MX1" }))
+    assert_equal film, result.film
+    assert_equal 1.0, result.film_alias.confidence
+  end
+
+  test "the odeon id wins over a moviexchange id held by another film" do
+    odeon_film = create_film(title: "Vertigo", year: 1958)
+    other = create_film(title: "Psycho", year: 1960)
+    identify(odeon_film, "odeon", "HO1")
+    identify(other, "moviexchange", "MX1")
+    result = match("Anything", film_data: film_data(identifiers: { "odeon" => "HO1", "moviexchange" => "MX1" }))
+    assert_equal odeon_film, result.film
+    assert_equal [ [ "odeon", "HO1" ] ], odeon_film.identifiers.pluck(:scheme, :value)
+    assert_equal [ [ "moviexchange", "MX1" ] ], other.identifiers.pluck(:scheme, :value)
+  end
+
+  test "a title match adds the new ids to the film" do
+    film = create_film(title: "Vertigo", year: 1958)
+    match("Vertigo", film_data: film_data(identifiers: { "odeon" => "HO1", "moviexchange" => "MX1" }))
+    assert_equal [ [ "moviexchange", "MX1" ], [ "odeon", "HO1" ] ], film.identifiers.order(:scheme).pluck(:scheme, :value)
+  end
+
+  test "an alias hit adds the new ids to the film" do
+    film = create_film(title: "Vertigo", year: 1958)
+    FilmAlias.create!(source_chain: @chain, raw_title: "Vertigo Special", film: film, confidence: 1.0)
+    match("Vertigo Special", film_data: film_data(identifiers: { "odeon" => "HO1" }))
+    assert_equal [ "HO1" ], film.identifiers.pluck(:value)
+  end
+
+  test "an id held by another film is not moved" do
+    film = create_film(title: "Vertigo", year: 1958)
+    other = create_film(title: "Psycho", year: 1960)
+    identify(film, "odeon", "HO1")
+    identify(other, "moviexchange", "MX1")
+    match("Vertigo", film_data: film_data(identifiers: { "odeon" => "HO1", "moviexchange" => "MX1" }))
+    assert_equal [ "HO1" ], film.identifiers.pluck(:value)
+    assert_equal [ "MX1" ], other.identifiers.pluck(:value)
+  end
+
+  test "without film data an unknown title still matches nothing" do
+    assert_nil match("Unknown Film").film
   end
 end

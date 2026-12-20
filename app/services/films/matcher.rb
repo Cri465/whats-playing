@@ -9,11 +9,12 @@ module Films
     NUMBER_WORDS = %w[one two three four five six seven eight nine ten].each_with_index.to_h { |n, i| [ n, i + 1 ] }
     NUMBER_VALUES = ROMAN_NUMERALS.merge(NUMBER_WORDS).freeze
 
-    def self.call(raw_title:, chain:) = new(raw_title: raw_title, chain: chain).call
+    def self.call(raw_title:, chain:, film_data: nil) = new(raw_title: raw_title, chain: chain, film_data: film_data).call
 
-    def initialize(raw_title:, chain:)
+    def initialize(raw_title:, chain:, film_data: nil)
       @raw_title = raw_title
       @chain = chain
+      @film_data = film_data
     end
 
     def call
@@ -21,13 +22,43 @@ module Films
       return Result.new(film: nil, normalized: normalized, film_alias: nil) if normalized.title.empty?
 
       film_alias = FilmAlias.find_by(source_chain: @chain, raw_title: @raw_title)
-      return Result.new(film: film_alias.film, normalized: normalized, film_alias: film_alias) if film_alias&.film
+      if (film = find_by_identifiers)
+        attach_identifiers(film)
+        return Result.new(film: film, normalized: normalized, film_alias: record(film_alias, film, 1.0))
+      end
+
+      if film_alias&.film
+        attach_identifiers(film_alias.film)
+        return Result.new(film: film_alias.film, normalized: normalized, film_alias: film_alias)
+      end
 
       film, confidence = find_exact(normalized)&.then { |exact| [ exact, 1.0 ] } || find_similar(normalized) || [ nil, 0 ]
+      attach_identifiers(film) if film
       Result.new(film: film, normalized: normalized, film_alias: record(film_alias, film, confidence))
     end
 
     private
+
+    # The film holding one of the listing's ids; the chain's own id first, as the most specific.
+    def find_by_identifiers
+      ids = @film_data&.identifiers
+      return if ids.blank?
+
+      FilmIdentifier::SCHEMES.each do |scheme|
+        found = FilmIdentifier.find_by(scheme: scheme, value: ids[scheme]) if ids[scheme].present?
+        return found.film if found
+      end
+      nil
+    end
+
+    # Adds the listing's ids that no film holds yet. One held by another film stays there.
+    def attach_identifiers(film)
+      (@film_data&.identifiers || {}).each do |scheme, value|
+        film.transaction(requires_new: true) { film.identifiers.create!(scheme: scheme, value: value) }
+      rescue ActiveRecord::RecordNotUnique, ActiveRecord::RecordInvalid
+        # Another film, or a concurrent run, holds it.
+      end
+    end
 
     def find_exact(normalized)
       with_title = Film.where(normalized_title: normalized.title)

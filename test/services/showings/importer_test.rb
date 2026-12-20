@@ -31,6 +31,13 @@ class Showings::ImporterTest < ActiveSupport::TestCase
     Showings::Importer.call(chain: chain, scraper: FakeScraper.new(rows))
   end
 
+  test "a row's film ids find its film and attach the new ones" do
+    @film.identifiers.create!(scheme: "odeon", value: "HO1")
+    import(row(raw_title: "Completely Different", film: Scrapers::FilmData.new(identifiers: { "odeon" => "HO1", "moviexchange" => "MX1" })))
+    assert_equal @film, Showing.sole.release.film
+    assert_equal [ "HO1", "MX1" ], @film.identifiers.order(:scheme).pluck(:value).sort
+  end
+
   test "saves the film start time" do
     film_starts_at = NOW + 2.days + 20.minutes
     import(row(film_starts_at: film_starts_at))

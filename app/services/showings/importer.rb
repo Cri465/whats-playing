@@ -81,7 +81,7 @@ module Showings
 
     def save(row)
       cinema = @cinemas_by_slug.fetch(row.cinema_site_slug)
-      match = Films::Matcher.call(raw_title: row.raw_title, chain: @chain)
+      match = Films::Matcher.call(raw_title: row.raw_title, chain: @chain, film_data: row.film)
       return skip(row) unless match.film
 
       tokens = match.normalized.tokens
