@@ -59,7 +59,8 @@ module Films
       (TitleNormalizer.call(@film_data.title).year if @film_data.title.present?) || @film_data.year
     end
 
-    # A new film from the listing's data, or none when it has no title or collides with an existing film.
+    # The film of the listing's own title and year if there is one, else a new film from its data;
+    # none when it has no title or the create fails.
     # A savepoint keeps a failed create from poisoning the import's transaction.
     # A film of unknown year is no use beside films of that title, which step 3 refused as ambiguous.
     def create_film
@@ -68,6 +69,10 @@ module Films
       title = TitleNormalizer.call(@film_data.title)
       year = title.year || @film_data.year || @film_data.release_date&.year
       return if year.nil? && Film.exists?(normalized_title: title.title)
+
+      # The listing's raw title may carry a suffix ("3D", "(Tamil)") that its cleaned title lacks.
+      existing = Film.find_by(normalized_title: title.title, year: year) if year
+      return existing if existing
 
       Film.transaction(requires_new: true) do
         Film.create!(title: @film_data.title, year: year,

@@ -328,4 +328,24 @@ class Films::MatcherTest < ActiveSupport::TestCase
     film = create_film(title: "Vertigo", year: 1958)
     assert_equal film, match("Vertigo", film_data: film_data(title: "Vertigo", release_date: Date.new(2026, 12, 1))).film
   end
+
+  test "a suffixed listing title finds the film of its cleaned title and year" do
+    film = create_film(title: "Avatar: Fire and Ash", year: 2026)
+    identify(film, "odeon", "HO1")
+    result = nil
+    assert_no_difference -> { Film.count } do
+      result = match("Avatar: Fire and Ash 3D", film_data: film_data(title: "Avatar: Fire and Ash", release_date: Date.new(2026, 12, 19), identifiers: { "odeon" => "HO2" }))
+    end
+    assert_equal film, result.film
+    assert_equal [ "HO1", "HO2" ], film.identifiers.order(:value).pluck(:value)
+    assert_equal 1.0, result.film_alias.confidence
+  end
+
+  test "a known-year collision finds the existing film" do
+    film = create_film(title: "Crash", year: 2004)
+    create_film(title: "Crash", year: 1996)
+    result = match("Crash (Tamil)", film_data: film_data(title: "Crash", year: 2004, identifiers: { "odeon" => "HO3" }))
+    assert_equal film, result.film
+    assert_equal [ "HO3" ], film.identifiers.pluck(:value)
+  end
 end
