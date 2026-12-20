@@ -265,7 +265,7 @@ class Films::MatcherTest < ActiveSupport::TestCase
     result = match("Dune: Part Three", film_data: data)
     film = result.film
     assert film.persisted?
-    assert_equal [ "Dune: Part Three", 2026, 150, "12A", "S", "dune part three" ],
+    assert_equal [ "Dune: Part Three", nil, 150, "12A", "S", "dune part three" ],
                  film.slice(:title, :year, :runtime_minutes, :certificate, :synopsis, :normalized_title).values
     assert_equal [ [ "moviexchange", "MX9" ], [ "odeon", "HO9" ] ], film.identifiers.order(:scheme).pluck(:scheme, :value)
     assert_equal film, result.film_alias.film
@@ -279,6 +279,12 @@ class Films::MatcherTest < ActiveSupport::TestCase
 
   test "the film data year beats the release date when the title has none" do
     assert_equal 2019, match("Joker", film_data: film_data(title: "Joker", year: 2019, release_date: Date.new(2026, 1, 1))).film.year
+  end
+
+  test "a release date alone never sets a created film's year" do
+    film = match("Elf", film_data: film_data(title: "Elf", release_date: Date.new(2026, 11, 27))).film
+    assert film.persisted?
+    assert_nil film.year
   end
 
   test "film data without a title creates nothing" do
@@ -339,6 +345,16 @@ class Films::MatcherTest < ActiveSupport::TestCase
     assert_equal film, result.film
     assert_equal [ "HO1", "HO2" ], film.identifiers.order(:value).pluck(:value)
     assert_equal 1.0, result.film_alias.confidence
+  end
+
+  test "a suffixed listing title with no year reuses the only film of its cleaned title" do
+    film = create_film(title: "Avatar: Fire and Ash", year: nil)
+    result = nil
+    assert_no_difference -> { Film.count } do
+      result = match("Avatar: Fire and Ash 3D", film_data: film_data(title: "Avatar: Fire and Ash", identifiers: { "odeon" => "HO4" }))
+    end
+    assert_equal film, result.film
+    assert_equal [ "HO4" ], film.identifiers.pluck(:value)
   end
 
   test "a known-year collision finds the existing film" do

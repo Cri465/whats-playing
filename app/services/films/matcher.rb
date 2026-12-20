@@ -65,14 +65,20 @@ module Films
 
     # The film of the listing's own title and year if there is one, else a new film from its data;
     # none when it has no title or the create fails.
+    # The year is the title's, else the listing's own, else blank for a later lookup to fill. Never the release date: a re-release's is wrong.
     # A savepoint keeps a failed create from poisoning the import's transaction.
-    # A film of unknown year is no use beside films of that title, which step 3 refused as ambiguous.
+    # Without a year, the only film of that title is reused; films sharing it are ambiguous and give none.
     def create_film
       return if @film_data.nil? || @film_data.title.blank?
 
       title = TitleNormalizer.call(@film_data.title)
-      year = title.year || @film_data.year || @film_data.release_date&.year
-      return if year.nil? && Film.exists?(normalized_title: title.title)
+      year = title.year || @film_data.year
+      if year.nil?
+        # No year to tell films apart: the only film of the cleaned title is the one; several are ambiguous.
+        same_title = Film.where(normalized_title: title.title).limit(2).to_a
+        return same_title.first if same_title.one?
+        return if same_title.any?
+      end
 
       # The listing's raw title may carry a suffix ("3D", "(Tamil)") that its cleaned title lacks.
       existing = Film.find_by(normalized_title: title.title, year: year) if year
