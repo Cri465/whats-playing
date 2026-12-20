@@ -85,4 +85,19 @@ class ShowingsNearQueryTest < ActiveSupport::TestCase
     assert_equal 3, results.to_a.size
     assert_equal 3, results.count
   end
+
+  test "days includes the first day, through 23:59 on the last" do
+    cinema = cinema_at(51.5200, -0.1000)
+    from = Date.new(2026, 7, 1)
+    before = create_showing(cinema: cinema, starts_at: Time.zone.local(2026, 6, 30, 23, 59))
+    first = create_showing(cinema: cinema, starts_at: Time.zone.local(2026, 7, 1, 0, 0))
+    last = create_showing(cinema: cinema, starts_at: Time.zone.local(2026, 7, 3, 23, 59))
+    after = create_showing(cinema: cinema, starts_at: Time.zone.local(2026, 7, 4, 0, 0))
+
+    results = query(radius: 5, from: from, days: 3).results.to_a
+
+    assert_equal [ first, last ], results
+    assert_not_includes results, before
+    assert_not_includes results, after
+  end
 end
