@@ -7,7 +7,7 @@ class ScrapersSampleListingsTest < ActiveSupport::TestCase
   def load_listings(slug, site_slugs)
     chain = create_chain(slug: slug)
     cinemas = site_slugs.map { |site_slug| create_cinema(chain: chain, site_slug: site_slug) }
-    Scrapers::Fixture.new(chain: chain).fetch_showings(cinemas)
+    Scrapers::Fixture.new(chain: chain).fetch_showings(cinemas, from: Time.zone.today, to: Time.zone.today + 13)
   end
 
   test "the Picturehouse sample file loads" do

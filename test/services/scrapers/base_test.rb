@@ -22,7 +22,7 @@ class ScrapersBaseTest < ActiveSupport::TestCase
   end
 
   test "fetch_showings must be implemented, naming the subclass" do
-    error = assert_raises(NotImplementedError) { Dummy.new(chain: create_chain).fetch_showings([]) }
+    error = assert_raises(NotImplementedError) { Dummy.new(chain: create_chain).fetch_showings([], from: Date.current, to: Date.current) }
     assert_includes error.message, "ScrapersBaseTest::Dummy"
   end
 

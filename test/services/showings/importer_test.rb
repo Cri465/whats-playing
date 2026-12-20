@@ -2,14 +2,16 @@ require "test_helper"
 
 class Showings::ImporterTest < ActiveSupport::TestCase
   class FakeScraper
-    attr_reader :cinemas
+    attr_reader :cinemas, :from, :to
 
     def initialize(rows)
       @rows = rows
     end
 
-    def fetch_showings(cinemas)
+    def fetch_showings(cinemas, from:, to:)
       @cinemas = cinemas
+      @from = from
+      @to = to
       @rows
     end
   end
@@ -90,7 +92,7 @@ class Showings::ImporterTest < ActiveSupport::TestCase
   end
 
   class RegisteredScraper < Scrapers::Base
-    def fetch_showings(_cinemas)
+    def fetch_showings(_cinemas, from:, to:)
       [ Scrapers::ShowingData.new(cinema_site_slug: "ritzy", raw_title: "Vertigo", starts_at: Time.zone.local(2026, 6, 3, 19)) ]
     end
   end
@@ -142,11 +144,18 @@ class Showings::ImporterTest < ActiveSupport::TestCase
     assert_equal [ @cinema ], scraper.cinemas
   end
 
+  test "the scraper is asked for today to 13 days ahead" do
+    scraper = FakeScraper.new([])
+    Showings::Importer.call(chain: @chain, scraper: scraper)
+    assert_equal Date.new(2026, 6, 1), scraper.from
+    assert_equal Date.new(2026, 6, 14), scraper.to
+  end
+
   test "with no cinemas to fetch the scraper isn't called" do
     chain = create_chain
     create_cinema(chain: chain, site_slug: nil)
     scraper = Object.new
-    scraper.define_singleton_method(:fetch_showings) { |_| raise "called" }
+    scraper.define_singleton_method(:fetch_showings) { |_, **| raise "called" }
     run = Showings::Importer.call(chain: chain, scraper: scraper)
     assert_equal "succeeded", run.status
   end
@@ -188,7 +197,7 @@ class Showings::ImporterTest < ActiveSupport::TestCase
       @error = error
     end
 
-    def fetch_showings(_cinemas) = raise(@error)
+    def fetch_showings(_cinemas, **) = raise(@error)
   end
 
   class BrokenRow < Scrapers::ShowingData
@@ -272,6 +281,12 @@ class Showings::ImporterTest < ActiveSupport::TestCase
     kept = vertigo_showing(cinema: other)
     import(row)
     assert_nil kept.reload.withdrawn_at
+  end
+
+  test "a showing after the window is not withdrawn" do
+    later = vertigo_showing(starts_at: NOW + 20.days)
+    import(row)
+    assert_nil later.reload.withdrawn_at
   end
 
   test "a completely empty fetch withdraws all the chain's upcoming showings" do

@@ -2,6 +2,8 @@ module Showings
   # The only code that writes showings: runs a chain's scraper, matches each row
   # to a film and release, and saves it.
   class Importer
+    WINDOW_DAYS = 14
+
     def self.call(chain:, scraper: nil) = new(chain, scraper).call
 
     def initialize(chain, scraper)
@@ -34,7 +36,9 @@ module Showings
 
       @cinemas_by_slug = cinemas.index_by(&:site_slug)
       scraper = @scraper || Scrapers::Registry.for(@chain)
-      rows = scraper.fetch_showings(cinemas)
+      from = Time.zone.today
+      @to = from + WINDOW_DAYS - 1
+      rows = scraper.fetch_showings(cinemas, from: from, to: @to)
       usable, unusable = rows.partition { |row| @cinemas_by_slug.key?(row.cinema_site_slug) && row.raw_title.present? && row.starts_at }
       @seen_ids = []
       @skipped_keys = Set.new
@@ -45,11 +49,13 @@ module Showings
       Cinema.where(id: cinemas).update_all(last_scraped_at: Time.current)
     end
 
-    # Future showings this run didn't see, at cinemas it covered. Compares ids,
-    # not scrape runs, so showings whose run was deleted can be withdrawn too.
+    # Future showings in the window this run didn't see, at cinemas it covered.
+    # Compares ids, not scrape runs, so showings whose run was deleted can be
+    # withdrawn too.
     def withdraw_unseen(cinemas, covered_all:)
       covered_ids = covered_all ? cinemas.map(&:id) : @covered_cinema_ids.to_a
-      missing = Showing.live.upcoming.where(cinema_id: covered_ids).where.not(id: @seen_ids)
+      missing = Showing.live.upcoming.where(cinema_id: covered_ids).where(starts_at: ...(@to + 1).in_time_zone.beginning_of_day)
+                       .where.not(id: @seen_ids)
       missing = missing.reject { |showing| @skipped_keys.include?([ showing.cinema_id, showing.starts_at.to_i, showing.screen_name ]) }
       Showing.where(id: missing).update_all(withdrawn_at: Time.current)
       shrink_windows(missing.map(&:release_id).uniq)

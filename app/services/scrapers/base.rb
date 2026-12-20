@@ -9,7 +9,8 @@ module Scrapers
     end
 
     # Takes a list because some chains have one endpoint for every venue.
-    def fetch_showings(cinemas)
+    # from and to are London dates, both included.
+    def fetch_showings(cinemas, from:, to:)
       raise NotImplementedError, "#{self.class} must implement #fetch_showings"
     end
 

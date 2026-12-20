@@ -7,10 +7,11 @@ module Scrapers
       @root = Pathname(root)
     end
 
-    def fetch_showings(cinemas)
+    def fetch_showings(cinemas, from:, to:)
       wanted = cinemas.map(&:site_slug)
       rows = JSON.parse(@root.join("#{chain.slug}.json").read).fetch("showings")
-      rows.select { |row| wanted.include?(row["cinema_site_slug"]) }.map { |row| showing_data(row) }
+      data = rows.select { |row| wanted.include?(row["cinema_site_slug"]) }.map { |row| showing_data(row) }
+      data.select { |row| (from..to).cover?(row.starts_at.in_time_zone.to_date) }
     end
 
     def listings_url(cinema)
