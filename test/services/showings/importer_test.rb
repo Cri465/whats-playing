@@ -19,8 +19,13 @@ class Showings::ImporterTest < ActiveSupport::TestCase
   setup do
     travel_to NOW
     @chain = create_chain
-    @cinema = create_cinema(chain: @chain, site_slug: "ritzy")
+    @cinema = follow(create_cinema(chain: @chain, site_slug: "ritzy"))
     @film = create_film(title: "Vertigo", year: 1958)
+  end
+
+  def follow(cinema, muted: false)
+    UserCinema.create!(user: create_user, cinema: cinema, muted: muted)
+    cinema
   end
 
   def row(**attrs)
@@ -93,7 +98,7 @@ class Showings::ImporterTest < ActiveSupport::TestCase
   test "without a scraper it uses the registry" do
     Scrapers::Registry.register("importer_test", RegisteredScraper)
     chain = create_chain(scraper_key: "importer_test")
-    create_cinema(chain: chain, site_slug: "ritzy")
+    follow(create_cinema(chain: chain, site_slug: "ritzy"))
 
     run = Showings::Importer.call(chain: chain)
 
@@ -126,10 +131,12 @@ class Showings::ImporterTest < ActiveSupport::TestCase
     assert_equal "https://example.com/new", Showing.sole.booking_url
   end
 
-  test "only active cinemas with a site slug are passed to the scraper" do
-    create_cinema(chain: @chain, site_slug: "closed", active: false)
-    create_cinema(chain: @chain, site_slug: nil)
-    create_cinema(site_slug: "elsewhere")
+  test "only active, followed cinemas with a site slug are passed to the scraper" do
+    follow(create_cinema(chain: @chain, site_slug: "closed", active: false))
+    follow(create_cinema(chain: @chain, site_slug: nil))
+    follow(create_cinema(site_slug: "elsewhere"))
+    create_cinema(chain: @chain, site_slug: "unfollowed")
+    follow(create_cinema(chain: @chain, site_slug: "muted"), muted: true)
     scraper = FakeScraper.new([])
     Showings::Importer.call(chain: @chain, scraper: scraper)
     assert_equal [ @cinema ], scraper.cinemas
@@ -207,7 +214,7 @@ class Showings::ImporterTest < ActiveSupport::TestCase
 
   test "an unknown scraper key gives a failed run" do
     chain = create_chain(scraper_key: "no_such_scraper")
-    create_cinema(chain: chain, site_slug: "ritzy")
+    follow(create_cinema(chain: chain, site_slug: "ritzy"))
     run = Showings::Importer.call(chain: chain)
     assert_failed run, "Scrapers::UnknownScraper", "No scraper registered"
   end
@@ -268,7 +275,7 @@ class Showings::ImporterTest < ActiveSupport::TestCase
   end
 
   test "a completely empty fetch withdraws all the chain's upcoming showings" do
-    other = create_cinema(chain: @chain, site_slug: "other")
+    other = follow(create_cinema(chain: @chain, site_slug: "other"))
     shows = [ vertigo_showing, vertigo_showing(cinema: other) ]
     import
     assert shows.all? { |showing| showing.reload.withdrawn_at }
@@ -403,8 +410,8 @@ class Showings::ImporterTest < ActiveSupport::TestCase
   end
 
   test "a successful run sets last_scraped_at on every cinema fetched, including one with no rows" do
-    other = create_cinema(chain: @chain, site_slug: "other")
-    unfetched = create_cinema(chain: @chain, site_slug: "closed", active: false)
+    other = follow(create_cinema(chain: @chain, site_slug: "other"))
+    unfetched = follow(create_cinema(chain: @chain, site_slug: "closed", active: false))
     import(row)
     assert_equal NOW, @cinema.reload.last_scraped_at
     assert_equal NOW, other.reload.last_scraped_at

@@ -29,7 +29,7 @@ module Showings
     end
 
     def import
-      cinemas = @chain.cinemas.active.where.not(site_slug: nil).to_a
+      cinemas = @chain.cinemas.active.where.not(site_slug: nil).followed.to_a
       return if cinemas.empty?
 
       @cinemas_by_slug = cinemas.index_by(&:site_slug)

@@ -8,6 +8,11 @@ class ScrapeTasksTest < ActiveSupport::TestCase
 
   # Cinemas below are made through their chain: create_cinema builds a spare
   # chain, which would add a line to the output.
+  def followed(cinema)
+    UserCinema.create!(user: create_user, cinema: cinema)
+    cinema
+  end
+
   def run_task(name)
     task = Rake::Task[name]
     task.reenable
@@ -16,7 +21,7 @@ class ScrapeTasksTest < ActiveSupport::TestCase
 
   test "scrape:all prints a line per chain with its status and counts" do
     chain = create_chain(slug: "curzon")
-    chain.cinemas.create!(name: "soho", site_slug: "soho")
+    followed(chain.cinemas.create!(name: "soho", site_slug: "soho"))
     create_film(title: "Anora", year: 2024)
     output = run_task("scrape:all")
     assert_equal 1, output.lines.size
@@ -26,9 +31,9 @@ class ScrapeTasksTest < ActiveSupport::TestCase
 
   test "an unknown scraper is reported and the next chain still runs" do
     broken = create_chain(slug: "a-broken", scraper_key: "nope")
-    broken.cinemas.create!(name: "x", site_slug: "x")
+    followed(broken.cinemas.create!(name: "x", site_slug: "x"))
     chain = create_chain(slug: "curzon")
-    chain.cinemas.create!(name: "soho", site_slug: "soho")
+    followed(chain.cinemas.create!(name: "soho", site_slug: "soho"))
     create_film(title: "Anora", year: 2024)
     lines = run_task("scrape:all").lines.map(&:chomp)
     assert_equal 2, lines.size
