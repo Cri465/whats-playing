@@ -10,7 +10,7 @@ This is phase 1. It runs on sample listings read from files in
 TMDB, geocoding or recurring job. Your location and the cinemas you follow are
 set through seeds or the console, not a screen.
 
-Ruby 4.0.4, Rails 8.1, PostgreSQL, Devise.
+Ruby 4.0.10, Rails 8.1, PostgreSQL, Devise.
 
 ## Setup
 
