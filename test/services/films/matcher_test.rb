@@ -308,4 +308,24 @@ class Films::MatcherTest < ActiveSupport::TestCase
     assert_nil result.film
     assert_nil result.film_alias.film
   end
+
+  test "a listing year stops a title match to a film of another year" do
+    old = create_film(title: "Crash", year: 1996)
+    film = match("Crash", film_data: film_data(title: "Crash", year: 2004, identifiers: { "odeon" => "HO2004" })).film
+    assert_not_equal old, film
+    assert_equal 2004, film.year
+    assert_empty old.identifiers
+    assert_equal [ "HO2004" ], film.identifiers.pluck(:value)
+  end
+
+  test "a listing year picks the film of that year" do
+    create_film(title: "Crash", year: 1996)
+    film = create_film(title: "Crash", year: 2004)
+    assert_equal film, match("Crash", film_data: film_data(title: "Crash", year: 2004)).film
+  end
+
+  test "a release date alone does not restrict the title match" do
+    film = create_film(title: "Vertigo", year: 1958)
+    assert_equal film, match("Vertigo", film_data: film_data(title: "Vertigo", release_date: Date.new(2026, 12, 1))).film
+  end
 end

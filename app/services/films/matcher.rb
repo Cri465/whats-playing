@@ -32,7 +32,8 @@ module Films
         return Result.new(film: film_alias.film, normalized: normalized, film_alias: film_alias)
       end
 
-      film, confidence = find_exact(normalized)&.then { |exact| [ exact, 1.0 ] } || find_similar(normalized) || create_film&.then { |created| [ created, 1.0 ] } || [ nil, 0 ]
+      searched = normalized.with(year: normalized.year || listing_year)
+      film, confidence = find_exact(searched)&.then { |exact| [ exact, 1.0 ] } || find_similar(searched) || create_film&.then { |created| [ created, 1.0 ] } || [ nil, 0 ]
       attach_identifiers(film) if film
       Result.new(film: film, normalized: normalized, film_alias: record(film_alias, film, confidence))
     end
@@ -49,6 +50,13 @@ module Films
         return found.film if found
       end
       nil
+    end
+
+    # The year the listing gives its film, for titles that name none. Never the release date: re-releases shift it.
+    def listing_year
+      return unless @film_data
+
+      (TitleNormalizer.call(@film_data.title).year if @film_data.title.present?) || @film_data.year
     end
 
     # A new film from the listing's data, or none when it has no title or collides with an existing film.
