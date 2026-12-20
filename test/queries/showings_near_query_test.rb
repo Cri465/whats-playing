@@ -126,4 +126,28 @@ class ShowingsNearQueryTest < ActiveSupport::TestCase
     assert_equal [ "wide" ], search.kinds
     assert_equal [ wide ], search.results.to_a
   end
+
+  JUNK = [ "abc", nil, "", "1e999", "NaN", { "a" => 1 } ].freeze
+
+  test "junk radius gives the default of 10" do
+    JUNK.each { |junk| assert_equal 10, query(radius: junk).radius, junk.inspect }
+  end
+
+  test "junk days gives the default of 7" do
+    JUNK.each { |junk| assert_equal 7, query(days: junk).days, junk.inspect }
+  end
+
+  test "radius is kept to 1 through 500 and truncated to a whole number" do
+    assert_equal 1, query(radius: "-5").radius
+    assert_equal 1, query(radius: "0").radius
+    assert_equal 500, query(radius: "99999").radius
+    assert_equal 5, query(radius: "5.7").radius
+  end
+
+  test "days is kept to 1 through 90 and truncated to a whole number" do
+    assert_equal 1, query(days: "-5").days
+    assert_equal 1, query(days: "0").days
+    assert_equal 90, query(days: "99999").days
+    assert_equal 5, query(days: "5.7").days
+  end
 end

@@ -6,9 +6,9 @@ class ShowingsNearQuery
   def initialize(latitude:, longitude:, radius: 10, from: Date.current, days: 7, kinds: nil)
     @latitude = latitude
     @longitude = longitude
-    @radius = radius
+    @radius = whole_number(radius, default: 10, range: 1..500)
     @from = from
-    @days = days
+    @days = whole_number(days, default: 7, range: 1..90)
     @kinds = Array(kinds).map(&:to_s).select { |kind| Release::KINDS.include?(kind) }.presence
   end
 
@@ -35,6 +35,17 @@ class ShowingsNearQuery
   end
 
   private
+
+  # Anything that isn't a finite number falls back to the default; the rest is
+  # truncated to a whole number and kept within the range.
+  def whole_number(value, default:, range:)
+    number = Float(value)
+    return default unless number.finite?
+
+    number.to_i.clamp(range)
+  rescue ArgumentError, TypeError
+    default
+  end
 
   # Whole London days, the first day included.
   def window
