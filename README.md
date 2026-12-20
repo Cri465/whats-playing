@@ -1,24 +1,114 @@
-# README
+# What's Playing
 
-This README would normally document whatever steps are necessary to get the
-application up and running.
+UK cinema chains only publish listings on their own sites, so finding
+re-releases, 70mm screenings, Q&As and short runs means checking each chain
+every week. What's Playing gathers listings for the cinemas near you and shows
+them by day, with the special screenings badged and filterable.
 
-Things you may want to cover:
+This is phase 1. It runs on sample listings read from files in
+`db/scrape_fixtures/`. **Nothing scrapes a real website yet**, and there is no
+TMDB, geocoding or recurring job. Your location and the cinemas you follow are
+set through seeds or the console, not a screen.
 
-* Ruby version
+Ruby 4.0.4, Rails 8.1, PostgreSQL, Devise.
 
-* System dependencies
+## Setup
 
-* Configuration
+PostgreSQL must be running and reachable over the local socket as your own
+user, with the `pg_trgm` extension available (it ships with the standard
+contrib package). Then:
 
-* Database creation
+```sh
+bin/setup --skip-server   # bundle install, then db:prepare (creates and loads the schema)
+bin/rails db:seed         # 2 chains, 8 London cinemas, 6 films, and the demo user
+bin/rails scrape:all      # imports the sample listings
+bin/dev                   # starts the server on http://localhost:3000
+```
 
-* Database initialization
+Plain `bin/setup` does the same as the first line and then starts the server.
 
-* How to run the test suite
+The demo login is `you@example.test` / `password123`. It lives at The Ritzy
+(Brixton) with a 10 mile radius and follows all eight cinemas. After signing in
+open `/showings?radius=5&days=7`: a week of listings grouped by day, with
+Vertigo badged as a re-release. The demo user is never created when
+`Rails.env` is production.
 
-* Services (job queues, cache servers, search engines, etc.)
+The seeds can be run again at any time without duplicating anything.
+`scrape:all` can too: showings are found by cinema, release, time and screen.
 
-* Deployment instructions
+## Commands
 
-* ...
+```sh
+bin/rails test              # the test suite
+bin/rubocop                 # style
+bin/ci                      # setup, style, audits, Brakeman, tests and seeds
+bin/rails scrape:all        # import every active chain, one line each
+bin/rails scrape:due        # list the cinemas due for a refresh as <chain>/<site_slug>
+```
+
+`scrape:all` prints the chain, its status, the counts created, updated and
+skipped, and the error if it failed. A chain that fails does not stop the next.
+`scrape:due` lists cinemas that a user follows and hasn't muted, that are active
+and have a `site_slug`, and were never scraped or last scraped longer ago than
+their chain's `refresh_interval_hours`.
+
+Skipped rows are the ones that can't be used, mostly a title that matches no
+film. Unmatched titles are kept as `FilmAlias` rows with no film, and the page
+shows how many there are. A row for a venue with no cinema row, like
+`unknown-venue` in the samples, is never asked for, so it isn't counted at all.
+
+## Structure
+
+- `app/services/scrapers/`: fetch. A scraper turns a chain's listings into
+  `ShowingData` and never touches the database. It must raise on failure, never
+  return an empty list to mean "failed", because empty means "nothing is on".
+  `Registry` maps `Chain#scraper_key` to a class; `Fixture` reads the sample
+  files.
+- `app/services/films/`: interpret. `TitleNormalizer` cleans a raw title,
+  `Matcher` finds the film for it, and `KindInference` decides whether a
+  showing is a re-release, preview, special and so on.
+- `app/services/releases/resolver.rb`: finds or makes the release (one spell of
+  a film in cinemas) a showing belongs to.
+- `app/services/showings/importer.rb`: store. The only code that writes
+  showings. Each run is recorded as a `ScrapeRun`, and a failed run rolls back
+  its changes so good listings aren't lost.
+- `app/queries/showings_near_query.rb`: the search by distance, radius, days and
+  kind. The only place the distance SQL lives.
+- `app/controllers/showings_controller.rb` and `app/views/showings/`: the page.
+- `db/scrape_fixtures/<chain-slug>.json`: the sample listings.
+- `lib/tasks/scrape.rake`: the tasks above.
+
+### Sample listings
+
+Each file is `{ "showings": [ ... ] }`. A row has `cinema_site_slug`,
+`raw_title`, and either `starts_in_days` plus `time` (`"19:30"`, a day offset
+from today so the files never go stale) or an absolute `starts_at`. It may also
+have `screen_name`, `formats`, `booking_url` and `external_id`. The files
+include a decorated re-release title, a Q&A, 70mm, IMAX, a venue no cinema row
+has, and a film nobody has heard of, to show the matching and skipping.
+
+## Adding a chain
+
+1. Write a scraper class under `app/services/scrapers/` that inherits `Base`,
+   implements `fetch_showings(cinemas)` (return `ShowingData`, raise on
+   failure), and optionally `listings_url(cinema)`.
+2. Register it in `config/initializers/scrapers.rb`, for example
+   `Scrapers::Registry.register("vue", Scrapers::Vue)`.
+3. Create the `Chain` row with that `scraper_key`, its `base_url`, and its
+   cinemas with their `site_slug` (the chain's own ID for the venue),
+   coordinates and postcode. A cinema with no `site_slug` is known but not
+   scrapable.
+4. Have someone follow the cinemas (`UserCinema`), or `scrape:due` won't list
+   them.
+
+No real scraper exists yet; every seeded chain uses the `fixture` key.
+
+## "Until at least"
+
+A release's `ends_on` is the last showing we know about so far, not an end date:
+chains publish only a week or two ahead, and a film can be held over. The page
+therefore never says a film "ends". It says "Showing 21 December until at least
+23 December", or just "Showing 21 December" for a one-day release.
+
+When a run no longer sees a showing at a cinema it covered, the showing is
+withdrawn, and the release's dates shrink to the showings that are still live.
