@@ -3,11 +3,12 @@
 class ShowingsNearQuery
   attr_reader :radius, :days, :kinds
 
-  def initialize(latitude:, longitude:, radius: 10, from: Date.current, days: 7, kinds: nil)
+  def initialize(latitude:, longitude:, radius: 10, from: Date.current, days: 7, kinds: nil, user: nil)
     @latitude = latitude
     @longitude = longitude
     @radius = whole_number(radius, default: 10, range: 1..500)
     @from = from
+    @user = user
     @days = whole_number(days, default: 7, range: 1..90)
     @kinds = Array(kinds).map(&:to_s).select { |kind| Release::KINDS.include?(kind) }.presence
   end
@@ -17,8 +18,10 @@ class ShowingsNearQuery
   # and film and cinema are preloaded because `includes` can drop that column.
   def results
     @results ||= Showing.live
-      .joins(:cinema)
-      .merge(Cinema.geocoded)
+      .joins(cinema: :chain)
+      .merge(Cinema.geocoded.active)
+      .merge(Chain.active)
+      .then { |scope| @user ? scope.where.not(muted_by_user.arel.exists) : scope }
       .where(starts_at: window)
       .then { |scope| kinds ? scope.joins(:release).where(releases: { kind: kinds }) : scope }
       .where("#{distance_sql} <= ?", radius)
@@ -35,6 +38,10 @@ class ShowingsNearQuery
   end
 
   private
+
+  def muted_by_user
+    UserCinema.where(user_id: @user.id, muted: true).where("user_cinemas.cinema_id = cinemas.id")
+  end
 
   # Anything that isn't a finite number falls back to the default; the rest is
   # truncated to a whole number and kept within the range.

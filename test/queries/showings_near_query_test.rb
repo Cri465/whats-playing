@@ -150,4 +150,28 @@ class ShowingsNearQueryTest < ActiveSupport::TestCase
     assert_equal 90, query(days: "99999").days
     assert_equal 5, query(days: "5.7").days
   end
+
+  test "excludes inactive cinemas and cinemas on inactive chains" do
+    visible = create_showing(cinema: cinema_at(51.5200, -0.1000))
+    create_showing(cinema: cinema_at(51.5200, -0.1000, active: false))
+    create_showing(cinema: cinema_at(51.5200, -0.1000, chain: create_chain(active: false)))
+
+    assert_equal [ visible ], query(radius: 5).results.to_a
+  end
+
+  test "excludes cinemas the user has muted, but not another user's mutes" do
+    user = create_user
+    other = create_user
+    muted = cinema_at(51.5200, -0.1000)
+    kept = cinema_at(51.5200, -0.1000)
+    other_muted = cinema_at(51.5200, -0.1000)
+    UserCinema.create!(user: user, cinema: muted, muted: true)
+    UserCinema.create!(user: user, cinema: kept, favourite: true)
+    UserCinema.create!(user: other, cinema: other_muted, muted: true)
+    create_showing(cinema: muted)
+    kept_showing = create_showing(cinema: kept)
+    other_muted_showing = create_showing(cinema: other_muted)
+
+    assert_equal [ kept_showing, other_muted_showing ].to_set, query(radius: 5, user: user).results.to_set
+  end
 end
