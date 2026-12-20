@@ -24,7 +24,7 @@ class ShowingsNearQuery
       .then { |scope| @user ? scope.where.not(muted_by_user.arel.exists) : scope }
       .where(starts_at: window)
       .then { |scope| kinds ? scope.joins(:release).where(releases: { kind: kinds }) : scope }
-      .where("#{distance_sql} <= ?", radius)
+      .where(Arel.sql(distance_sql).lteq(radius))
       .select("showings.*", "#{distance_sql} AS distance_miles")
       .order(:starts_at, Arel.sql(distance_sql))
       .preload(:cinema, release: :film)
