@@ -5,9 +5,9 @@ re-releases, 70mm screenings, Q&As and short runs means checking each chain
 every week. What's Playing gathers listings for the cinemas near you and shows
 them by day, with the special screenings badged and filterable.
 
-This is phase 1. It runs on sample listings read from files in
-`db/scrape_fixtures/`. **Nothing scrapes a real website yet**, and there is no
-TMDB, geocoding or recurring job. Your location and the cinemas you follow are
+The sample chains run on listings read from files in `db/scrape_fixtures/`.
+ODEON is the first real chain (see "ODEON" below). There is no TMDB, geocoding
+or recurring job. Your location and the cinemas you follow are
 set through seeds or the console, not a screen.
 
 Ruby 4.0.10, Rails 8.1, PostgreSQL, Devise.
@@ -21,7 +21,7 @@ contrib package). Then:
 ```sh
 bin/setup --skip-server   # bundle install, then db:prepare (creates and loads the schema)
 bin/rails db:seed         # 3 chains, 9 cinemas, 6 films, and two dev users
-bin/rails scrape:all      # imports the sample listings
+bin/rails scrape:all      # imports the sample listings (and ODEON, see below)
 bin/dev                   # starts the server on http://localhost:3000
 ```
 
@@ -43,14 +43,17 @@ bin/rails test              # the test suite
 bin/rubocop                 # style
 bin/ci                      # setup, style, audits, Brakeman, tests and seeds
 bin/rails scrape:all        # import every active chain, one line each
-bin/rails scrape:due        # list the cinemas due for a refresh as <chain>/<site_slug>
+bin/rails scrape:due        # import the cinemas due for a refresh, one line per chain
 ```
 
 `scrape:all` prints the chain, its status, the counts created, updated and
 skipped, and the error if it failed. A chain that fails does not stop the next.
-`scrape:due` lists cinemas that a user follows and hasn't muted, that are active
-and have a `site_slug`, and were never scraped or last scraped longer ago than
-their chain's `refresh_interval_hours`.
+Imports fetch only active cinemas that a user follows and hasn't muted, over a
+14-day window (today to today + 13, London dates).
+`scrape:due` imports just the cinemas that are followed and unmuted, active,
+have a `site_slug`, and were never scraped or last scraped longer ago than their
+chain's `refresh_interval_hours`; it prints the same line per chain and skips
+chains with nothing due.
 
 Skipped rows are the ones that can't be used, mostly a title that matches no
 film. Unmatched titles are kept as `FilmAlias` rows with no film, and the page
@@ -90,8 +93,8 @@ has, and a film nobody has heard of, to show the matching and skipping.
 ## Adding a chain
 
 1. Write a scraper class under `app/services/scrapers/` that inherits `Base`,
-   implements `fetch_showings(cinemas)` (return `ShowingData`, raise on
-   failure), and optionally `listings_url(cinema)`.
+   implements `fetch_showings(cinemas, from:, to:)` (`from` and `to` are London
+   dates, both included; return `ShowingData`, raise on failure), and optionally `listings_url(cinema)`.
 2. Register it in `config/initializers/scrapers.rb`, for example
    `Scrapers::Registry.register("vue", Scrapers::Vue)`.
 3. Create the `Chain` row with that `scraper_key`, its `base_url`, and its
@@ -101,7 +104,7 @@ has, and a film nobody has heard of, to show the matching and skipping.
 4. Have someone follow the cinemas (`UserCinema`), or `scrape:due` won't list
    them.
 
-No real scraper exists yet; every seeded chain uses the `fixture` key.
+The sample chains use the `fixture` key; ODEON uses `odeon`.
 
 ## ODEON
 
