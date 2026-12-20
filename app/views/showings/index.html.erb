@@ -1,0 +1,23 @@
+<h1>What's Playing</h1>
+
+<% if !@user.located? %>
+  <p>You have no location set, so there is nothing to search around yet.</p>
+<% elsif @days.empty? %>
+  <p>Nothing is showing within <%= @query.radius %> miles in the next <%= @query.days %> days.</p>
+<% else %>
+  <% @days.each do |day, showings| %>
+    <section data-day="<%= day.iso8601 %>">
+      <h2><%= day.strftime("%A %-d %B") %></h2>
+      <ul>
+        <% showings.each do |showing| %>
+          <li>
+            <%= showing.release.film.title %>
+            <%= showing.starts_at.in_time_zone.strftime("%H:%M") %> ·
+            <%= showing.cinema.name %><% if showing.screen_name.present? %> (<%= showing.screen_name %>)<% end %> ·
+            <%= number_with_precision(showing.distance_miles, precision: 1) %> mi
+          </li>
+        <% end %>
+      </ul>
+    </section>
+  <% end %>
+<% end %>
