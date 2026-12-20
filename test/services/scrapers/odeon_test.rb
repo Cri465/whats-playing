@@ -73,6 +73,12 @@ class ScrapersOdeonTest < ActiveSupport::TestCase
                                         identifiers: { "odeon" => "HO1", "moviexchange" => "mx-1" }), data.film
   end
 
+  test "the showing's cinema is the one fetched, whatever the performance's cinema id" do
+    data = fetch({ "440" => [ perf(cinema_id: "0440") ] }).sole
+
+    assert_equal "440", data.cinema_site_slug
+  end
+
   test "a missing screen name is blank" do
     assert_equal "", fetch({ "440" => [ perf(screen_name: nil) ] }).sole.screen_name
   end

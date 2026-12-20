@@ -26,7 +26,7 @@ module Scrapers
       cinemas.flat_map do |cinema|
         @performances.at(cinema.site_slug, from: from - 1, to: to)
                      .select { |performance| (from..to).cover?(performance.starting_at.in_time_zone.to_date) }
-                     .map { |performance| showing_data(performance) }
+                     .map { |performance| showing_data(performance, cinema) }
       end
     end
 
@@ -36,9 +36,9 @@ module Scrapers
 
     private
 
-    def showing_data(performance)
+    def showing_data(performance, cinema)
       ShowingData.new(
-        cinema_site_slug: performance.cinema_id,
+        cinema_site_slug: cinema.site_slug,
         raw_title: performance.title,
         starts_at: performance.starting_at,
         film_starts_at: performance.film_starting_at,
