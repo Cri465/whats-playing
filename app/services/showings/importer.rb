@@ -4,11 +4,13 @@ module Showings
   class Importer
     WINDOW_DAYS = 14
 
-    def self.call(chain:, scraper: nil) = new(chain, scraper).call
+    # cinemas, when given, only narrows the cinemas it would fetch anyway.
+    def self.call(chain:, scraper: nil, cinemas: nil) = new(chain, scraper, cinemas).call
 
-    def initialize(chain, scraper)
+    def initialize(chain, scraper, cinemas)
       @chain = chain
       @scraper = scraper
+      @given_cinemas = cinemas
     end
 
     def call
@@ -35,7 +37,9 @@ module Showings
     def fetch
       from = Time.zone.today
       @to = from + WINDOW_DAYS - 1
-      @cinemas = @chain.cinemas.active.where.not(site_slug: nil).followed.to_a
+      scope = @chain.cinemas.active.where.not(site_slug: nil).followed
+      scope = scope.where(id: @given_cinemas) if @given_cinemas
+      @cinemas = scope.to_a
       return [] if @cinemas.empty?
 
       scraper = @scraper || Scrapers::Registry.for(@chain)

@@ -145,6 +145,15 @@ class Showings::ImporterTest < ActiveSupport::TestCase
     assert_equal [ @cinema ], scraper.cinemas
   end
 
+  test "given cinemas are kept to the active, followed cinemas with a site slug" do
+    other = follow(create_cinema(chain: @chain, site_slug: "other"))
+    unfollowed = create_cinema(chain: @chain, site_slug: "unfollowed")
+    elsewhere = follow(create_cinema(site_slug: "elsewhere"))
+    scraper = FakeScraper.new([])
+    Showings::Importer.call(chain: @chain, scraper: scraper, cinemas: Cinema.where(id: [ other, unfollowed, elsewhere ]))
+    assert_equal [ other ], scraper.cinemas
+  end
+
   test "the scraper is asked for today to 13 days ahead" do
     scraper = FakeScraper.new([])
     Showings::Importer.call(chain: @chain, scraper: scraper)

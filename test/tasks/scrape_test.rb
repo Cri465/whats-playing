@@ -47,14 +47,22 @@ class ScrapeTasksTest < ActiveSupport::TestCase
     assert_equal 0, ScrapeRun.count
   end
 
-  test "scrape:due lists each due cinema as chain/site_slug" do
-    user = create_user
+  test "scrape:due imports only due cinemas and prints a line per chain" do
     chain = create_chain(slug: "curzon")
-    due = chain.cinemas.create!(name: "soho", site_slug: "soho")
-    fresh = chain.cinemas.create!(name: "mayfair", site_slug: "mayfair", last_scraped_at: 1.minute.ago)
+    due = followed(chain.cinemas.create!(name: "soho", site_slug: "soho"))
+    fresh = followed(chain.cinemas.create!(name: "mayfair", site_slug: "mayfair", last_scraped_at: 1.minute.ago))
     chain.cinemas.create!(name: "aldgate", site_slug: "aldgate")
-    [ due, fresh ].each { |cinema| UserCinema.create!(user: user, cinema: cinema) }
-    assert_equal "curzon/soho\n", run_task("scrape:due")
+    idle = create_chain(slug: "picturehouse")
+    followed(idle.cinemas.create!(name: "ritzy", site_slug: "the-ritzy", last_scraped_at: 1.minute.ago))
+    create_film(title: "Anora", year: 2024)
+    create_film(title: "Dune: Part Two", year: 2024)
+    create_film(title: "Vertigo", year: 1958)
+
+    assert_no_changes -> { fresh.reload.last_scraped_at } do
+      assert_equal "curzon: succeeded, 1 created, 0 updated, 1 skipped\n", run_task("scrape:due")
+    end
+    assert_equal [ due.id ], Showing.distinct.pluck(:cinema_id)
+    assert_equal [ chain ], ScrapeRun.all.map(&:chain)
   end
 
   test "scrape:due prints nothing when nothing is due" do
