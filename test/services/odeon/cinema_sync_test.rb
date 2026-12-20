@@ -1,0 +1,113 @@
+require "test_helper"
+
+class Odeon::CinemaSyncTest < ActiveSupport::TestCase
+  FakeCinema = Struct.new(:id, :name, :adr, :latitude, :longitude, :url, keyword_init: true)
+
+  class FakeSource
+    def initialize(cinemas) = @cinemas = cinemas
+    def all = @cinemas
+  end
+
+  class BrokenSource
+    def all = raise("ODEON is down")
+  end
+
+  def hull(**overrides)
+    FakeCinema.new(id: "440", name: "Hull",
+                   adr: { street_address: "Kingston Park", extended_address: "Kingston Street", locality: "Hull" },
+                   latitude: 53.74, longitude: -0.33, url: "https://www.odeon.co.uk/cinemas/hull/", **overrides)
+  end
+
+  def leicester_square
+    FakeCinema.new(id: "120", name: "Leicester Square",
+                   adr: { street_address: "24 Leicester Square", extended_address: " ", locality: "London" },
+                   latitude: nil, longitude: nil, url: "https://www.odeon.co.uk/cinemas/leicester-square/")
+  end
+
+  def sync(*cinemas, token: -> { })
+    Odeon::CinemaSync.call(source: FakeSource.new(cinemas), token: token)
+  end
+
+  test "creates the chain and cinemas with ODEON's names, address and coordinates" do
+    result = sync(hull, leicester_square)
+
+    assert_equal Odeon::CinemaSync::Result.new(created: 2, updated: 0, deactivated: 0), result
+    chain = Chain.find_by!(slug: "odeon")
+    assert_equal [ "ODEON", "odeon", "https://www.odeon.co.uk" ], [ chain.name, chain.scraper_key, chain.base_url ]
+    cinema = chain.cinemas.find_by!(site_slug: "440")
+    assert_equal "ODEON Hull", cinema.name
+    assert_equal "Kingston Park, Kingston Street, Hull", cinema.address
+    assert_equal [ 53.74, -0.33 ], [ cinema.latitude.to_f, cinema.longitude.to_f ]
+    assert_equal "https://www.odeon.co.uk/cinemas/hull/", cinema.listings_url
+    assert_nil cinema.postcode
+    assert cinema.active
+    other = chain.cinemas.find_by!(site_slug: "120")
+    assert_equal "ODEON Leicester Square", other.name
+    assert_equal "24 Leicester Square, London", other.address
+    assert_nil other.latitude
+  end
+
+  test "running twice changes nothing and counts updates" do
+    sync(hull, leicester_square)
+    assert_no_difference -> { Cinema.count } do
+      assert_equal Odeon::CinemaSync::Result.new(created: 0, updated: 2, deactivated: 0), sync(hull, leicester_square)
+    end
+    assert_equal 1, Chain.where(slug: "odeon").count
+  end
+
+  test "a cinema missing from the list is deactivated, not deleted, keeping its showings and followers" do
+    sync(hull, leicester_square)
+    cinema = Cinema.find_by!(site_slug: "120")
+    UserCinema.create!(user: create_user, cinema: cinema)
+    create_showing(cinema: cinema)
+
+    assert_equal Odeon::CinemaSync::Result.new(created: 0, updated: 1, deactivated: 1), sync(hull)
+    cinema.reload
+    assert_not cinema.active
+    assert_equal 1, cinema.showings.count
+    assert_equal 1, cinema.user_cinemas.count
+    assert_equal 0, sync(hull).deactivated
+  end
+
+  test "a deactivated cinema that reappears is active again" do
+    sync(hull)
+    sync
+    assert_not Cinema.find_by!(site_slug: "440").active
+    sync(hull)
+    assert Cinema.find_by!(site_slug: "440").active
+  end
+
+  test "other chains' cinemas are untouched" do
+    other = create_chain(slug: "curzon")
+    soho = other.cinemas.create!(name: "Soho", site_slug: "440")
+    sync(hull)
+    sync
+    assert soho.reload.active
+    assert_equal "Soho", soho.name
+  end
+
+  test "the token is ensured once before listing" do
+    calls = []
+    source = Object.new
+    source.define_singleton_method(:all) { calls << :all; [] }
+    Odeon::CinemaSync.call(source: source, token: -> { calls << :token })
+    assert_equal [ :token, :all ], calls
+  end
+
+  test "a source error raises and changes nothing" do
+    sync(hull)
+    assert_no_changes -> { [ Chain.count, Cinema.count, Cinema.pluck(:active, :updated_at) ] } do
+      assert_raises(RuntimeError) { Odeon::CinemaSync.call(source: BrokenSource.new, token: -> { }) }
+    end
+    assert Cinema.find_by!(site_slug: "440").active
+  end
+
+  test "a failure while writing rolls back the chain and every cinema" do
+    broken = hull(id: "441", latitude: 999)
+    assert_raises(ActiveRecord::RecordInvalid) do
+      Odeon::CinemaSync.call(source: FakeSource.new([ hull, broken ]), token: -> { })
+    end
+    assert_equal 0, Chain.where(slug: "odeon").count
+    assert_equal 0, Cinema.count
+  end
+end
