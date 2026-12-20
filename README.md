@@ -20,7 +20,7 @@ contrib package). Then:
 
 ```sh
 bin/setup --skip-server   # bundle install, then db:prepare (creates and loads the schema)
-bin/rails db:seed         # 2 chains, 8 London cinemas, 6 films, and the demo user
+bin/rails db:seed         # 3 chains, 9 cinemas, 6 films, and two dev users
 bin/rails scrape:all      # imports the sample listings
 bin/dev                   # starts the server on http://localhost:3000
 ```
@@ -102,6 +102,21 @@ has, and a film nobody has heard of, to show the matching and skipping.
    them.
 
 No real scraper exists yet; every seeded chain uses the `fixture` key.
+
+## ODEON
+
+ODEON listings come from the `odeon_uk` gem, which needs its checkout at
+`../../gems/odeon_uk` (relative to this app) with curl-impersonate in its
+`vendor/`. Sync ODEON's cinemas (needs the network) with:
+
+```sh
+bin/rails odeon:sync_cinemas
+```
+
+The seeds add the ODEON chain and ODEON Hull (`site_slug` 440). Outside
+production they also create `hull@example.test` / `password123`, based at
+ODEON Hull with a 10 mile radius and following only it. The demo user doesn't
+follow ODEON Hull.
 
 ## "Until at least"
 
