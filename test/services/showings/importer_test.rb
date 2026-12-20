@@ -301,6 +301,47 @@ class Showings::ImporterTest < ActiveSupport::TestCase
     assert_equal (NOW + 3.days).to_date, release.ends_on
   end
 
+  def day(n) = NOW + n.days
+
+  def vertigo_window = Release.where(film: @film, kind: "re_release").sole.then { |release| [ release.starts_on, release.ends_on ] }
+
+  test "a release with no live showings that is listed again restarts its window at the new showing" do
+    create_film(title: "Alien", year: 1979)
+    import(row(starts_at: day(1)), row(starts_at: day(8)))
+    import(row(raw_title: "Alien", starts_at: day(2)))
+    import(row(starts_at: day(2)))
+    assert_equal [ day(2).to_date, day(2).to_date ], vertigo_window
+  end
+
+  test "later rows widen a restarted window" do
+    create_film(title: "Alien", year: 1979)
+    import(row(starts_at: day(1)), row(starts_at: day(8)))
+    import(row(raw_title: "Alien", starts_at: day(2)))
+    import(row(starts_at: day(5)), row(starts_at: day(2)))
+    assert_equal [ day(2).to_date, day(5).to_date ], vertigo_window
+  end
+
+  test "an empty fetch followed by a shorter list gives the shorter window" do
+    import(row(starts_at: day(1)), row(starts_at: day(8)))
+    import
+    import(row(starts_at: day(3)))
+    assert_equal [ day(3).to_date, day(3).to_date ], vertigo_window
+  end
+
+  test "a title that goes to a special release and back gives the first release the shorter window" do
+    import(row(starts_at: day(3)), row(starts_at: day(4)), row(starts_at: day(5)))
+    import(row(raw_title: "Vertigo + Q&A", starts_at: day(3)))
+    assert_equal 2, Release.count
+    import(row(starts_at: day(4)))
+    assert_equal [ day(4).to_date, day(4).to_date ], vertigo_window
+  end
+
+  test "a release that still has a live showing keeps its window when another is added inside it" do
+    import(row(starts_at: day(2)), row(starts_at: day(9)))
+    import(row(starts_at: day(2)), row(starts_at: day(9)), row(starts_at: day(5)))
+    assert_equal [ day(2).to_date, day(9).to_date ], vertigo_window
+  end
+
   test "releases that lost nothing aren't touched" do
     create_film(title: "Alien", year: 1979)
     import(row(starts_at: NOW + 2.days), row(starts_at: NOW + 3.days), row(raw_title: "Alien", starts_at: NOW + 2.days))

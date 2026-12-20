@@ -65,6 +65,12 @@ module Showings
       end
     end
 
+    # A release with nothing live keeps its old window until it is reused;
+    # then the window starts again from the showing that revives it.
+    def restart_window(release, date)
+      release.update!(starts_on: date, ends_on: date)
+    end
+
     # A skipped row still sees whatever is showing at its cinema, time and screen,
     # so a reworded title doesn't withdraw a screening that is still on.
     def skip(row)
@@ -82,6 +88,7 @@ module Showings
       date = row.starts_at.in_time_zone.to_date
       kind = Films::KindInference.call(film: match.film, tokens: tokens, showing_date: date)
       release = Releases::Resolver.call(film: match.film, kind: kind, date: date)
+      restart_window(release, date) if release.showings.live.none?
 
       showing = Showing.find_or_initialize_by(cinema: cinema, release: release, starts_at: row.starts_at, screen_name: row.screen_name.to_s)
       created = showing.new_record?
