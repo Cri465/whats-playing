@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_20_170000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_20_180000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -120,6 +120,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_170000) do
     t.datetime "withdrawn_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "film_starts_at"
     t.index ["cinema_id", "release_id", "starts_at", "screen_name"], name: "index_showings_uniqueness", unique: true
     t.index ["cinema_id", "starts_at"], name: "index_showings_on_cinema_id_and_starts_at"
     t.index ["cinema_id"], name: "index_showings_on_cinema_id"

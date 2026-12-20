@@ -31,6 +31,15 @@ class Showings::ImporterTest < ActiveSupport::TestCase
     Showings::Importer.call(chain: chain, scraper: FakeScraper.new(rows))
   end
 
+  test "saves the film start time" do
+    film_starts_at = NOW + 2.days + 20.minutes
+    import(row(film_starts_at: film_starts_at))
+    assert_equal film_starts_at, Showing.sole.film_starts_at
+
+    import(row(film_starts_at: nil))
+    assert_nil Showing.sole.film_starts_at
+  end
+
   test "saves a showing with its release, run, formats, booking url and external id" do
     run = import(row(raw_title: "Vertigo - 4K restoration", formats: [ "4K restoration", "35mm" ], screen_name: "Screen 1",
                      booking_url: "https://example.com/b/1", external_id: "x1"))
