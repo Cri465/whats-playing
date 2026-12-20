@@ -174,4 +174,18 @@ class ShowingsNearQueryTest < ActiveSupport::TestCase
 
     assert_equal [ kept_showing, other_muted_showing ].to_set, query(radius: 5, user: user).results.to_set
   end
+
+  test "by_day groups by London date, in order" do
+    cinema = cinema_at(51.5200, -0.1000)
+    from = Date.new(2026, 7, 1)
+    late_utc = create_showing(cinema: cinema, starts_at: Time.utc(2026, 7, 1, 22, 30))
+    next_day = create_showing(cinema: cinema, starts_at: Time.utc(2026, 7, 1, 23, 30))
+    earlier = create_showing(cinema: cinema, starts_at: Time.utc(2026, 7, 1, 9, 0))
+
+    by_day = query(radius: 5, from: from, days: 3).by_day
+
+    assert_equal [ Date.new(2026, 7, 1), Date.new(2026, 7, 2) ], by_day.keys
+    assert_equal [ earlier, late_utc ], by_day[Date.new(2026, 7, 1)]
+    assert_equal [ next_day ], by_day[Date.new(2026, 7, 2)]
+  end
 end

@@ -31,6 +31,10 @@ class ShowingsNearQuery
       .extending(CountWithoutComputedColumns)
   end
 
+  def by_day
+    results.group_by { |showing| showing.starts_at.in_time_zone.to_date }
+  end
+
   module CountWithoutComputedColumns
     def count(*args)
       args.empty? ? unscope(:select, :order).count(:all) : super
