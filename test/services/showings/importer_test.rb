@@ -355,6 +355,28 @@ class Showings::ImporterTest < ActiveSupport::TestCase
     assert_equal (NOW + 2.days).to_date, Release.find_by!(film: @film).ends_on
   end
 
+  class FailsAfterWithdrawing < Showings::Importer
+    private
+
+    def withdraw_unseen(...)
+      super
+      raise "after withdrawing"
+    end
+  end
+
+  test "an error after the withdrawal step rolls back withdrawals, windows and last_scraped_at" do
+    import(row(starts_at: day(2)), row(starts_at: day(3)))
+    travel_to NOW + 1.hour
+
+    run = FailsAfterWithdrawing.call(chain: @chain, scraper: FakeScraper.new([ row(starts_at: day(2)) ]))
+
+    assert_equal "failed", run.reload.status
+    assert_match(/\ARuntimeError: after withdrawing/, run.error_message)
+    assert_equal 2, Showing.live.count
+    assert_equal [ day(2).to_date, day(3).to_date ], [ Release.sole.starts_on, Release.sole.ends_on ]
+    assert_equal NOW, @cinema.reload.last_scraped_at
+  end
+
   test "a successful run sets last_scraped_at on every cinema fetched, including one with no rows" do
     other = create_cinema(chain: @chain, site_slug: "other")
     unfetched = create_cinema(chain: @chain, site_slug: "closed", active: false)
