@@ -2,6 +2,7 @@ ENV["RAILS_ENV"] ||= "test"
 require_relative "../config/environment"
 require "rails/test_help"
 require_relative "support/builders"
+require_relative "support/network_guard"
 
 module ActiveSupport
   class TestCase
