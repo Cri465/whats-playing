@@ -308,6 +308,18 @@ class Showings::ImporterTest < ActiveSupport::TestCase
     assert_nil later.reload.withdrawn_at
   end
 
+  test "an upcoming showing at the end of the last day, missing from the fetch, is withdrawn" do
+    edge = vertigo_showing(starts_at: Time.zone.local(2026, 6, 14, 23, 30))
+    import(row)
+    assert_equal NOW, edge.reload.withdrawn_at
+  end
+
+  test "an upcoming showing just after the last day stays live" do
+    after = vertigo_showing(starts_at: Time.zone.local(2026, 6, 15, 0, 30))
+    import(row)
+    assert_nil after.reload.withdrawn_at
+  end
+
   test "a completely empty fetch withdraws all the chain's upcoming showings" do
     other = follow(create_cinema(chain: @chain, site_slug: "other"))
     shows = [ vertigo_showing, vertigo_showing(cinema: other) ]
