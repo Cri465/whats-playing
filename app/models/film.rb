@@ -5,6 +5,7 @@ class Film < ApplicationRecord
 
   has_many :film_aliases, dependent: :nullify
   has_many :releases, dependent: :destroy
+  has_many :user_films, dependent: :destroy
 
   # Also before_save, so a save that skips validation still has its key.
   before_validation :set_normalized_title
