@@ -40,6 +40,10 @@ gem "thruster", require: false
 # Accounts and login
 gem "devise", "~> 5.0"
 
+# ODEON listings: the local checkout of andycroll/odeon_uk on branch screens-and-isense
+# (screen names, film start times, iSense), with curl-impersonate in its vendor/ folder
+gem "odeon_uk", path: "../../gems/odeon_uk"
+
 group :development, :test do
   # See https://guides.rubyonrails.org/debugging_rails_applications.html#debugging-with-the-debug-gem
   gem "debug", platforms: %i[ mri windows ], require: "debug/prelude"
