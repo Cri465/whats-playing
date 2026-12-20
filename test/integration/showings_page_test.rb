@@ -101,4 +101,20 @@ class ShowingsPageTest < ActionDispatch::IntegrationTest
       assert_select "[data-badge]", count: 0
     end
   end
+
+  test "a one day release reads Showing and the date" do
+    create_listing(release: { starts_on: Date.new(2026, 12, 21), ends_on: Date.new(2026, 12, 21) })
+    sign_in @user
+    get "/showings"
+    assert_select "li", text: /Showing 21 December(?! until)/
+    assert_select "li", text: /until at least/, count: 0
+  end
+
+  test "a longer release reads until at least the last known date, and never ends" do
+    create_listing(release: { starts_on: Date.new(2026, 12, 21), ends_on: Date.new(2026, 12, 23) })
+    sign_in @user
+    get "/showings"
+    assert_select "li", text: /Showing 21 December until at least 23 December/
+    assert_no_match(/ends/i, response.body)
+  end
 end

@@ -16,6 +16,7 @@
             <%= showing.cinema.name %><% if showing.screen_name.present? %> (<%= showing.screen_name %>)<% end %> ·
             <%= number_with_precision(showing.distance_miles, precision: 1) %> mi
             <% badges_for(showing).each do |badge| %>[<span data-badge><%= badge %></span>]<% end %>
+            <br><%= release_window(showing.release) %>
           </li>
         <% end %>
       </ul>
