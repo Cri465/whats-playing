@@ -17,6 +17,7 @@
             <%= number_with_precision(showing.distance_miles, precision: 1) %> mi
             <% badges_for(showing).each do |badge| %>[<span data-badge><%= badge %></span>]<% end %>
             <br><%= release_window(showing.release) %>
+            <% if (url = safe_booking_url(showing.booking_url)) %><%= link_to "Book", url, rel: "noopener noreferrer" %><% end %>
           </li>
         <% end %>
       </ul>

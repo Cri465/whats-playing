@@ -117,4 +117,26 @@ class ShowingsPageTest < ActionDispatch::IntegrationTest
     assert_select "li", text: /Showing 21 December until at least 23 December/
     assert_no_match(/ends/i, response.body)
   end
+
+  test "http and https booking URLs get a Book link" do
+    create_listing(title: "Secure", booking_url: "https://tickets.example.com/1")
+    create_listing(title: "Plain", booking_url: "http://tickets.example.com/2")
+    sign_in @user
+    get "/showings"
+    assert_select "a[href='https://tickets.example.com/1']", text: "Book"
+    assert_select "a[href='http://tickets.example.com/2']", text: "Book"
+  end
+
+  test "unsafe, malformed or missing booking URLs get no link" do
+    create_listing(title: "Script", booking_url: "javascript:alert(1)")
+    create_listing(title: "Broken", booking_url: "http://bad host/ x")
+    create_listing(title: "Missing", booking_url: nil)
+    sign_in @user
+    get "/showings"
+    assert_select "li", text: /Script/
+    assert_select "li", text: /Broken/
+    assert_select "li", text: /Missing/
+    assert_select "a", text: "Book", count: 0
+    assert_no_match(/javascript:/, response.body)
+  end
 end

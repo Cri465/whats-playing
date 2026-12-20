@@ -13,4 +13,12 @@ module ShowingsHelper
 
     "Showing #{from} until at least #{l(release.ends_on, format: "%-d %B")}"
   end
+
+  # Booking URLs come from other sites, so only http and https are linked.
+  def safe_booking_url(url)
+    uri = URI.parse(url.to_s)
+    url if uri.is_a?(URI::HTTP) && uri.host.present?
+  rescue URI::InvalidURIError
+    nil
+  end
 end
