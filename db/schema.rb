@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_20_155458) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_20_155535) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -117,6 +117,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_155458) do
     t.index ["scrape_run_id"], name: "index_showings_on_scrape_run_id"
   end
 
+  create_table "user_cinemas", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "cinema_id", null: false
+    t.boolean "favourite", default: false, null: false
+    t.boolean "muted", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["cinema_id"], name: "index_user_cinemas_on_cinema_id"
+    t.index ["user_id", "cinema_id"], name: "index_user_cinemas_on_user_id_and_cinema_id", unique: true
+    t.index ["user_id"], name: "index_user_cinemas_on_user_id"
+  end
+
   create_table "users", force: :cascade do |t|
     t.string "email", default: "", null: false
     t.string "encrypted_password", default: "", null: false
@@ -141,4 +153,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_155458) do
   add_foreign_key "showings", "cinemas", on_delete: :cascade
   add_foreign_key "showings", "releases", on_delete: :cascade
   add_foreign_key "showings", "scrape_runs", on_delete: :nullify
+  add_foreign_key "user_cinemas", "cinemas", on_delete: :cascade
+  add_foreign_key "user_cinemas", "users", on_delete: :cascade
 end

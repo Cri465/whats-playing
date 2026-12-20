@@ -1,6 +1,8 @@
 class User < ApplicationRecord
   devise :database_authenticatable, :registerable,
          :recoverable, :rememberable, :validatable
+  has_many :user_cinemas, dependent: :destroy
+  has_many :cinemas, through: :user_cinemas
 
   validates :search_radius_miles, numericality: { only_integer: true, greater_than_or_equal_to: 1, less_than_or_equal_to: 500 }
   validates :home_latitude, numericality: { greater_than_or_equal_to: -90, less_than_or_equal_to: 90 }, allow_nil: true
