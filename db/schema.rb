@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_20_155603) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_20_170000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -55,6 +55,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_155603) do
     t.index ["raw_title"], name: "index_film_aliases_on_raw_title_without_chain", unique: true, where: "(source_chain_id IS NULL)"
     t.index ["source_chain_id", "raw_title"], name: "index_film_aliases_on_source_chain_id_and_raw_title", unique: true
     t.index ["source_chain_id"], name: "index_film_aliases_on_source_chain_id"
+  end
+
+  create_table "film_identifiers", force: :cascade do |t|
+    t.bigint "film_id", null: false
+    t.string "scheme", null: false
+    t.string "value", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["film_id"], name: "index_film_identifiers_on_film_id"
+    t.index ["scheme", "value"], name: "index_film_identifiers_on_scheme_and_value", unique: true
   end
 
   create_table "films", force: :cascade do |t|
@@ -158,6 +168,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_155603) do
   add_foreign_key "cinemas", "chains", on_delete: :cascade
   add_foreign_key "film_aliases", "chains", column: "source_chain_id", on_delete: :cascade
   add_foreign_key "film_aliases", "films", on_delete: :nullify
+  add_foreign_key "film_identifiers", "films", on_delete: :cascade
   add_foreign_key "releases", "films", on_delete: :cascade
   add_foreign_key "scrape_runs", "chains", on_delete: :cascade
   add_foreign_key "showings", "cinemas", on_delete: :cascade

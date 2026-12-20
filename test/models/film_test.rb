@@ -81,4 +81,11 @@ class FilmTest < ActiveSupport::TestCase
     create_film(title: "Two", year: 2000, tmdb_id: "")
     assert_nothing_raised { create_film(title: "Three", year: 2000, tmdb_id: nil) }
   end
+
+  test "destroying a film removes its identifiers" do
+    film = create_film
+    FilmIdentifier.create!(film: film, scheme: "odeon", value: "42")
+    film.destroy!
+    assert_equal 0, FilmIdentifier.count
+  end
 end

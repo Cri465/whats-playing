@@ -4,6 +4,7 @@ class Film < ApplicationRecord
   normalizes :tmdb_id, with: ->(value) { value.strip.presence }
 
   has_many :film_aliases, dependent: :nullify
+  has_many :identifiers, class_name: "FilmIdentifier", dependent: :delete_all, inverse_of: :film
   has_many :releases, dependent: :destroy
   has_many :user_films, dependent: :destroy
 
