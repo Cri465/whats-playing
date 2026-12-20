@@ -7,8 +7,8 @@ them by day, with the special screenings badged and filterable.
 
 The sample chains run on listings read from files in `db/scrape_fixtures/`.
 ODEON is the first real chain (see "ODEON" below). There is no TMDB, geocoding
-or recurring job. Your location and the cinemas you follow are
-set through seeds or the console, not a screen.
+or recurring job. Your location and the cinemas you follow are set through
+seeds or the console, not a screen.
 
 Ruby 4.0.10, Rails 8.1, PostgreSQL, Devise.
 
@@ -66,7 +66,9 @@ shows how many there are. A row for a venue with no cinema row, like
   `ShowingData` and never touches the database. It must raise on failure, never
   return an empty list to mean "failed", because empty means "nothing is on".
   `Registry` maps `Chain#scraper_key` to a class; `Fixture` reads the sample
-  files.
+  files; `Odeon` translates the `odeon_uk` gem's performances.
+- `app/services/odeon/cinema_sync.rb`: `Odeon::CinemaSync` mirrors ODEON's
+  cinema list into the ODEON chain's cinemas (run by `odeon:sync_cinemas`).
 - `app/services/films/`: interpret. `TitleNormalizer` cleans a raw title,
   `Matcher` finds the film for it, and `KindInference` decides whether a
   showing is a re-release, preview, special and so on.
@@ -94,15 +96,16 @@ has, and a film nobody has heard of, to show the matching and skipping.
 
 1. Write a scraper class under `app/services/scrapers/` that inherits `Base`,
    implements `fetch_showings(cinemas, from:, to:)` (`from` and `to` are London
-   dates, both included; return `ShowingData`, raise on failure), and optionally `listings_url(cinema)`.
+   dates, both included; return `ShowingData`, raise on failure), and
+   optionally `listings_url(cinema)`.
 2. Register it in `config/initializers/scrapers.rb`, for example
    `Scrapers::Registry.register("vue", Scrapers::Vue)`.
 3. Create the `Chain` row with that `scraper_key`, its `base_url`, and its
    cinemas with their `site_slug` (the chain's own ID for the venue),
    coordinates and postcode. A cinema with no `site_slug` is known but not
    scrapable.
-4. Have someone follow the cinemas (`UserCinema`), or `scrape:due` won't list
-   them.
+4. Have someone follow the cinemas (`UserCinema`). Imports fetch only
+   followed, unmuted cinemas, so an unfollowed cinema is never scraped.
 
 The sample chains use the `fixture` key; ODEON uses `odeon`.
 
@@ -120,6 +123,9 @@ The seeds add the ODEON chain and ODEON Hull (`site_slug` 440). Outside
 production they also create `hull@example.test` / `password123`, based at
 ODEON Hull with a 10 mile radius and following only it. The demo user doesn't
 follow ODEON Hull.
+
+`scrape:all` and `scrape:due` import ODEON Hull for real through the gem, so
+they need the network, the gem checkout and curl-impersonate.
 
 ## "Until at least"
 
