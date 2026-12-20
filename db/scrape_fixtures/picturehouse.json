@@ -1,0 +1,54 @@
+{
+  "showings": [
+    {
+      "cinema_site_slug": "the-ritzy",
+      "raw_title": "VERTIGO (1958) – 4K Restoration",
+      "starts_in_days": 2,
+      "time": "19:30",
+      "screen_name": "Screen 1",
+      "booking_url": "https://example.test/ritzy/vertigo"
+    },
+    {
+      "cinema_site_slug": "the-ritzy",
+      "raw_title": "VERTIGO (1958) – 4K Restoration",
+      "starts_in_days": 4,
+      "time": "14:00",
+      "screen_name": "Screen 2"
+    },
+    {
+      "cinema_site_slug": "the-ritzy",
+      "raw_title": "Anora",
+      "starts_in_days": 1,
+      "time": "20:45",
+      "screen_name": "Screen 1"
+    },
+    {
+      "cinema_site_slug": "clapham-picturehouse",
+      "raw_title": "Anora",
+      "starts_in_days": 1,
+      "time": "18:15"
+    },
+    {
+      "cinema_site_slug": "clapham-picturehouse",
+      "raw_title": "2001: A Space Odyssey in 70mm",
+      "starts_in_days": 5,
+      "time": "19:00",
+      "screen_name": "Screen 1"
+    },
+    {
+      "cinema_site_slug": "hackney-picturehouse",
+      "raw_title": "Dune: Part Two",
+      "starts_in_days": 3,
+      "time": "17:30",
+      "formats": [
+        "IMAX"
+      ]
+    },
+    {
+      "cinema_site_slug": "crouch-end-picturehouse",
+      "raw_title": "A Film Nobody Has Heard Of",
+      "starts_in_days": 2,
+      "time": "21:00"
+    }
+  ]
+}
