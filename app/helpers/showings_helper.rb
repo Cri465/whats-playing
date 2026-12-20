@@ -21,4 +21,8 @@ module ShowingsHelper
   rescue URI::InvalidURIError
     nil
   end
+
+  def kind_options
+    [ [ "Everything", "" ] ] + Release::KINDS.map { |kind| [ kind.humanize.sub("Re release", "Re-release"), kind ] }
+  end
 end

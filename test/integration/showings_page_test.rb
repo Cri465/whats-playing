@@ -139,4 +139,78 @@ class ShowingsPageTest < ActionDispatch::IntegrationTest
     assert_select "a", text: "Book", count: 0
     assert_no_match(/javascript:/, response.body)
   end
+
+  test "the form shows the values in use and every kind" do
+    sign_in @user
+    get "/showings"
+    assert_select "form[method=get][action='/showings']" do
+      assert_select "input[name=radius][value='5']"
+      assert_select "input[name=days][value='7']"
+      assert_select "select[name=kind] option", 6
+      assert_select "select[name=kind] option:first-child", text: "Everything"
+      assert_select "select[name=kind] option[value=re_release]", text: "Re-release"
+    end
+    get "/showings", params: { radius: "8", days: "3", kind: "preview" }
+    assert_select "input[name=radius][value='8']"
+    assert_select "input[name=days][value='3']"
+    assert_select "option[selected][value=preview]"
+  end
+
+  test "radius changes the list" do
+    far = create_cinema(name: "Faraway", latitude: 51.6, longitude: -0.1)
+    create_listing(title: "Far Film", cinema: far)
+    sign_in @user
+    get "/showings", params: { radius: "20" }
+    assert_select "li", text: /Far Film/
+    get "/showings", params: { radius: "2" }
+    assert_select "li", text: /Far Film/, count: 0
+  end
+
+  test "a blank radius uses the user's own" do
+    far = create_cinema(name: "Faraway", latitude: 51.6, longitude: -0.1)
+    create_listing(title: "Far Film", cinema: far)
+    sign_in @user
+    get "/showings", params: { radius: "" }
+    assert_select "input[name=radius][value='5']"
+    assert_select "li", text: /Far Film/, count: 0
+  end
+
+  test "days changes the list" do
+    create_listing(title: "Later", starts_at: 5.days.from_now.in_time_zone.change(hour: 19))
+    sign_in @user
+    get "/showings", params: { days: "2" }
+    assert_select "li", text: /Later/, count: 0
+    get "/showings", params: { days: "10" }
+    assert_select "li", text: /Later/
+  end
+
+  test "kind changes the list" do
+    create_listing(title: "Classic", release: { kind: "re_release" })
+    create_listing(title: "Blockbuster", release: { kind: "wide" })
+    sign_in @user
+    get "/showings", params: { kind: "re_release" }
+    assert_select "li", text: /Classic/
+    assert_select "li", text: /Blockbuster/, count: 0
+  end
+
+  test "junk values give a normal page listing every kind" do
+    create_listing(title: "Classic", release: { kind: "re_release" })
+    create_listing(title: "Blockbuster", release: { kind: "wide" })
+    sign_in @user
+    get "/showings", params: { radius: "abc", days: "99999", kind: "zzz" }
+    assert_response :success
+    assert_select "li", text: /Classic/
+    assert_select "li", text: /Blockbuster/
+    assert_select "input[name=radius][value='10']"
+    assert_select "input[name=days][value='90']"
+    assert_select "select[name=kind] option[selected][value='']"
+  end
+
+  test "nested parameters give a normal page" do
+    create_listing
+    sign_in @user
+    get "/showings?radius[x]=1&days[x]=1&kind[x]=1"
+    assert_response :success
+    assert_select "li", text: /Vertigo/
+  end
 end
