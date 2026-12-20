@@ -3,8 +3,8 @@ require "test_helper"
 class Films::KindInferenceTest < ActiveSupport::TestCase
   SHOWING = Date.new(2026, 6, 15)
 
-  def kind(year: 2026, tokens: [], date: SHOWING)
-    Films::KindInference.call(film: Film.new(title: "X", year: year), tokens: tokens, showing_date: date)
+  def kind(year: 2026, tokens: [], date: SHOWING, **options)
+    Films::KindInference.call(film: Film.new(title: "X", year: year), tokens: tokens, showing_date: date, **options)
   end
 
   test "no tokens and a current film is wide" do
@@ -54,5 +54,24 @@ class Films::KindInferenceTest < ActiveSupport::TestCase
       assert_equal "wide", kind(year: 2026, tokens: [ token ]), token
       assert_equal "re_release", kind(year: 1958, tokens: [ token ]), token
     end
+  end
+
+  test "ongoing_wide keeps an old film wide" do
+    assert_equal "wide", kind(year: 2024, ongoing_wide: true)
+  end
+
+  test "ongoing_wide does not override a re-release token" do
+    assert_equal "re_release", kind(year: 2024, tokens: [ "re-release" ], ongoing_wide: true)
+    assert_equal "re_release", kind(year: 2024, tokens: [ "4K restoration" ], ongoing_wide: true)
+  end
+
+  test "ongoing_wide does not override Q&A or preview" do
+    assert_equal "special", kind(year: 2024, tokens: [ "Q&A" ], ongoing_wide: true)
+    assert_equal "preview", kind(year: 2024, tokens: [ "preview" ], ongoing_wide: true)
+  end
+
+  test "ongoing_wide defaults to false" do
+    assert_equal "re_release", kind(year: 2024)
+    assert_equal "re_release", kind(year: 2024, ongoing_wide: false)
   end
 end

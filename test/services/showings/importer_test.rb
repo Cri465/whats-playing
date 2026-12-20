@@ -390,4 +390,40 @@ class Showings::ImporterTest < ActiveSupport::TestCase
     Showings::Importer.call(chain: @chain, scraper: RaisingScraper.new(RuntimeError.new("down")))
     assert_nil @cinema.reload.last_scraped_at
   end
+
+  test "an ongoing wide run stays wide across New Year" do
+    travel_to Time.zone.local(2025, 12, 27, 12)
+    create_film(title: "Winter Film", year: 2024)
+    first = Time.zone.local(2025, 12, 28, 18)
+    last = Time.zone.local(2026, 1, 4, 18)
+
+    import(row(raw_title: "Winter Film", starts_at: first), row(raw_title: "Winter Film", starts_at: last))
+
+    release = Release.sole
+    assert_equal "wide", release.kind
+    assert_equal Date.new(2025, 12, 28), release.starts_on
+    assert_equal Date.new(2026, 1, 4), release.ends_on
+    assert_equal 2, release.showings.count
+  end
+
+  test "an old film first listed in the new year with no earlier run is a re_release" do
+    travel_to Time.zone.local(2025, 12, 27, 12)
+    create_film(title: "Winter Film", year: 2024)
+
+    import(row(raw_title: "Winter Film", starts_at: Time.zone.local(2026, 1, 5, 18)))
+
+    assert_equal "re_release", Release.sole.kind
+  end
+
+  test "a gap of 22 days ends the ongoing wide run" do
+    travel_to Time.zone.local(2025, 12, 27, 12)
+    create_film(title: "Winter Film", year: 2024)
+    first = Time.zone.local(2025, 12, 28, 18)
+    later = Time.zone.local(2026, 1, 19, 18)
+
+    import(row(raw_title: "Winter Film", starts_at: first), row(raw_title: "Winter Film", starts_at: later))
+
+    assert_equal "re_release", Showing.find_by!(starts_at: later).release.kind
+    assert_equal "wide", Showing.find_by!(starts_at: first).release.kind
+  end
 end

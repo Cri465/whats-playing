@@ -6,18 +6,21 @@ module Films
     PREVIEW = [ "preview" ].freeze
     RE_RELEASE = [ "4K restoration", "remastered", "anniversary", "re-release", "director's cut", "extended edition" ].freeze
 
-    def self.call(film:, tokens:, showing_date:) = new(film, tokens, showing_date).call
+    # ongoing_wide: the film already has a wide release within reach of the
+    # showing, so its age says nothing (a run carries on across New Year).
+    def self.call(film:, tokens:, showing_date:, ongoing_wide: false) = new(film, tokens, showing_date, ongoing_wide).call
 
-    def initialize(film, tokens, showing_date)
+    def initialize(film, tokens, showing_date, ongoing_wide)
       @film = film
       @tokens = tokens
       @showing_date = showing_date
+      @ongoing_wide = ongoing_wide
     end
 
     def call
       if @tokens.intersect?(SPECIAL) then "special"
       elsif @tokens.intersect?(PREVIEW) then "preview"
-      elsif @tokens.intersect?(RE_RELEASE) || old_film? then "re_release"
+      elsif @tokens.intersect?(RE_RELEASE) || (old_film? && !@ongoing_wide) then "re_release"
       else "wide"
       end
     end

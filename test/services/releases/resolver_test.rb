@@ -102,4 +102,27 @@ class Releases::ResolverTest < ActiveSupport::TestCase
     assert_raises(ArgumentError) { resolve(create_film, Date.new(2026, 6, 1), kind: "blockbuster") }
     assert_equal 0, Release.count
   end
+
+  test "within_reach? is true inside a window and 21 days either side" do
+    film = create_film
+    create_release(film: film, starts_on: Date.new(2026, 6, 22), ends_on: Date.new(2026, 7, 1))
+    [ Date.new(2026, 6, 22), Date.new(2026, 6, 25), Date.new(2026, 7, 1), Date.new(2026, 6, 1), Date.new(2026, 7, 22) ].each do |date|
+      assert Releases::Resolver.within_reach?(film: film, kind: "wide", date: date), date.to_s
+    end
+  end
+
+  test "within_reach? is false 22 days either side" do
+    film = create_film
+    create_release(film: film, starts_on: Date.new(2026, 6, 22), ends_on: Date.new(2026, 7, 1))
+    [ Date.new(2026, 5, 31), Date.new(2026, 7, 23) ].each do |date|
+      assert_not Releases::Resolver.within_reach?(film: film, kind: "wide", date: date), date.to_s
+    end
+  end
+
+  test "within_reach? is false for another kind or another film" do
+    film = create_film
+    create_release(film: film, starts_on: Date.new(2026, 6, 1), ends_on: Date.new(2026, 6, 10))
+    assert_not Releases::Resolver.within_reach?(film: film, kind: "re_release", date: Date.new(2026, 6, 5))
+    assert_not Releases::Resolver.within_reach?(film: create_film(title: "Other"), kind: "wide", date: Date.new(2026, 6, 5))
+  end
 end

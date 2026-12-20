@@ -86,7 +86,8 @@ module Showings
 
       tokens = match.normalized.tokens
       date = row.starts_at.in_time_zone.to_date
-      kind = Films::KindInference.call(film: match.film, tokens: tokens, showing_date: date)
+      ongoing_wide = Releases::Resolver.within_reach?(film: match.film, kind: "wide", date: date)
+      kind = Films::KindInference.call(film: match.film, tokens: tokens, showing_date: date, ongoing_wide: ongoing_wide)
       release = Releases::Resolver.call(film: match.film, kind: kind, date: date)
       restart_window(release, date) if release.showings.live.none?
 

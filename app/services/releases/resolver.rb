@@ -6,6 +6,11 @@ module Releases
 
     def self.call(film:, kind:, date:) = new(film, kind, date).call
 
+    # Whether the film has a release of this kind that a showing on this date would reuse.
+    def self.within_reach?(film:, kind:, date:) = new(film, kind, date).within_reach?
+
+    def within_reach? = candidates.exists?
+
     def initialize(film, kind, date)
       @film = film
       @kind = kind
@@ -28,9 +33,12 @@ module Releases
 
     # Nearest by days outside its window (0 inside it), then the earlier start.
     def nearest
+      candidates.min_by { |release| [ distance(release), release.starts_on, release.id ] }
+    end
+
+    def candidates
       @film.releases.where(kind: @kind)
            .where(starts_on: ..(@date + GAP_DAYS), ends_on: (@date - GAP_DAYS)..)
-           .min_by { |release| [ distance(release), release.starts_on, release.id ] }
     end
 
     def distance(release)
