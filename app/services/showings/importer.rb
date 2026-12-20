@@ -43,18 +43,17 @@ module Showings
       @seen_ids = []
       @skipped_keys = Set.new
       unusable.each { |row| skip(row) }
-      @covered_cinema_ids = Set.new
       usable.sort_by(&:starts_at).each { |row| save(row) }
-      withdraw_unseen(cinemas, covered_all: rows.empty?)
+      withdraw_unseen(cinemas)
       Cinema.where(id: cinemas).update_all(last_scraped_at: Time.current)
     end
 
-    # Future showings in the window this run didn't see, at cinemas it covered.
-    # Compares ids, not scrape runs, so showings whose run was deleted can be
-    # withdrawn too.
-    def withdraw_unseen(cinemas, covered_all:)
-      covered_ids = covered_all ? cinemas.map(&:id) : @covered_cinema_ids.to_a
-      missing = Showing.live.upcoming.where(cinema_id: covered_ids).where(starts_at: ...(@to + 1).in_time_zone.beginning_of_day)
+    # Future showings in the window this run didn't see, at the cinemas it
+    # fetched: a successful fetch covers every cinema asked, even one with no
+    # rows. Compares ids, not scrape runs, so showings whose run was deleted can
+    # be withdrawn too.
+    def withdraw_unseen(cinemas)
+      missing = Showing.live.upcoming.where(cinema: cinemas).where(starts_at: ...(@to + 1).in_time_zone.beginning_of_day)
                        .where.not(id: @seen_ids)
       missing = missing.reject { |showing| @skipped_keys.include?([ showing.cinema_id, showing.starts_at.to_i, showing.screen_name ]) }
       Showing.where(id: missing).update_all(withdrawn_at: Time.current)
@@ -101,7 +100,6 @@ module Showings
       created = showing.new_record?
       showing.update!(scrape_run: @run, formats: (tokens + row.formats).uniq, booking_url: row.booking_url, external_id: row.external_id, film_starts_at: row.film_starts_at, withdrawn_at: nil)
       @seen_ids << showing.id
-      @covered_cinema_ids << cinema.id
       @run.increment!(created ? :showings_created : :showings_updated)
     end
   end

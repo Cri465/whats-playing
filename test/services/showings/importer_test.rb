@@ -276,11 +276,11 @@ class Showings::ImporterTest < ActiveSupport::TestCase
     assert_equal NOW, orphan.reload.withdrawn_at
   end
 
-  test "a cinema with no saved rows keeps its showings when others have rows" do
-    other = create_cinema(chain: @chain, site_slug: "other")
-    kept = vertigo_showing(cinema: other)
+  test "a fetched cinema with no rows has its upcoming showings withdrawn" do
+    other = follow(create_cinema(chain: @chain, site_slug: "other"))
+    gone = vertigo_showing(cinema: other)
     import(row)
-    assert_nil kept.reload.withdrawn_at
+    assert_equal NOW, gone.reload.withdrawn_at
   end
 
   test "a showing after the window is not withdrawn" do
