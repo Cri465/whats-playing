@@ -88,6 +88,16 @@ class CinemaTest < ActiveSupport::TestCase
     end
   end
 
+  test "followed includes cinemas with an unmuted follower and excludes unfollowed and muted-only ones" do
+    followed = create_followed_cinema
+    mixed = create_followed_cinema(muted: true)
+    UserCinema.create!(user: create_user, cinema: mixed)
+    muted_only = create_followed_cinema(muted: true)
+    unfollowed = create_cinema(site_slug: "unfollowed")
+    assert_equal [ followed, mixed ].sort_by(&:id), Cinema.followed.to_a.sort_by(&:id)
+    assert_empty [ muted_only, unfollowed ] & Cinema.followed.to_a
+  end
+
   test "due_for_refresh lists followed cinemas never scraped" do
     cinema = create_followed_cinema
     assert_includes Cinema.due_for_refresh, cinema

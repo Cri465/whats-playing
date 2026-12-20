@@ -13,13 +13,18 @@ class Cinema < ApplicationRecord
   scope :active, -> { where(active: true) }
   scope :geocoded, -> { where.not(latitude: nil).where.not(longitude: nil) }
 
+  # Followed by at least one user who hasn't muted it.
+  scope :followed, -> {
+    where(UserCinema.where("user_cinemas.cinema_id = cinemas.id").where(muted: false).arel.exists)
+  }
+
   # Due: followed by someone who hasn't muted it, and never scraped or scraped
   # longer ago than its own chain's refresh interval.
   scope :due_for_refresh, -> {
     active
       .where.not(site_slug: nil)
       .joins(:chain).merge(Chain.active)
-      .where(UserCinema.where("user_cinemas.cinema_id = cinemas.id").where(muted: false).arel.exists)
+      .followed
       .where("cinemas.last_scraped_at IS NULL OR cinemas.last_scraped_at < ?::timestamp - chains.refresh_interval_hours * INTERVAL '1 hour'", Time.current)
   }
 end
