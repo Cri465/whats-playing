@@ -74,4 +74,31 @@ class ShowingsPageTest < ActionDispatch::IntegrationTest
     get "/showings"
     assert_select "p", text: /Nothing is showing/
   end
+
+  test "each showing has a badge for its kind and one per format" do
+    create_listing(release: { kind: "re_release" }, formats: [ "4K restoration", "35mm" ])
+    sign_in @user
+    get "/showings"
+    assert_select "li [data-badge]", count: 3
+    assert_select "li [data-badge]:nth-of-type(1)", text: "Re-release"
+    assert_select "li [data-badge]:nth-of-type(2)", text: "4K restoration"
+    assert_select "li [data-badge]:nth-of-type(3)", text: "35mm"
+  end
+
+  test "limited, preview and special kinds are badged and wide is not" do
+    { "limited" => "Limited", "preview" => "Preview", "special" => "Special" }.each do |kind, label|
+      create_listing(title: label, release: { kind: kind })
+    end
+    create_listing(title: "Plain", release: { kind: "wide" })
+    sign_in @user
+    get "/showings"
+    %w[Limited Preview Special].each do |label|
+      assert_select "li", text: /#{label}/ do
+        assert_select "[data-badge]", text: label
+      end
+    end
+    assert_select "li", text: /Plain/ do
+      assert_select "[data-badge]", count: 0
+    end
+  end
 end
