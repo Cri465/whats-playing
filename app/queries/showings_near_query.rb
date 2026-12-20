@@ -1,14 +1,15 @@
 # Live showings at geocoded cinemas within a radius of a point. This is the
 # only place the distance SQL is used.
 class ShowingsNearQuery
-  attr_reader :radius, :days
+  attr_reader :radius, :days, :kinds
 
-  def initialize(latitude:, longitude:, radius: 10, from: Date.current, days: 7)
+  def initialize(latitude:, longitude:, radius: 10, from: Date.current, days: 7, kinds: nil)
     @latitude = latitude
     @longitude = longitude
     @radius = radius
     @from = from
     @days = days
+    @kinds = Array(kinds).map(&:to_s).select { |kind| Release::KINDS.include?(kind) }.presence
   end
 
   # Each showing carries #distance_miles. The select adds a computed column, so
@@ -19,6 +20,7 @@ class ShowingsNearQuery
       .joins(:cinema)
       .merge(Cinema.geocoded)
       .where(starts_at: window)
+      .then { |scope| kinds ? scope.joins(:release).where(releases: { kind: kinds }) : scope }
       .where("#{distance_sql} <= ?", radius)
       .select("showings.*", "#{distance_sql} AS distance_miles")
       .order(:starts_at, Arel.sql(distance_sql))

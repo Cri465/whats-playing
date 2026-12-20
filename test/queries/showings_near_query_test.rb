@@ -9,6 +9,10 @@ class ShowingsNearQueryTest < ActiveSupport::TestCase
     ShowingsNearQuery.new(latitude: LAT, longitude: LON, **options)
   end
 
+  def release_of(kind)
+    create_release(kind: kind, film: create_film(title: "#{kind} film"))
+  end
+
   def cinema_at(latitude, longitude, **attrs)
     create_cinema(latitude: latitude, longitude: longitude, **attrs)
   end
@@ -99,5 +103,27 @@ class ShowingsNearQueryTest < ActiveSupport::TestCase
     assert_equal [ first, last ], results
     assert_not_includes results, before
     assert_not_includes results, after
+  end
+
+  test "kinds: nil gives all, one or several filter" do
+    cinema = cinema_at(51.5200, -0.1000)
+    wide = create_showing(cinema: cinema, release: release_of("wide"))
+    re_release = create_showing(cinema: cinema, release: release_of("re_release"))
+    preview = create_showing(cinema: cinema, release: release_of("preview"))
+
+    assert_equal [ wide, re_release, preview ].to_set, query(radius: 5).results.to_set
+    assert_equal [ re_release ], query(radius: 5, kinds: [ "re_release" ]).results.to_a
+    assert_equal [ wide, preview ].to_set, query(radius: 5, kinds: %w[wide preview]).results.to_set
+  end
+
+  test "an unknown kind is ignored" do
+    cinema = cinema_at(51.5200, -0.1000)
+    wide = create_showing(cinema: cinema, release: release_of("wide"))
+    create_showing(cinema: cinema, release: release_of("preview"))
+
+    search = query(radius: 5, kinds: %w[wide nonsense])
+
+    assert_equal [ "wide" ], search.kinds
+    assert_equal [ wide ], search.results.to_a
   end
 end
