@@ -101,14 +101,23 @@ class ScrapersOdeonTest < ActiveSupport::TestCase
     assert_equal %w[late last], ids
   end
 
+  test "London summer time dates decide the range" do
+    late = perf(showtime_id: "late", starting_at: Time.utc(2026, 6, 30, 23, 30))
+    after = perf(showtime_id: "after", starting_at: Time.utc(2026, 7, 1, 23, 30))
+
+    ids = scraper({ "440" => [ late, after ] }).fetch_showings([ @hull ], from: Date.new(2026, 7, 1), to: Date.new(2026, 7, 1)).map(&:external_id)
+
+    assert_equal %w[late], ids
+  end
+
   test "unknown variants such as audio described and kids are not formats" do
     row = perf(variant: %w[audio_described kids senior arts subtitled autism_friendly baby])
 
     assert_equal [ "subtitled", "relaxed screening", "parent & baby" ], fetch({ "440" => [ row ] }).sole.formats
   end
 
-  test "a duplicate 3D is not repeated" do
-    assert_equal [ "3D" ], fetch({ "440" => [ perf(dimension: "3d") ] }).sole.formats
+  test "a repeated format is not repeated" do
+    assert_equal [ "IMAX" ], fetch({ "440" => [ perf(variant: %w[imax imax]) ] }).sole.formats
   end
 
   test "a missing moviexchange id is left out of identifiers" do
