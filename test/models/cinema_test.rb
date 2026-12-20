@@ -87,4 +87,64 @@ class CinemaTest < ActiveSupport::TestCase
       chain.delete
     end
   end
+
+  test "due_for_refresh lists followed cinemas never scraped" do
+    cinema = create_followed_cinema
+    assert_includes Cinema.due_for_refresh, cinema
+  end
+
+  test "due_for_refresh uses the cinema's own chain interval" do
+    freeze_time do
+      slow = create_followed_cinema(chain: create_chain(refresh_interval_hours: 48), last_scraped_at: 30.hours.ago)
+      fast = create_followed_cinema(chain: create_chain(refresh_interval_hours: 24), last_scraped_at: 30.hours.ago)
+      assert_equal [ fast ], Cinema.due_for_refresh.to_a
+      assert_not_includes Cinema.due_for_refresh, slow
+    end
+  end
+
+  test "due_for_refresh is not due exactly at the interval" do
+    freeze_time do
+      cinema = create_followed_cinema(last_scraped_at: 24.hours.ago)
+      assert_not_includes Cinema.due_for_refresh, cinema
+      cinema.update!(last_scraped_at: 24.hours.ago - 1.second)
+      assert_includes Cinema.due_for_refresh, cinema
+    end
+  end
+
+  test "due_for_refresh skips unfollowed cinemas" do
+    assert_not_includes Cinema.due_for_refresh, create_cinema(site_slug: "a")
+  end
+
+  test "due_for_refresh skips cinemas only muted followers follow" do
+    cinema = create_followed_cinema(muted: true)
+    assert_not_includes Cinema.due_for_refresh, cinema
+  end
+
+  test "due_for_refresh includes a cinema one follower has muted and another hasn't" do
+    cinema = create_followed_cinema(muted: true)
+    UserCinema.create!(user: create_user, cinema: cinema)
+    assert_includes Cinema.due_for_refresh, cinema
+  end
+
+  test "due_for_refresh skips inactive cinemas, inactive chains and cinemas with no site_slug" do
+    inactive = create_followed_cinema(active: false)
+    off_chain = create_followed_cinema(chain: create_chain(active: false))
+    no_slug = create_followed_cinema(site_slug: nil)
+    due = Cinema.due_for_refresh
+    assert_empty [ inactive, off_chain, no_slug ] & due.to_a
+  end
+
+  test "due_for_refresh lists a cinema once when two users follow it" do
+    cinema = create_followed_cinema
+    UserCinema.create!(user: create_user, cinema: cinema)
+    assert_equal [ cinema ], Cinema.due_for_refresh.to_a
+  end
+
+  private
+
+  def create_followed_cinema(muted: false, **attrs)
+    cinema = create_cinema(**{ site_slug: "slug-#{next_builder_number}" }.merge(attrs))
+    UserCinema.create!(user: create_user, cinema: cinema, muted: muted)
+    cinema
+  end
 end
