@@ -118,6 +118,16 @@ class ShowingsPageTest < ActionDispatch::IntegrationTest
     assert_no_match(/ends/i, response.body)
   end
 
+  test "a cinema with a listings url links its name; a non-http url is shown unlinked" do
+    create_listing(title: "Linked", cinema: create_cinema(name: "Linked Cinema", latitude: 51.5, longitude: -0.1, listings_url: "https://cinema.example.com/whats-on"))
+    create_listing(title: "Unsafe", cinema: create_cinema(name: "Unsafe Cinema", latitude: 51.5, longitude: -0.1, listings_url: "javascript:alert(1)"))
+    sign_in @user
+    get "/showings"
+    assert_select "a[href='https://cinema.example.com/whats-on'][rel='noopener noreferrer']", text: "Linked Cinema"
+    assert_select "a", text: "Unsafe Cinema", count: 0
+    assert_select "li", text: /Unsafe Cinema/
+  end
+
   test "http and https booking URLs get a Book link" do
     create_listing(title: "Secure", booking_url: "https://tickets.example.com/1")
     create_listing(title: "Plain", booking_url: "http://tickets.example.com/2")

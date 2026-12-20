@@ -25,7 +25,7 @@
           <li>
             <%= showing.release.film.title %>
             <%= showing.starts_at.in_time_zone.strftime("%H:%M") %> ·
-            <%= showing.cinema.name %><% if showing.screen_name.present? %> (<%= showing.screen_name %>)<% end %> ·
+            <% if (cinema_url = safe_booking_url(showing.cinema.listings_url)) %><%= link_to showing.cinema.name, cinema_url, rel: "noopener noreferrer" %><% else %><%= showing.cinema.name %><% end %><% if showing.screen_name.present? %> (<%= showing.screen_name %>)<% end %> ·
             <%= number_with_precision(showing.distance_miles, precision: 1) %> mi
             <% badges_for(showing).each do |badge| %>[<span data-badge><%= badge %></span>]<% end %>
             <br><%= release_window(showing.release) %>

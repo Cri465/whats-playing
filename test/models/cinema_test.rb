@@ -98,6 +98,14 @@ class CinemaTest < ActiveSupport::TestCase
     assert_empty [ muted_only, unfollowed ] & Cinema.followed.to_a
   end
 
+  test "listings_url is limited to 2000 characters" do
+    cinema = create_cinema
+    cinema.listings_url = "https://example.test/#{"a" * 1900}"
+    assert cinema.valid?
+    cinema.listings_url = "https://example.test/#{"a" * 2000}"
+    assert_not cinema.valid?
+  end
+
   test "due_for_refresh lists followed cinemas never scraped" do
     cinema = create_followed_cinema
     assert_includes Cinema.due_for_refresh, cinema

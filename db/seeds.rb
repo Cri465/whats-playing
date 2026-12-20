@@ -22,12 +22,14 @@ end
   [ curzon,       "Curzon Mayfair",          "mayfair",                 "W1J 7TY",  51.5071, -0.1458 ],
   [ curzon,       "Curzon Aldgate",          "aldgate",                 "E1 8AL",   51.5143, -0.0755 ]
 ].each do |chain, name, site_slug, postcode, latitude, longitude|
-  Cinema.find_or_create_by!(chain: chain, site_slug: site_slug) do |cinema|
-    cinema.name = name
-    cinema.postcode = postcode
-    cinema.latitude = latitude
-    cinema.longitude = longitude
+  cinema = Cinema.find_or_create_by!(chain: chain, site_slug: site_slug) do |new_cinema|
+    new_cinema.name = name
+    new_cinema.postcode = postcode
+    new_cinema.latitude = latitude
+    new_cinema.longitude = longitude
   end
+  listings_url = Scrapers::Registry.for(chain).listings_url(cinema)
+  cinema.update!(listings_url: listings_url) unless cinema.listings_url == listings_url
 end
 
 # The matcher never invents films, so a listing for a film not seeded here

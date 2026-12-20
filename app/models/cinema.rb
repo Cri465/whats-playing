@@ -7,6 +7,7 @@ class Cinema < ApplicationRecord
 
   validates :name, presence: true
   validates :site_slug, uniqueness: { scope: :chain_id }, allow_nil: true
+  validates :listings_url, length: { maximum: 2000 }, allow_nil: true
   validates :latitude, numericality: { greater_than_or_equal_to: -90, less_than_or_equal_to: 90 }, allow_nil: true
   validates :longitude, numericality: { greater_than_or_equal_to: -180, less_than_or_equal_to: 180 }, allow_nil: true
 

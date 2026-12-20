@@ -44,6 +44,19 @@ class SeedsTest < ActiveSupport::TestCase
     assert_equal [ 2024, 166, "12A" ], [ dune.year, dune.runtime_minutes, dune.certificate ]
   end
 
+  test "sample cinemas get their listings url from the fixture scraper" do
+    load SEEDS
+    assert_equal "https://www.curzon.com/cinema/soho/whats-on", Cinema.find_by!(site_slug: "soho").listings_url
+    assert_equal 8, Cinema.where.not(listings_url: nil).count
+  end
+
+  test "an existing sample cinema without a listings url gets it filled" do
+    load SEEDS
+    Cinema.update_all(listings_url: nil)
+    assert_silent { load SEEDS }
+    assert_equal "https://www.curzon.com/cinema/soho/whats-on", Cinema.find_by!(site_slug: "soho").listings_url
+  end
+
   test "no demo user is created in production" do
     with_env("production") { load SEEDS }
     assert_equal 0, User.count
