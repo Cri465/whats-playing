@@ -32,8 +32,9 @@ end
   cinema.update!(listings_url: listings_url) unless cinema.listings_url == listings_url
 end
 
-odeon = Chain.find_or_create_by!(slug: Odeon::CinemaSync::CHAIN[:slug]) do |chain|
-  chain.assign_attributes(Odeon::CinemaSync::CHAIN)
+odeon_gem = ChainGems.fetch("odeon")
+odeon = Chain.find_or_create_by!(slug: odeon_gem.slug) do |chain|
+  chain.assign_attributes(name: odeon_gem.name, base_url: odeon_gem.base_url, scraper_key: odeon_gem.scraper_key)
 end
 
 # `odeon:sync_cinemas` owns every other ODEON cinema and refines this one.

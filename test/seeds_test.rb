@@ -44,7 +44,7 @@ class SeedsTest < ActiveSupport::TestCase
 
   test "ODEON Hull is seeded under the ODEON chain" do
     load SEEDS
-    chain = Chain.find_by!(slug: Odeon::CinemaSync::CHAIN[:slug])
+    chain = Chain.find_by!(slug: "odeon")
     assert_equal [ "ODEON", "odeon", "https://www.odeon.co.uk" ], [ chain.name, chain.scraper_key, chain.base_url ]
     hull = chain.cinemas.find_by!(site_slug: "440")
     assert_equal [ "ODEON Hull", "Kingston Park, Kingston Street, Hull", "https://www.odeon.co.uk/cinemas/hull/" ],
