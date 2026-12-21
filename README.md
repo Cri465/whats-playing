@@ -7,8 +7,8 @@ them by day, with the special screenings badged and filterable.
 
 The sample chains run on listings read from files in `db/scrape_fixtures/`.
 ODEON is the first real chain (see "ODEON" below). Jobs run in Solid Queue
-(start the worker with `bin/jobs`), but there is no geocoding yet. Your location and the cinemas you follow are set through
-seeds or the console, not a screen.
+(start the worker with `bin/jobs`), but there is no geocoding yet. Your location
+and the cinemas you follow are set through seeds or the console, not a screen.
 
 Ruby 4.0.10, Rails 8.1, PostgreSQL, Devise.
 
@@ -27,6 +27,8 @@ bin/jobs                  # in a second terminal: runs background jobs
 ```
 
 Plain `bin/setup` does the same as the first line and then starts the server.
+An existing checkout runs `bin/rails db:prepare` once (not just `db:migrate`)
+to create the development queue database.
 
 The demo login is `you@example.test` / `password123`. It lives at The Ritzy
 (Brixton) with a 10 mile radius and follows all eight cinemas. After signing in
@@ -84,6 +86,8 @@ shows how many there are. A row for a venue with no cinema row, like
 - `app/queries/showings_near_query.rb`: the search by distance, radius, days and
   kind. The only place the distance SQL lives.
 - `app/controllers/showings_controller.rb` and `app/views/showings/`: the page.
+- `app/controllers/admin/`: the admin pages, so far the list of films awaiting
+  a choice between TMDB candidates.
 - `db/scrape_fixtures/<chain-slug>.json`: the sample listings.
 - `lib/tasks/scrape.rake`, `lib/tasks/films.rake`: the tasks above.
 
