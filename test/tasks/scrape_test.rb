@@ -13,10 +13,10 @@ class ScrapeTasksTest < ActiveSupport::TestCase
     cinema
   end
 
-  def run_task(name)
+  def run_task(name, *args)
     task = Rake::Task[name]
     task.reenable
-    capture_io { task.invoke }.first
+    capture_io { task.invoke(*args) }.first
   end
 
   test "scrape:all prints a line per chain with its status and counts" do
@@ -67,6 +67,46 @@ class ScrapeTasksTest < ActiveSupport::TestCase
 
   test "scrape:due prints nothing when nothing is due" do
     assert_equal "", run_task("scrape:due")
+  end
+
+  test "scrape:all imports only the named chains" do
+    curzon = create_chain(slug: "curzon")
+    followed(curzon.cinemas.create!(name: "soho", site_slug: "soho"))
+    picturehouse = create_chain(slug: "picturehouse")
+    followed(picturehouse.cinemas.create!(name: "ritzy", site_slug: "the-ritzy"))
+    create_film(title: "Anora", year: 2024)
+
+    output = run_task("scrape:all", "curzon")
+
+    assert_equal 1, output.lines.size
+    assert_match(/\Acurzon: succeeded/, output)
+    assert_equal [ curzon ], ScrapeRun.all.map(&:chain)
+  end
+
+  test "scrape:due takes the same slugs" do
+    curzon = create_chain(slug: "curzon")
+    followed(curzon.cinemas.create!(name: "soho", site_slug: "soho"))
+    picturehouse = create_chain(slug: "picturehouse")
+    followed(picturehouse.cinemas.create!(name: "ritzy", site_slug: "the-ritzy"))
+    create_film(title: "Anora", year: 2024)
+
+    output = run_task("scrape:due", "picturehouse")
+
+    assert_equal 1, output.lines.size
+    assert_match(/\Apicturehouse: succeeded/, output)
+  end
+
+  test "an unknown slug aborts before any import" do
+    chain = create_chain(slug: "curzon")
+    followed(chain.cinemas.create!(name: "soho", site_slug: "soho"))
+
+    %w[scrape:all scrape:due].each do |name|
+      error = nil
+      _, err = capture_io { error = assert_raises(SystemExit) { Rake::Task[name].tap(&:reenable).invoke("curzon", "nope") } }
+      assert_equal 1, error.status
+      assert_includes err, "Unknown chain nope. Known chains: curzon"
+    end
+    assert_equal 0, ScrapeRun.count
   end
 
   class RaisingScraper < Scrapers::Base
