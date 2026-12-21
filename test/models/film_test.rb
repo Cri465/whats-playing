@@ -1,6 +1,8 @@
 require "test_helper"
 
 class FilmTest < ActiveSupport::TestCase
+  include ActiveJob::TestHelper
+
   test "verified and unverified scopes split films by tmdb_id" do
     verified = create_film(title: "Hamlet", year: 1996, tmdb_id: "10549")
     unverified = create_film(title: "Vertigo", year: 1958)
@@ -125,5 +127,19 @@ class FilmTest < ActiveSupport::TestCase
     FilmIdentifier.create!(film: film, scheme: "odeon", value: "42")
     film.destroy!
     assert_equal 0, FilmIdentifier.count
+  end
+
+  test "creating an unverified film queues its lookup" do
+    assert_enqueued_with(job: Films::VerifyJob) { create_film(title: "Alien", year: 1979) }
+  end
+
+  test "creating a verified film queues nothing" do
+    assert_no_enqueued_jobs { create_film(title: "Hamlet", year: 1996, tmdb_id: "10549") }
+  end
+
+  test "updating a film queues nothing" do
+    film = create_film(title: "Alien", year: 1979)
+    clear_enqueued_jobs
+    assert_no_enqueued_jobs { film.update!(synopsis: "In space") }
   end
 end

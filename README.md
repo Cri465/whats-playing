@@ -129,6 +129,26 @@ follow ODEON Hull.
 `scrape:all` and `scrape:due` import ODEON Hull for real through the gem, so
 they need the network, the gem checkout and curl-impersonate.
 
+## TMDB
+
+Films are checked against TMDB. Put a read access token in the credentials
+(`bin/rails credentials:edit`):
+
+```yaml
+tmdb:
+  read_access_token: <your token>
+```
+
+Without a token, lookups are skipped and the films stay unverified.
+
+Creating a film without a `tmdb_id` queues `Films::VerifyJob`. It searches TMDB
+and either verifies the film (sets its `tmdb_id` and fills in title, year,
+runtime, certificate and synopsis, merging into any film that already holds that
+id), stores up to three possible matches as `FilmCandidate` rows when it can't
+tell, or leaves the film unverified when nothing looks like it. TMDB errors are
+retried. Jobs only run while `bin/jobs` does; jobs queued while it isn't running
+wait in the queue database.
+
 ## "Until at least"
 
 A release's `ends_on` is the last showing we know about so far, not an end date:

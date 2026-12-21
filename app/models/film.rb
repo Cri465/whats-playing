@@ -13,6 +13,8 @@ class Film < ApplicationRecord
   scope :unverified, -> { where(tmdb_id: nil) }
   scope :awaiting_review, -> { unverified.where(id: FilmCandidate.pending.select(:film_id)) }
 
+  after_create_commit -> { Films::VerifyJob.perform_later(self) }, unless: :verified?
+
   # Also before_save, so a save that skips validation still has its key.
   before_validation :set_normalized_title
   before_save :set_normalized_title
