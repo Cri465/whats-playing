@@ -32,20 +32,35 @@ end
   cinema.update!(listings_url: listings_url) unless cinema.listings_url == listings_url
 end
 
-odeon_gem = ChainGems.fetch("odeon")
-odeon = Chain.find_or_create_by!(slug: odeon_gem.slug) do |chain|
-  chain.assign_attributes(name: odeon_gem.name, base_url: odeon_gem.base_url, scraper_key: odeon_gem.scraper_key)
+# Every chain read through a gem; their cinemas come from `cinemas:sync`.
+gem_chains = ChainGems.all.to_h do |chain_gem|
+  chain = Chain.find_or_create_by!(slug: chain_gem.slug) do |new_chain|
+    new_chain.assign_attributes(name: chain_gem.name, base_url: chain_gem.base_url, scraper_key: chain_gem.scraper_key)
+  end
+  [ chain_gem.slug, chain ]
 end
 
-# `odeon:sync_cinemas` owns every other ODEON cinema and refines this one.
-hull = Cinema.find_or_create_by!(chain: odeon, site_slug: "440") do |new_cinema|
-  new_cinema.name = "ODEON Hull"
-  new_cinema.address = "Kingston Park, Kingston Street, Hull"
-  new_cinema.latitude = 53.737
-  new_cinema.longitude = -0.3447
-  new_cinema.listings_url = "https://www.odeon.co.uk/cinemas/hull/"
+# One cinema per chain near Hull, so seeding needs no network. `cinemas:sync`
+# updates these by site_slug and owns every other cinema of these chains.
+hull_cinemas = [
+  [ "odeon", "440", "ODEON Hull", "Kingston Park, Kingston Street, Hull", 53.737, -0.3447,
+    "https://www.odeon.co.uk/cinemas/hull/" ],
+  [ "vue", "10065", "Vue Hull", "Princes Quay Shopping Centre, Princess Quay, Hull, HU1 2PQ", 53.74226, -0.33942,
+    "https://www.myvue.com/cinema/hull-princes-quay" ],
+  [ "cineworld", "40", "Cineworld Hull", "Gibraltar Road, Kingswood Retail Park, Hull, HU7 3DB", 53.79150, -0.35290,
+    "http://www.cineworld.co.uk/cinemas/40/information" ],
+  [ "everyman", "X06TJ", "Everyman York", "Blossom Street, York, YO24 1AJ", 53.9547, -1.0929,
+    "https://www.everymancinema.com/theaters/x06tj-everyman-york" ],
+  [ "showcase", "X06JK", "Showcase Leeds", "Gelderd Road, Batley, WF17 9TB", 53.7441, -1.6401,
+    "https://www.showcasecinemas.co.uk/theaters/x06jk-showcase-cinema-de-lux-leeds" ]
+].map do |slug, site_slug, name, address, latitude, longitude, listings_url|
+  cinema = Cinema.find_or_create_by!(chain: gem_chains.fetch(slug), site_slug: site_slug) do |new_cinema|
+    new_cinema.assign_attributes(name:, address:, latitude:, longitude:, listings_url:)
+  end
+  cinema.update!(listings_url: listings_url) if cinema.listings_url.nil?
+  cinema
 end
-hull.update!(listings_url: "https://www.odeon.co.uk/cinemas/hull/") if hull.listings_url.nil?
+hull = hull_cinemas.first
 
 # Listings that carry film data (ODEON's) create their own films when nothing
 # matches; one without it (a title only) for a film not seeded here stays an
@@ -88,5 +103,5 @@ unless Rails.env.production?
     new_user.home_longitude = hull.longitude
     new_user.search_radius_miles = 10
   end
-  UserCinema.find_or_create_by!(user: hull_user, cinema: hull)
+  hull_cinemas.each { |cinema| UserCinema.find_or_create_by!(user: hull_user, cinema: cinema) }
 end
