@@ -94,7 +94,7 @@ shows how many there are. A row for a venue with no cinema row, like
 - `app/jobs/films/`: `VerifyJob` looks a film up on TMDB; `RetryUnverifiedJob`
   queues it again daily for films still unverified.
 - `app/jobs/showings/`: `RefreshCinemaJob` imports one cinema (locked per
-  cinema, skipped if scraped within its chain's window unless forced);
+  cinema, skipped if scraped or attempted within its chain's window unless forced);
   `RefreshChainJob` queues a forced cinema job per followed cinema of a chain.
 - `app/services/showings/queue_refresh.rb`: queues cinema refreshes on a named
   queue. `publish_report.rb` counts when a chain's new showings appeared.
@@ -212,15 +212,15 @@ each chain's times from it, replacing the 3-hourly entries.
 
 A chain refresh queues one forced `Showings::RefreshCinemaJob` per cinema with
 followers. Each cinema is locked while it refreshes, so a job that finds it
-busy is retried later.
+busy waits, blocked, and is released when the lock frees.
 
 **Triggers.**
 
 - Following a cinema queues it on `within_5_seconds` (not if muted).
 - A user's first page load after 30 minutes away queues their stale followed
   cinemas: up to 10 on `within_5_seconds`, the rest on `within_5_minutes`.
-- Either way, a cinema scraped within its chain's `refresh_window_minutes`
-  (default 60) is skipped; the scheduled chain refresh forces it.
+- Either way, a cinema scraped or attempted within its chain's
+  `refresh_window_minutes` (default 60) is skipped; the scheduled chain refresh forces it.
 - Seeds don't queue refreshes.
 
 `scrape:all` and `scrape:due` (see Commands) still import by hand, and use
@@ -228,8 +228,8 @@ busy is retried later.
 
 **Publish report.** `bin/rails refresh:report` prints, per gem chain, a grid of
 weekdays by 3-hour London slots (over the last 28 days): how many new showings
-first appeared in each. A `-` is a slot that was never fetched, so no showings
-there means nothing yet. Each cinema's first import is left out, as it brings
+first appeared in each. A `0` means the slot was fetched and nothing new appeared; `-` means
+it was never fetched. Each cinema's first import is left out, as it brings
 in everything at once (`cinemas.first_scraped_at`).
 
 ## TMDB
