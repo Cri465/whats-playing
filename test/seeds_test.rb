@@ -1,6 +1,8 @@
 require "test_helper"
 
 class SeedsTest < ActiveSupport::TestCase
+  include ActiveJob::TestHelper
+
   SEEDS = Rails.root.join("db/seeds.rb")
 
   def with_env(name)
@@ -123,5 +125,11 @@ class SeedsTest < ActiveSupport::TestCase
     assert_equal 0, UserCinema.count
     assert_equal 13, Cinema.count
     assert_equal "test", Rails.env
+  end
+
+  test "seeding queues no refresh jobs" do
+    assert_no_enqueued_jobs(only: Showings::RefreshCinemaJob) do
+      load SEEDS
+    end
   end
 end
