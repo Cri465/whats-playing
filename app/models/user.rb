@@ -13,4 +13,24 @@ class User < ApplicationRecord
   def located?
     home_latitude.present? && home_longitude.present?
   end
+
+  def followed_cinemas
+    cinemas.merge(UserCinema.where(muted: false)).reorder("user_cinemas.created_at desc")
+  end
+
+  def follow(cinema)
+    user_cinemas.find_or_create_by!(cinema:)
+  end
+
+  def unfollow(cinema)
+    user_cinemas.where(cinema:).destroy_all
+  end
+
+  def mute(cinema)
+    user_cinemas.find_by!(cinema:).update!(muted: true)
+  end
+
+  def unmute(cinema)
+    user_cinemas.find_by!(cinema:).update!(muted: false)
+  end
 end
