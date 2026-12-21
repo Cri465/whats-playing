@@ -1,6 +1,6 @@
 require "test_helper"
 
-class ScrapersOdeonTest < ActiveSupport::TestCase
+class ScrapersCinebaseChainTest < ActiveSupport::TestCase
   Perf = Struct.new(:cinema_id, :title, :film_name, :film_year, :starting_at, :film_starting_at, :screen_name,
                     :booking_url, :showtime_id, :dimension, :variant, :film_id, :moviexchange_id,
                     :release_date, :runtime_minutes, :certificate, :synopsis, keyword_init: true)
@@ -28,10 +28,16 @@ class ScrapersOdeonTest < ActiveSupport::TestCase
 
   setup do
     @chain = create_chain(slug: "odeon", scraper_key: "odeon", base_url: "https://www.odeon.co.uk")
+    @gem = fake_gem("odeon", "odeon")
     @hull = create_cinema(chain: @chain, site_slug: "440")
     @from = Date.new(2026, 12, 21)
     @to = Date.new(2026, 12, 22)
     @tokens = 0
+  end
+
+  def fake_gem(slug, scheme, token: true)
+    ChainGem.new(slug: slug, name: slug, base_url: "https://#{slug}.example", namespace: Module.new, film_scheme: scheme,
+                 token: token ? -> { @tokens += 1 } : -> { }, cinema_name: ->(cinema) { cinema.name })
   end
 
   def perf(**attrs)
@@ -43,9 +49,9 @@ class ScrapersOdeonTest < ActiveSupport::TestCase
                synopsis: "Green." }.merge(attrs))
   end
 
-  def scraper(rows = {}, error: nil)
+  def scraper(rows = {}, error: nil, chain: @chain, gem: @gem)
     @performances = FakePerformances.new(rows, error: error)
-    Scrapers::Odeon.new(chain: @chain, performances: @performances, cinemas: FakeCinema, token: -> { @tokens += 1 })
+    Scrapers::CinebaseChain.new(chain: chain, gem: gem, performances: @performances, cinemas: FakeCinema)
   end
 
   def fetch(rows = {}, cinemas: [ @hull ])
@@ -53,7 +59,7 @@ class ScrapersOdeonTest < ActiveSupport::TestCase
   end
 
   test "is registered as odeon" do
-    assert_equal Scrapers::Odeon, Scrapers::Registry.scrapers["odeon"]
+    assert_equal Scrapers::CinebaseChain, Scrapers::Registry.scrapers["odeon"]
   end
 
   test "maps a performance to showing data with its film data" do
@@ -150,5 +156,57 @@ class ScrapersOdeonTest < ActiveSupport::TestCase
 
     @hull.listings_url = nil
     assert_equal "https://www.odeon.co.uk/cinemas/440", scraper.listings_url(@hull)
+  end
+
+  test "uses the chain's own film scheme first" do
+    vue = create_chain(slug: "vue", scraper_key: "vue", base_url: "https://www.myvue.com")
+    cinema = create_cinema(chain: vue, site_slug: "10032")
+    data = scraper({ "10032" => [ perf(film_id: "v1") ] }, chain: vue, gem: fake_gem("vue", "vue"))
+           .fetch_showings([ cinema ], from: @from, to: @to).sole
+
+    assert_equal %w[vue moviexchange], data.film.identifiers.keys
+  end
+
+  test "Everyman and Showcase share the boxoffice scheme" do
+    everyman = create_chain(slug: "everyman", scraper_key: "everyman", base_url: "https://www.everymancinema.com")
+    cinema = create_cinema(chain: everyman, site_slug: "x1")
+    data = scraper({ "x1" => [ perf(film_id: "45156", moviexchange_id: nil) ] }, chain: everyman, gem: fake_gem("everyman", "boxoffice"))
+           .fetch_showings([ cinema ], from: @from, to: @to).sole
+
+    assert_equal({ "boxoffice" => "45156" }, data.film.identifiers)
+  end
+
+  test "maps every chain's format spellings" do
+    formats = ->(*variants) { fetch({ "440" => [ perf(variant: variants) ] }).sole.formats }
+
+    assert_equal [ "subtitled" ], formats.call("subbed", "subtitled")
+    assert_equal [ "relaxed screening" ], formats.call("autism-friendly", "relaxed")
+    assert_equal [ "4DX" ], formats.call("4dx")
+    assert_equal [ "ScreenX", "XPlus", "35mm" ], formats.call("screenx", "xplus", "35mm")
+    assert_equal [], formats.call("arts")
+  end
+
+  test "calls the chain's token step once per fetch" do
+    cineworld = create_chain(slug: "cineworld", scraper_key: "cineworld", base_url: "https://www.cineworld.co.uk")
+    cinemas = [ create_cinema(chain: cineworld, site_slug: "c1"), create_cinema(chain: cineworld, site_slug: "c2") ]
+    scraper({}, chain: cineworld, gem: fake_gem("cineworld", "cineworld")).fetch_showings(cinemas, from: @from, to: @to)
+
+    assert_equal 1, @tokens
+  end
+
+  test "has no token step for Vue" do
+    vue = create_chain(slug: "vue", scraper_key: "vue", base_url: "https://www.myvue.com")
+    cinema = create_cinema(chain: vue, site_slug: "10032")
+    scraper({}, chain: vue, gem: fake_gem("vue", "vue", token: false)).fetch_showings([ cinema ], from: @from, to: @to)
+
+    assert_equal 0, @tokens
+  end
+
+  test "defaults its gem and gem classes from the chain's scraper key" do
+    vue = create_chain(slug: "vue", scraper_key: "vue", base_url: "https://www.myvue.com")
+    s = Scrapers::CinebaseChain.new(chain: vue)
+
+    assert_equal ChainGems.fetch("vue"), s.instance_variable_get(:@gem)
+    assert_equal VueUk::Performance, s.instance_variable_get(:@performances)
   end
 end

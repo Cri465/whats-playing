@@ -1,28 +1,35 @@
 module Scrapers
-  # Translates the odeon_uk gem's performances into ShowingData. ODEON's own
-  # quirks stay in the gem.
-  class Odeon < Base
+  # Translates a cinebase chain gem's performances into ShowingData, for every
+  # chain the gems cover. Each chain's own quirks stay in its gem.
+  class CinebaseChain < Base
     FORMATS = {
       "imax" => "IMAX",
       "isense" => "iSense",
+      "4dx" => "4DX",
+      "screenx" => "ScreenX",
+      "xplus" => "XPlus",
       "subtitled" => "subtitled",
+      "subbed" => "subtitled",
       "autism_friendly" => "relaxed screening",
-      "baby" => "parent & baby"
+      "autism-friendly" => "relaxed screening",
+      "relaxed" => "relaxed screening",
+      "baby" => "parent & baby",
+      "35mm" => "35mm"
     }.freeze
 
-    def initialize(chain:, performances: OdeonUk::Performance, cinemas: OdeonUk::Cinema, token: -> { OdeonUk.ensure_token! })
+    def initialize(chain:, gem: ChainGems.fetch(chain.scraper_key), performances: gem.namespace::Performance, cinemas: gem.namespace::Cinema)
       super(chain: chain)
+      @gem = gem
       @performances = performances
       @cinemas = cinemas
-      @token = token
     end
 
-    # ODEON dates are business dates, so a showing after midnight sits on the
+    # Dates are business dates, so a showing after midnight sits on the
     # previous day: ask from the day before and keep only London dates in range.
     def fetch_showings(cinemas, from:, to:)
       return [] if cinemas.empty?
 
-      @token.call
+      @gem.token.call
       cinemas.flat_map do |cinema|
         @performances.at(cinema.site_slug, from: from - 1, to: to)
                      .select { |performance| (from..to).cover?(performance.starting_at.in_time_zone.to_date) }
@@ -64,7 +71,7 @@ module Scrapers
         runtime_minutes: performance.runtime_minutes,
         certificate: performance.certificate,
         synopsis: performance.synopsis,
-        identifiers: { "odeon" => performance.film_id, "moviexchange" => performance.moviexchange_id }.compact
+        identifiers: { @gem.film_scheme => performance.film_id, "moviexchange" => performance.moviexchange_id }.compact
       )
     end
   end
