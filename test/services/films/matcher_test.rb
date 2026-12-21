@@ -395,4 +395,13 @@ class Films::MatcherTest < ActiveSupport::TestCase
     result = match("Anything", film_data: film_data(identifiers: { "vue" => "HO1", "moviexchange" => "MX1" }))
     assert_equal vue_film, result.film
   end
+
+  test "checks the ids in the listing's own order, not the schemes' order" do
+    vue_film = create_film(title: "Vue Film")
+    mx_film = create_film(title: "MX Film")
+    identify(vue_film, "vue", "HO1")
+    identify(mx_film, "moviexchange", "MX1")
+    result = match("Anything", film_data: film_data(identifiers: { "moviexchange" => "MX1", "vue" => "HO1" }))
+    assert_equal mx_film, result.film
+  end
 end
