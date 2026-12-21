@@ -42,16 +42,18 @@ The seeds can be run again at any time without duplicating anything.
 
 ## Commands
 
+Rake tasks with brackets are quoted because zsh treats unquoted `[...]` as a glob and fails with "no matches found".
+
 ```sh
 bin/rails test              # the test suite
 bin/rubocop                 # style
 bin/ci                      # setup, style, audits, Brakeman, tests and seeds
 bin/rails scrape:all        # import every active chain, one line each
-bin/rails scrape:all[vue]   # import just the chains named (comma-separated slugs)
+bin/rails 'scrape:all[vue]'   # import just the chains named (comma-separated slugs)
 bin/rails scrape:due        # import the cinemas due for a refresh, one line per chain
-bin/rails scrape:due[vue,odeon]  # the same, for just those chains
+bin/rails 'scrape:due[vue,odeon]'  # the same, for just those chains
 bin/rails cinemas:sync      # refresh every gem chain's cinemas (needs the network)
-bin/rails cinemas:sync[vue] # refresh just the chains named
+bin/rails 'cinemas:sync[vue]' # refresh just the chains named
 bin/rails films:verify_all  # queue a TMDB lookup for every unverified film (needs bin/jobs)
 ```
 
@@ -66,7 +68,7 @@ chains with nothing due.
 
 Both take an optional comma-separated list of chain slugs (any `Chain`, the
 sample ones too) and import only those active chains; an unknown slug aborts
-before anything is imported. Quote the brackets in zsh: `'scrape:all[vue]'`.
+before anything is imported. Quote the brackets, as in the commands above.
 
 Skipped rows are the ones that can't be used, mostly a title that matches no
 film. Unmatched titles are kept as `FilmAlias` rows with no film, and the page
@@ -156,8 +158,8 @@ Sync the cinemas (needs the network) with:
 
 ```sh
 bin/rails cinemas:sync                # all five chains, one line each
-bin/rails cinemas:sync[vue]           # one chain
-bin/rails cinemas:sync[vue,cineworld] # several
+bin/rails 'cinemas:sync[vue]'           # one chain
+bin/rails 'cinemas:sync[vue,cineworld]' # several
 ```
 
 A chain that fails is reported and the rest carry on; cinemas a chain no longer
