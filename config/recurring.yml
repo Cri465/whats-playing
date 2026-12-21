@@ -17,8 +17,48 @@ production:
   retry_unverified_films:
     class: Films::RetryUnverifiedJob
     schedule: every day at 4am
+  refresh_odeon:
+    class: Showings::RefreshChainJob
+    args: [odeon]
+    schedule: 0 */3 * * * Europe/London
+  refresh_vue:
+    class: Showings::RefreshChainJob
+    args: [vue]
+    schedule: 0 */3 * * * Europe/London
+  refresh_cineworld:
+    class: Showings::RefreshChainJob
+    args: [cineworld]
+    schedule: 0 */3 * * * Europe/London
+  refresh_everyman:
+    class: Showings::RefreshChainJob
+    args: [everyman]
+    schedule: 0 */3 * * * Europe/London
+  refresh_showcase:
+    class: Showings::RefreshChainJob
+    args: [showcase]
+    schedule: 0 */3 * * * Europe/London
 
 development:
   retry_unverified_films:
     class: Films::RetryUnverifiedJob
     schedule: every day at 4am
+  refresh_odeon:
+    class: Showings::RefreshChainJob
+    args: [odeon]
+    schedule: 0 */3 * * * Europe/London
+  refresh_vue:
+    class: Showings::RefreshChainJob
+    args: [vue]
+    schedule: 0 */3 * * * Europe/London
+  refresh_cineworld:
+    class: Showings::RefreshChainJob
+    args: [cineworld]
+    schedule: 0 */3 * * * Europe/London
+  refresh_everyman:
+    class: Showings::RefreshChainJob
+    args: [everyman]
+    schedule: 0 */3 * * * Europe/London
+  refresh_showcase:
+    class: Showings::RefreshChainJob
+    args: [showcase]
+    schedule: 0 */3 * * * Europe/London
