@@ -27,4 +27,14 @@ class RefreshTasksTest < ActiveSupport::TestCase
     assert_equal %w[Tue - - - 1 - - - -], tuesday.split
     assert_equal %w[Mon] + %w[-] * 8, output.lines.find { |line| line.start_with?("Mon") }.split
   end
+
+  test "prints a count in an unfetched slot when showings appeared there" do
+    travel_to Time.find_zone("London").local(2026, 12, 21, 12)
+    chain = create_chain(slug: "vue")
+    cinema = create_cinema(chain: chain, first_scraped_at: 20.days.ago)
+    create_showing(cinema: cinema).update_columns(created_at: Time.find_zone("London").local(2026, 12, 16, 16, 0)) # Wednesday, slot 5
+
+    wednesday = run_task("refresh:report").lines.find { |line| line.start_with?("Wed") }
+    assert_equal %w[Wed - - - - - 1 - -], wednesday.split
+  end
 end
