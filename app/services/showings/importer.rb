@@ -17,21 +17,14 @@ module Showings
       @run = @chain.scrape_runs.create!(status: "running", started_at: Time.current)
       rows = fetch
       ActiveRecord::Base.transaction { import(rows) }
-      @run.update!(status: "succeeded", finished_at: Time.current)
+      @run.succeed!
       @run
     rescue StandardError, NotImplementedError => e
-      fail_run(e)
+      @run.fail!(e)
+      @run
     end
 
     private
-
-    # The run row was made outside the transaction, so it survives the rollback;
-    # reloading drops the counts the rollback undid.
-    def fail_run(error)
-      @run.reload.update!(status: "failed", finished_at: Time.current,
-                          error_message: "#{error.class}: #{error.message} (#{error.backtrace&.first})")
-      @run
-    end
 
     # The network fetch, kept outside the transaction.
     def fetch

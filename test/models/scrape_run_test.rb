@@ -42,4 +42,32 @@ class ScrapeRunTest < ActiveSupport::TestCase
     run.chain.delete
     assert_not ScrapeRun.exists?(run.id)
   end
+
+  test "succeed! marks it succeeded and finished" do
+    run = create_scrape_run(status: "running")
+    run.succeed!
+    run.reload
+    assert_equal "succeeded", run.status
+    assert_not_nil run.finished_at
+  end
+
+  test "fail! records status, finish and the error with its first backtrace line, reloading first" do
+    run = create_scrape_run(status: "running")
+    run.showings_created = 5
+    error = RuntimeError.new("boom")
+    error.set_backtrace([ "a.rb:1", "b.rb:2" ])
+    run.fail!(error)
+    run.reload
+    assert_equal "failed", run.status
+    assert_not_nil run.finished_at
+    assert_equal "RuntimeError: boom (a.rb:1)", run.error_message
+    assert_equal 0, run.showings_created
+  end
+
+  test "summary lists the counts, and the error when there is one" do
+    run = create_scrape_run(status: "succeeded", showings_created: 3, showings_updated: 2, showings_skipped: 1)
+    assert_equal "succeeded, 3 created, 2 updated, 1 skipped", run.summary
+    run.error_message = "Boom"
+    assert_equal "succeeded, 3 created, 2 updated, 1 skipped: Boom", run.summary
+  end
 end

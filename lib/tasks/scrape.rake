@@ -1,9 +1,4 @@
-run_line = lambda do |chain, run|
-  line = "#{chain.slug}: #{run.status}, #{run.showings_created} created, " \
-         "#{run.showings_updated} updated, #{run.showings_skipped} skipped"
-  line += ": #{run.error_message}" if run.error_message.present?
-  line
-end
+run_line = ->(chain, run) { "#{chain.slug}: #{run.summary}" }
 
 # The active chains to import: those named by slug, or all of them.
 chains_for = lambda do |slugs|
