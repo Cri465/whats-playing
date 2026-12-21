@@ -2,6 +2,9 @@ module Films
   # Makes a film a TMDB film: sets its tmdb id and fills in what TMDB knows. When another
   # film already holds that id, the film merges into it. Returns the surviving film.
   class Verify
+    # The film was verified by someone else since it was loaded.
+    class AlreadyVerified < StandardError; end
+
     def self.call(film, movie) = new(film, movie).call
 
     def initialize(film, movie)
@@ -11,6 +14,9 @@ module Films
 
     def call
       Film.transaction do
+        @film.lock!
+        raise AlreadyVerified, "Film #{@film.id} is already verified" if @film.verified?
+
         film = survivor
         film.update!(
           tmdb_id: @movie.id.to_s,

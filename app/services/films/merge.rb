@@ -10,6 +10,7 @@ module Films
 
     def call
       Film.transaction do
+        @from.lock!
         Release.where(film_id: @from.id).update_all(film_id: @into.id)
         FilmIdentifier.where(film_id: @from.id).update_all(film_id: @into.id)
         FilmAlias.where(film_id: @from.id).update_all(film_id: @into.id)

@@ -115,4 +115,25 @@ class Films::VerifyTest < ActiveSupport::TestCase
     assert_equal verified, release.reload.film
     assert_equal "re_release", release.kind
   end
+
+  test "raises AlreadyVerified for a film verified since it was loaded, keeping that verification" do
+    stale = create_film(title: "Vertigo", year: 1958)
+    Films::Verify.call(Film.find(stale.id), tmdb_movie(id: 426, title: "Vertigo", year: 1958))
+
+    assert_raises(Films::Verify::AlreadyVerified) do
+      Films::Verify.call(stale, tmdb_movie(id: 999, title: "Vertigo Remake", year: 1958))
+    end
+
+    fresh = Film.find(stale.id)
+    assert_equal [ "426", "Vertigo" ], [ fresh.tmdb_id, fresh.title ]
+  end
+
+  test "locks the film row" do
+    film = create_film(title: "Vertigo", year: 1958)
+    queries = []
+    ActiveSupport::Notifications.subscribed(->(*, payload) { queries << payload[:sql] }, "sql.active_record") do
+      Films::Verify.call(film, tmdb_movie(id: 426, title: "Vertigo", year: 1958))
+    end
+    assert queries.any? { _1.match?(/FOR UPDATE/) }, "expected a SELECT ... FOR UPDATE"
+  end
 end

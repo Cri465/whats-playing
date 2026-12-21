@@ -52,4 +52,12 @@ class Films::MergeTest < ActiveSupport::TestCase
     assert_equal @from, identifier.reload.film
     assert_equal @from, film_alias.reload.film
   end
+
+  test "locks the merged film's row" do
+    queries = []
+    ActiveSupport::Notifications.subscribed(->(*, payload) { queries << payload[:sql] }, "sql.active_record") do
+      Films::Merge.call(from: @from, into: @into)
+    end
+    assert queries.any? { _1.match?(/FOR UPDATE/) }, "expected a SELECT ... FOR UPDATE"
+  end
 end
