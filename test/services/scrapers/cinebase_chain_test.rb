@@ -62,6 +62,12 @@ class ScrapersCinebaseChainTest < ActiveSupport::TestCase
     assert_equal Scrapers::CinebaseChain, Scrapers::Registry.scrapers["odeon"]
   end
 
+  test "every chain is registered" do
+    ChainGems.all.each do |chain|
+      assert_equal Scrapers::CinebaseChain, Scrapers::Registry.scrapers[chain.slug], chain.slug
+    end
+  end
+
   test "maps a performance to showing data with its film data" do
     row = perf(film_year: 2025, variant: %w[imax isense], dimension: "3d")
     data = fetch({ "440" => [ row ] }).sole
