@@ -28,4 +28,18 @@ class Cinema < ApplicationRecord
       .followed
       .where("cinemas.last_scraped_at IS NULL OR cinemas.last_scraped_at < ?::timestamp - chains.refresh_interval_hours * INTERVAL '1 hour'", Time.current)
   }
+
+  # Stale: neither scraped nor attempted within its own chain's refresh window.
+  # Never scraped or attempted counts as stale.
+  scope :stale_for_refresh, ->(now = Time.current) {
+    active
+      .where.not(site_slug: nil)
+      .joins(:chain).merge(Chain.active)
+      .where("cinemas.last_scraped_at IS NULL OR cinemas.last_scraped_at <= ?::timestamp - chains.refresh_window_minutes * INTERVAL '1 minute'", now)
+      .where("cinemas.refresh_attempted_at IS NULL OR cinemas.refresh_attempted_at <= ?::timestamp - chains.refresh_window_minutes * INTERVAL '1 minute'", now)
+  }
+
+  def scraped_within_window?(now = Time.current)
+    last_scraped_at.present? && last_scraped_at > now - chain.refresh_window_minutes.minutes
+  end
 end

@@ -158,6 +158,64 @@ class CinemaTest < ActiveSupport::TestCase
     assert_equal [ cinema ], Cinema.due_for_refresh.to_a
   end
 
+  test "stale when never scraped or attempted" do
+    cinema = create_cinema(site_slug: "a")
+    assert_includes Cinema.stale_for_refresh, cinema
+  end
+
+  test "not stale when scraped 30 minutes ago" do
+    freeze_time do
+      cinema = create_cinema(site_slug: "a", last_scraped_at: 30.minutes.ago)
+      assert_not_includes Cinema.stale_for_refresh, cinema
+    end
+  end
+
+  test "not stale when attempted 30 minutes ago" do
+    freeze_time do
+      cinema = create_cinema(site_slug: "a", refresh_attempted_at: 30.minutes.ago)
+      assert_not_includes Cinema.stale_for_refresh, cinema
+    end
+  end
+
+  test "stale when both are 90 minutes old" do
+    freeze_time do
+      cinema = create_cinema(site_slug: "a", last_scraped_at: 90.minutes.ago, refresh_attempted_at: 90.minutes.ago)
+      assert_includes Cinema.stale_for_refresh, cinema
+    end
+  end
+
+  test "stale_for_refresh uses each chain's own window" do
+    freeze_time do
+      long = create_cinema(chain: create_chain(refresh_window_minutes: 120), site_slug: "a", last_scraped_at: 90.minutes.ago)
+      short = create_cinema(chain: create_chain(refresh_window_minutes: 60), site_slug: "b", last_scraped_at: 90.minutes.ago)
+      assert_equal [ short ], Cinema.stale_for_refresh.to_a
+      assert_not_includes Cinema.stale_for_refresh, long
+    end
+  end
+
+  test "inactive or slugless cinemas are never stale" do
+    inactive = create_cinema(site_slug: "a", active: false)
+    slugless = create_cinema(site_slug: nil)
+    off_chain = create_cinema(chain: create_chain(active: false), site_slug: "b")
+    assert_empty [ inactive, slugless, off_chain ] & Cinema.stale_for_refresh.to_a
+  end
+
+  test "scraped_within_window? is true when scraped 30 minutes ago" do
+    freeze_time { assert create_cinema(last_scraped_at: 30.minutes.ago).scraped_within_window? }
+  end
+
+  test "scraped_within_window? is false when scraped 90 minutes ago" do
+    freeze_time { assert_not create_cinema(last_scraped_at: 90.minutes.ago).scraped_within_window? }
+  end
+
+  test "scraped_within_window? is false when never scraped" do
+    assert_not create_cinema.scraped_within_window?
+  end
+
+  test "scraped_within_window? ignores refresh_attempted_at" do
+    freeze_time { assert_not create_cinema(refresh_attempted_at: 1.minute.ago).scraped_within_window? }
+  end
+
   private
 
   def create_followed_cinema(muted: false, **attrs)

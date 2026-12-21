@@ -33,6 +33,12 @@ class ChainTest < ActiveSupport::TestCase
     assert_includes Chain.new(refresh_interval_hours: 0).tap(&:valid?).errors[:refresh_interval_hours], "must be greater than 0"
   end
 
+  test "refresh window defaults to 60 and must be positive" do
+    assert_equal 60, Chain.new.refresh_window_minutes
+    assert_not Chain.new(refresh_window_minutes: 0).valid?
+    assert_includes Chain.new(refresh_window_minutes: 0).tap(&:valid?).errors[:refresh_window_minutes], "must be greater than 0"
+  end
+
   test "active returns only active chains" do
     active = create_chain
     create_chain(active: false)
