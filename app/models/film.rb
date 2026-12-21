@@ -5,11 +5,13 @@ class Film < ApplicationRecord
 
   has_many :film_aliases, dependent: :nullify
   has_many :identifiers, class_name: "FilmIdentifier", dependent: :delete_all, inverse_of: :film
+  has_many :candidates, class_name: "FilmCandidate", dependent: :delete_all, inverse_of: :film
   has_many :releases, dependent: :destroy
   has_many :user_films, dependent: :destroy
 
   scope :verified, -> { where.not(tmdb_id: nil) }
   scope :unverified, -> { where(tmdb_id: nil) }
+  scope :awaiting_review, -> { unverified.where(id: FilmCandidate.pending.select(:film_id)) }
 
   # Also before_save, so a save that skips validation still has its key.
   before_validation :set_normalized_title
