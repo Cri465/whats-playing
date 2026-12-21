@@ -221,7 +221,9 @@ busy waits, blocked, and is released when the lock frees.
   cinemas: up to 10 on `within_5_seconds`, the rest on `within_5_minutes`.
 - Either way, a cinema scraped or attempted within its chain's
   `refresh_window_minutes` (default 60) is skipped; the scheduled chain refresh forces it.
-- Seeds don't queue refreshes.
+- Seeded follows queue refreshes like any other, so a fresh development
+  database fills its listings once `bin/jobs` runs. Re-seeding creates no new
+  follows, so it queues nothing.
 
 `scrape:all` and `scrape:due` (see Commands) still import by hand, and use
 `chains.refresh_interval_hours`.
