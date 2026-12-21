@@ -3,6 +3,7 @@ require_relative "../config/environment"
 require "rails/test_help"
 require_relative "support/builders"
 require_relative "support/network_guard"
+require_relative "support/fake_tmdb"
 
 module ActiveSupport
   class TestCase
@@ -10,6 +11,7 @@ module ActiveSupport
     parallelize(workers: :number_of_processors)
 
     include Builders
+    include TmdbHelpers
   end
 end
 

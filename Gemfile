@@ -40,6 +40,9 @@ gem "thruster", require: false
 # Accounts and login
 gem "devise", "~> 5.0"
 
+# HTTP client for the TMDB API
+gem "faraday", "~> 2.0"
+
 # ODEON listings: the local checkout of andycroll/odeon_uk on branch screens-and-isense
 # (screen names, film start times, iSense), with curl-impersonate in its vendor/ folder
 gem "odeon_uk", path: "../../gems/odeon_uk"
