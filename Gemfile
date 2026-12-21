@@ -47,6 +47,13 @@ gem "faraday", "~> 2.0"
 # (screen names, film start times, iSense), with curl-impersonate in its vendor/ folder
 gem "odeon_uk", path: "../../gems/odeon_uk"
 
+# Other chains: local checkouts of the gems' extra-fields branches
+gem "cinebase", path: "../../gems/cinebase"
+gem "vue_uk", path: "../../gems/vue_uk"
+gem "cineworld_uk", path: "../../gems/cineworld_uk"
+gem "everyman_uk", path: "../../gems/everyman_uk"
+gem "showcase_uk", path: "../../gems/showcase_uk"
+
 group :development, :test do
   # See https://guides.rubyonrails.org/debugging_rails_applications.html#debugging-with-the-debug-gem
   gem "debug", platforms: %i[ mri windows ], require: "debug/prelude"
