@@ -23,7 +23,7 @@ class Showings::PublishReportTest < ActiveSupport::TestCase
 
   test "counts new showings by London weekday and slot" do
     zone = Time.find_zone("London")
-    # Tuesday 02:30 in London is Monday 01:30 UTC (BST), so UTC would say Monday, slot 0.
+    # Tuesday 00:30 in London is Monday 23:30 UTC (BST), so UTC would say Monday, slot 7.
     showing_created_at(zone.local(2026, 6, 2, 0, 30))
     showing_created_at(zone.local(2026, 6, 2, 2, 59))
     showing_created_at(zone.local(2026, 6, 4, 14, 0))
