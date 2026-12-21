@@ -114,18 +114,31 @@ has, and a film nobody has heard of, to show the matching and skipping.
 
 ## Adding a chain
 
+A chain with a cinebase gem:
+
+1. Add an entry to `ChainGems` in `app/services/chain_gems.rb` (slug, name,
+   `base_url`, the gem's namespace, `film_scheme`, token step and cinema name).
+2. Add its gem to the Gemfile.
+3. If it has a new film id scheme, add it to `FilmIdentifier::SCHEMES`.
+4. Run `bin/rails 'cinemas:sync[<slug>]'` to create the `Chain` row and its
+   cinemas. Registration is automatic: `config/initializers/scrapers.rb`
+   registers `Scrapers::CinebaseChain` for every `ChainGems` entry.
+5. Have someone follow the cinemas (`UserCinema`). Imports fetch only
+   followed, unmuted cinemas, so an unfollowed cinema is never scraped.
+
+A chain without a gem:
+
 1. Write a scraper class under `app/services/scrapers/` that inherits `Base`,
    implements `fetch_showings(cinemas, from:, to:)` (`from` and `to` are London
    dates, both included; return `ShowingData`, raise on failure), and
    optionally `listings_url(cinema)`.
 2. Register it in `config/initializers/scrapers.rb`, for example
-   `Scrapers::Registry.register("vue", Scrapers::Vue)`.
+   `Scrapers::Registry.register("example", Scrapers::Example)`.
 3. Create the `Chain` row with that `scraper_key`, its `base_url`, and its
    cinemas with their `site_slug` (the chain's own ID for the venue),
    coordinates and postcode. A cinema with no `site_slug` is known but not
    scrapable.
-4. Have someone follow the cinemas (`UserCinema`). Imports fetch only
-   followed, unmuted cinemas, so an unfollowed cinema is never scraped.
+4. Have someone follow the cinemas (`UserCinema`), as above.
 
 The sample chains use the `fixture` key; each gem chain uses its own slug
 (`odeon`, `vue`, `cineworld`, `everyman`, `showcase`).
