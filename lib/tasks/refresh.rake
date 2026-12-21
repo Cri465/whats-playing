@@ -5,7 +5,7 @@ namespace :refresh do
     ChainGems.all.each do |chain_gem|
       chain = Chain.find_by(slug: chain_gem.slug)
       puts "#{chain_gem.slug} (new showings by weekday and 3-hour slot, London time; - = never fetched)"
-      puts "    " + (0...8).map { |slot| format("%5s", "#{format('%02d', slot * 3)}h") }.join
+      puts "    " + (0...Showings::PublishReport::SLOTS).map { |slot| format("%5s", "#{format('%02d', slot * 3)}h") }.join
       next puts("    no chain yet") unless chain
 
       rows = Showings::PublishReport.call(chain: chain).group_by(&:first)
