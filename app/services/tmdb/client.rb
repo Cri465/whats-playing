@@ -17,7 +17,7 @@ module Tmdb
     def search(title:, year: nil)
       params = { query: title, include_adult: false }
       params[:year] = year if year
-      results = get("search/movie", params).fetch("results", [])
+      results = get("search/movie", params).fetch("results")
       results.first(MAX_RESULTS).map do |r|
         SearchResult.new(id: r["id"], title: r["title"], original_title: r["original_title"],
           release_date: parse_date(r["release_date"]), poster_path: r["poster_path"])
@@ -53,8 +53,6 @@ module Tmdb
 
     def parse_date(value)
       Date.iso8601(value) if value.present?
-    rescue Date::Error
-      nil
     end
 
     def certificate(body)
