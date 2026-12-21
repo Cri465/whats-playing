@@ -46,6 +46,7 @@ bin/rubocop                 # style
 bin/ci                      # setup, style, audits, Brakeman, tests and seeds
 bin/rails scrape:all        # import every active chain, one line each
 bin/rails scrape:due        # import the cinemas due for a refresh, one line per chain
+bin/rails films:verify_all  # queue a TMDB lookup for every unverified film (needs bin/jobs)
 ```
 
 `scrape:all` prints the chain, its status, the counts created, updated and
@@ -74,6 +75,8 @@ shows how many there are. A row for a venue with no cinema row, like
 - `app/services/films/`: interpret. `TitleNormalizer` cleans a raw title,
   `Matcher` finds the film for it, and `KindInference` decides whether a
   showing is a re-release, preview, special and so on.
+- `app/jobs/films/`: `VerifyJob` looks a film up on TMDB; `RetryUnverifiedJob`
+  queues it again daily for films still unverified.
 - `app/services/releases/resolver.rb`: finds or makes the release (one spell of
   a film in cinemas) a showing belongs to.
 - `app/services/showings/importer.rb`: store. The only code that writes
@@ -83,7 +86,7 @@ shows how many there are. A row for a venue with no cinema row, like
   kind. The only place the distance SQL lives.
 - `app/controllers/showings_controller.rb` and `app/views/showings/`: the page.
 - `db/scrape_fixtures/<chain-slug>.json`: the sample listings.
-- `lib/tasks/scrape.rake`: the tasks above.
+- `lib/tasks/scrape.rake`, `lib/tasks/films.rake`: the tasks above.
 
 ### Sample listings
 
