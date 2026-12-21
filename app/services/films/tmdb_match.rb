@@ -9,7 +9,7 @@ module Films
     DETAILS_LIMIT = 5
     CANDIDATE_LIMIT = 3
     YEAR_TOLERANCE = 1
-    RUNTIME_TOLERANCE = 5
+    RUNTIME_TOLERANCE = 10
     SIMILARITY_THRESHOLD = Films::Matcher::SIMILARITY_THRESHOLD
 
     def self.call(film, client:) = new(film, client: client).call

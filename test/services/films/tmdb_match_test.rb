@@ -43,6 +43,20 @@ class Films::TmdbMatchTest < ActiveSupport::TestCase
     assert_equal [ 1 ], result.candidates.map(&:id)
   end
 
+  test "runtimes within ten minutes agree" do
+    film = create_film(title: "Hexed", year: 2026, runtime_minutes: 109)
+    result = match(film, "Hexed" => [ tmdb_movie(id: 1, title: "Hexed", year: 2026, runtime: 103) ])
+    assert_equal :clear, result.outcome
+    assert_equal 1, result.movie.id
+  end
+
+  test "runtimes eleven minutes apart disagree" do
+    film = create_film(title: "Hexed", year: 2026, runtime_minutes: 114)
+    result = match(film, "Hexed" => [ tmdb_movie(id: 1, title: "Hexed", year: 2026, runtime: 103) ])
+    assert_equal :borderline, result.outcome
+    assert_equal [ 1 ], result.candidates.map(&:id)
+  end
+
   test "a title-only match is never clear" do
     film = create_film(title: "Elf", year: nil)
     result = match(film, "Elf" => [ tmdb_movie(id: 1, title: "Elf") ])
