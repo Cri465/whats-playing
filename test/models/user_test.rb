@@ -114,4 +114,41 @@ class UserTest < ActiveSupport::TestCase
     assert_raises(ActiveRecord::RecordNotFound) { user.mute(cinema) }
     assert_raises(ActiveRecord::RecordNotFound) { user.unmute(cinema) }
   end
+
+  def queued_refreshes
+    enqueued_jobs.select { |job| job["job_class"] == "Showings::RefreshCinemaJob" }.map do |job|
+      [ job["arguments"].first["_aj_globalid"][/\d+\z/].to_i, job["queue_name"] ]
+    end
+  end
+
+  test "refresh_stale_cinemas queues the newest 10 urgently and the rest within 5 minutes" do
+    user = create_user
+    cinemas = Array.new(12) do |i|
+      cinema = create_cinema(site_slug: "c#{i}")
+      UserCinema.create!(user:, cinema:, created_at: (12 - i).hours.ago)
+      cinema
+    end
+    Cinema.update_all(refresh_attempted_at: nil)
+    clear_enqueued_jobs
+
+    queued = user.refresh_stale_cinemas
+
+    newest_first = cinemas.reverse
+    assert_equal newest_first.map(&:id), queued.map(&:id)
+    expected = newest_first.each_with_index.map { |c, i| [ c.id, i < 10 ? "within_5_seconds" : "within_5_minutes" ] }
+    assert_equal expected, queued_refreshes
+  end
+
+  test "refresh_stale_cinemas skips fresh and muted cinemas" do
+    user = create_user
+    stale, fresh, muted = %w[a b c].map { |slug| create_cinema(site_slug: slug) }
+    [ stale, fresh, muted ].each { |cinema| user.follow(cinema) }
+    user.mute(muted)
+    Cinema.update_all(refresh_attempted_at: nil)
+    fresh.update!(refresh_attempted_at: Time.current)
+    clear_enqueued_jobs
+
+    assert_equal [ stale.id ], user.refresh_stale_cinemas.map(&:id)
+    assert_equal [ [ stale.id, "within_5_seconds" ] ], queued_refreshes
+  end
 end
