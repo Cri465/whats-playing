@@ -378,4 +378,21 @@ class Films::MatcherTest < ActiveSupport::TestCase
       assert_nil match("Hamlet", film_data: film_data(title: "Hamlet", year: 1996)).film
     end
   end
+
+  test "matches across chains by MovieXchange id" do
+    film = create_film(title: "Dune Part Three")
+    identify(film, "moviexchange", "a9ef")
+    result = match("Dune Part Three", film_data: film_data(identifiers: { "vue" => "HO00015269", "moviexchange" => "a9ef" }))
+    assert_equal film, result.film
+    assert_equal [ [ "moviexchange", "a9ef" ], [ "vue", "HO00015269" ] ], film.identifiers.order(:scheme).pluck(:scheme, :value)
+  end
+
+  test "checks the listing's own scheme first" do
+    vue_film = create_film(title: "Vue Film")
+    mx_film = create_film(title: "MX Film")
+    identify(vue_film, "vue", "HO1")
+    identify(mx_film, "moviexchange", "MX1")
+    result = match("Anything", film_data: film_data(identifiers: { "vue" => "HO1", "moviexchange" => "MX1" }))
+    assert_equal vue_film, result.film
+  end
 end

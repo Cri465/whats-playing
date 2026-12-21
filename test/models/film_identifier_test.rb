@@ -18,6 +18,13 @@ class FilmIdentifierTest < ActiveSupport::TestCase
     assert_includes identifier.errors[:scheme], "is not included in the list"
   end
 
+  test "accepts the new schemes" do
+    film = create_film
+    %w[vue cineworld boxoffice].each do |scheme|
+      assert FilmIdentifier.new(film: film, scheme: scheme, value: "1").valid?, scheme
+    end
+  end
+
   test "a scheme and value belong to one film" do
     FilmIdentifier.create!(film: create_film, scheme: "odeon", value: "42")
     other = create_film(title: "Other")

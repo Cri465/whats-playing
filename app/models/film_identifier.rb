@@ -1,5 +1,5 @@
 class FilmIdentifier < ApplicationRecord
-  SCHEMES = %w[odeon moviexchange].freeze
+  SCHEMES = %w[odeon vue cineworld boxoffice moviexchange].freeze
 
   belongs_to :film, inverse_of: :identifiers
 

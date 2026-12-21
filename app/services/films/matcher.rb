@@ -44,13 +44,15 @@ module Films
 
     private
 
-    # The film holding one of the listing's ids; the chain's own id first, as the most specific.
+    # The film holding one of the listing's ids, checked in the listing's own order: the scraper puts the chain's own id first, as the most specific.
     def find_by_identifiers
       ids = @film_data&.identifiers
       return if ids.blank?
 
-      FilmIdentifier::SCHEMES.each do |scheme|
-        found = FilmIdentifier.find_by(scheme: scheme, value: ids[scheme]) if ids[scheme].present?
+      ids.each do |scheme, value|
+        next unless FilmIdentifier::SCHEMES.include?(scheme) && value.present?
+
+        found = FilmIdentifier.find_by(scheme: scheme, value: value)
         return found.film if found
       end
       nil
