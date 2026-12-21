@@ -22,6 +22,27 @@ class Films::TmdbMatchTest < ActiveSupport::TestCase
     assert_equal 1, result.movie.id
   end
 
+  test "a yearless film ignores candidates with nothing to compare" do
+    film = create_film(title: "Elf", year: nil, runtime_minutes: 97)
+    result = match(film, "Elf" => [ tmdb_movie(id: 1, title: "Elf", year: 2003, runtime: 97), tmdb_movie(id: 2, title: "The Elf", year: 2025, runtime: nil) ])
+    assert_equal :clear, result.outcome
+    assert_equal 1, result.movie.id
+  end
+
+  test "a dated film is clear when TMDB has no runtime" do
+    film = create_film(title: "Dune: Part Three", year: 2026, runtime_minutes: 160)
+    result = match(film, "Dune: Part Three" => [ tmdb_movie(id: 1, title: "Dune: Part Three", year: 2026, runtime: nil) ])
+    assert_equal :clear, result.outcome
+    assert_equal 1, result.movie.id
+  end
+
+  test "a lone candidate with nothing to compare is borderline" do
+    film = create_film(title: "Elf", year: nil, runtime_minutes: 97)
+    result = match(film, "Elf" => [ tmdb_movie(id: 1, title: "The Elf", year: 2025, runtime: nil) ])
+    assert_equal :borderline, result.outcome
+    assert_equal [ 1 ], result.candidates.map(&:id)
+  end
+
   test "a title-only match is never clear" do
     film = create_film(title: "Elf", year: nil)
     result = match(film, "Elf" => [ tmdb_movie(id: 1, title: "Elf") ])

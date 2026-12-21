@@ -26,8 +26,8 @@ module Films
                       .map { @client.movie(_1.id) }
 
       agreeing = movies.select { title_agrees?(_1) }
-      survivors = agreeing.select { year_agrees?(_1) && runtime_agrees?(_1) }
-      return Result.new(outcome: :clear, movie: survivors.first, candidates: []) if survivors.one? && compared?(survivors.first)
+      survivors = agreeing.select { year_agrees?(_1) && runtime_agrees?(_1) && compared?(_1) }
+      return Result.new(outcome: :clear, movie: survivors.first, candidates: []) if survivors.one?
 
       candidates = (agreeing + (movies - agreeing).select { close?(_1) }).first(CANDIDATE_LIMIT)
       return Result.new(outcome: :none, movie: nil, candidates: []) if candidates.empty?
