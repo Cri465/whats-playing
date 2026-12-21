@@ -149,6 +149,10 @@ tell, or leaves the film unverified when nothing looks like it. TMDB errors are
 retried. Jobs only run while `bin/jobs` does; jobs queued while it isn't running
 wait in the queue database.
 
+Every day at 4am `Films::RetryUnverifiedJob` queues a lookup again for each
+unverified film that hasn't been checked in the last 24 hours and isn't waiting
+on a choice between candidates (it does nothing without a token).
+
 ## "Until at least"
 
 A release's `ends_on` is the last showing we know about so far, not an end date:
