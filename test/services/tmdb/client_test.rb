@@ -128,4 +128,17 @@ class Tmdb::ClientTest < ActiveSupport::TestCase
 
     assert_equal [ 10 ], @sleeps
   end
+
+  test "a 200 with unparseable JSON raises Tmdb::Error" do
+    stub_request(:get, "#{BASE}/movie/1").with(query: hash_including({}))
+      .to_return(status: 200, body: "<html>", headers: { "Content-Type" => "application/json" })
+
+    assert_raises(Tmdb::Error) { @client.movie(1) }
+  end
+
+  test "a 200 with a JSON body that is not an object raises Tmdb::Error" do
+    stub_request(:get, "#{BASE}/movie/1").with(query: hash_including({})).to_return(json([]))
+
+    assert_raises(Tmdb::Error) { @client.movie(1) }
+  end
 end
