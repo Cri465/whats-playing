@@ -5,17 +5,17 @@ require "rake"
 class JourneyTest < ActionDispatch::IntegrationTest
   setup do
     Rails.application.load_tasks unless Rake::Task.task_defined?("scrape:all")
-    # The seeds add the ODEON chain; its real scraper would reach the network.
-    @original_odeon = Scrapers::Registry.scrapers["odeon"]
-    Scrapers::Registry.register("odeon", EmptyOdeon)
+    # The seeds add the ODEON chain; the real scraper would reach the network.
+    @originals = ChainGems.all.to_h { |chain| [ chain.slug, Scrapers::Registry.scrapers[chain.slug] ] }
+    @originals.each_key { |slug| Scrapers::Registry.register(slug, EmptyChain) }
     load Rails.root.join("db/seeds.rb")
   end
 
   teardown do
-    Scrapers::Registry.register("odeon", @original_odeon)
+    @originals.each { |slug, scraper| Scrapers::Registry.register(slug, scraper) }
   end
 
-  class EmptyOdeon < Scrapers::Base
+  class EmptyChain < Scrapers::Base
     def fetch_showings(_cinemas, from:, to:) = []
     def listings_url(_cinema) = nil
   end

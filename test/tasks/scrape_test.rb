@@ -68,4 +68,40 @@ class ScrapeTasksTest < ActiveSupport::TestCase
   test "scrape:due prints nothing when nothing is due" do
     assert_equal "", run_task("scrape:due")
   end
+
+  class RaisingScraper < Scrapers::Base
+    def fetch_showings(_cinemas, from:, to:) = raise("vue is down")
+    def listings_url(_cinema) = nil
+  end
+
+  class OneRowScraper < Scrapers::Base
+    def fetch_showings(cinemas, from:, to:)
+      [ Scrapers::ShowingData.new(cinema_site_slug: cinemas.first.site_slug, raw_title: "Anora", starts_at: from.in_time_zone.change(hour: 18),
+                                  film_starts_at: nil, screen_name: "1", formats: [], booking_url: nil, external_id: "1",
+                                  film: Scrapers::FilmData.new(title: "Anora", year: 2024, identifiers: {})) ]
+    end
+
+    def listings_url(_cinema) = nil
+  end
+
+  test "one chain failing doesn't stop the others" do
+    originals = %w[vue odeon].to_h { |slug| [ slug, Scrapers::Registry.scrapers[slug] ] }
+    begin
+      Scrapers::Registry.register("vue", RaisingScraper)
+      Scrapers::Registry.register("odeon", OneRowScraper)
+      vue = create_chain(slug: "vue", scraper_key: "vue")
+      followed(vue.cinemas.create!(name: "Islington", site_slug: "10032"))
+      odeon = create_chain(slug: "odeon", scraper_key: "odeon")
+      followed(odeon.cinemas.create!(name: "Hull", site_slug: "440"))
+      create_film(title: "Anora", year: 2024)
+
+      lines = run_task("scrape:all").lines.map(&:chomp)
+
+      assert_equal 2, lines.size
+      assert_match(/\Avue: failed, .*vue is down/, lines.find { |l| l.start_with?("vue:") })
+      assert_match(/\Aodeon: succeeded, 1 created/, lines.find { |l| l.start_with?("odeon:") })
+    ensure
+      originals.each { |slug, scraper| Scrapers::Registry.register(slug, scraper) }
+    end
+  end
 end
