@@ -13,6 +13,32 @@ class FilmTest < ActiveSupport::TestCase
     assert_not create_film(title: "Vertigo", year: 1958).verified?
   end
 
+  test "two verified films may share a title and year" do
+    create_film(title: "Hamlet", year: 1996, tmdb_id: "10549")
+    second = Film.new(title: "Hamlet", year: 1996, tmdb_id: "999")
+    assert second.valid?
+    assert second.save
+  end
+
+  test "the database allows two verified films with the same title and year" do
+    create_film(title: "Hamlet", year: 1996, tmdb_id: "10549")
+    assert_nothing_raised { Film.new(title: "Hamlet", year: 1996, tmdb_id: "999").save!(validate: false) }
+  end
+
+  test "a verified and an unverified film may share a title and year" do
+    create_film(title: "Hamlet", year: 1996, tmdb_id: "10549")
+    assert Film.new(title: "Hamlet", year: 1996).save
+
+    Film.delete_all
+    create_film(title: "Hamlet", year: 1996)
+    assert Film.new(title: "Hamlet", year: 1996, tmdb_id: "10549").save
+  end
+
+  test "a verified and an unverified film with no year may share a title" do
+    create_film(title: "Dune", year: nil, tmdb_id: "1")
+    assert Film.new(title: "Dune", year: nil).save
+  end
+
   test "title is required" do
     film = Film.new
     assert_not film.valid?

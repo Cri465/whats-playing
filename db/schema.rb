@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_100100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -79,9 +79,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_100000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.datetime "tmdb_checked_at"
-    t.index ["normalized_title", "year"], name: "index_films_on_normalized_title_and_year", unique: true
+    t.index ["normalized_title", "year"], name: "index_films_on_normalized_title_and_year", unique: true, where: "(tmdb_id IS NULL)"
     t.index ["normalized_title"], name: "index_films_on_normalized_title_trgm", opclass: :gin_trgm_ops, using: :gin
-    t.index ["normalized_title"], name: "index_films_on_normalized_title_without_year", unique: true, where: "(year IS NULL)"
+    t.index ["normalized_title"], name: "index_films_on_normalized_title_without_year", unique: true, where: "((year IS NULL) AND (tmdb_id IS NULL))"
     t.index ["tmdb_id"], name: "index_films_on_tmdb_id", unique: true
   end
 

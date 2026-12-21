@@ -16,8 +16,9 @@ class Film < ApplicationRecord
   before_save :set_normalized_title
 
   validates :title, presence: true
-  validates :normalized_title, uniqueness: { scope: :year }, if: -> { year.present? }
-  validates :normalized_title, uniqueness: { conditions: -> { where(year: nil) } }, if: -> { year.nil? }
+  # Verified films are told apart by their tmdb_id, so only unverified films must have unique titles.
+  validates :normalized_title, uniqueness: { scope: :year, conditions: -> { where(tmdb_id: nil) } }, if: -> { tmdb_id.nil? && year.present? }
+  validates :normalized_title, uniqueness: { conditions: -> { where(year: nil, tmdb_id: nil) } }, if: -> { tmdb_id.nil? && year.nil? }
   validates :year, numericality: { only_integer: true, greater_than_or_equal_to: FIRST_YEAR }, allow_nil: true
   validate :year_not_too_far_ahead
   validates :tmdb_id, uniqueness: true, allow_nil: true
