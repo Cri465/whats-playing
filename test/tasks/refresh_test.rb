@@ -13,6 +13,7 @@ class RefreshTasksTest < ActiveSupport::TestCase
   end
 
   test "prints a block per chain, with - for unfetched slots" do
+    travel_to Time.find_zone("London").local(2026, 12, 21, 12)
     chain = create_chain(slug: "vue")
     cinema = create_cinema(chain: chain, first_scraped_at: 20.days.ago)
     showing = create_showing(cinema: cinema)
