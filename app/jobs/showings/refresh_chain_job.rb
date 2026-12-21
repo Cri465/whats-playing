@@ -9,7 +9,7 @@ module Showings
       return Rails.logger.info("Refresh skipped: no active chain #{chain_slug.inspect}") unless chain
 
       chain.cinemas.scrapable.followed.find_each do |cinema|
-        RefreshCinemaJob.set(queue: "within_1_hour").perform_later(cinema, force: true)
+        cinema.refresh(queue: "within_1_hour", force: true)
       end
     end
   end

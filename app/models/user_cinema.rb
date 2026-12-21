@@ -9,6 +9,6 @@ class UserCinema < ApplicationRecord
   private
 
   def queue_refresh
-    Showings::QueueRefresh.call([ cinema ], queue: "within_5_seconds")
+    cinema.refresh
   end
 end

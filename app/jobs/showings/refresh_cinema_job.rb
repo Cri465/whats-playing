@@ -10,7 +10,7 @@ module Showings
     def perform(cinema, force: false)
       return if !force && cinema.scraped_within_window?
 
-      Importer.call(chain: cinema.chain, cinemas: [ cinema ])
+      cinema.refresh_now
     end
   end
 end

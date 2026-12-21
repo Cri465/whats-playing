@@ -1,6 +1,8 @@
 require "test_helper"
 
 class CinemaTest < ActiveSupport::TestCase
+  include ActiveJob::TestHelper
+
   test "chain and name are required" do
     cinema = Cinema.new
     assert_not cinema.valid?
@@ -207,6 +209,62 @@ class CinemaTest < ActiveSupport::TestCase
     slugless = create_cinema(site_slug: nil)
     off_chain = create_cinema(chain: create_chain(active: false), site_slug: "b")
     assert_empty [ inactive, slugless, off_chain ] & Cinema.stale_for_refresh.to_a
+  end
+
+  test "stale? matches stale_for_refresh" do
+    freeze_time do
+      [
+        {},
+        { last_scraped_at: 30.minutes.ago },
+        { refresh_attempted_at: 30.minutes.ago },
+        { last_scraped_at: 90.minutes.ago, refresh_attempted_at: 90.minutes.ago }
+      ].each_with_index do |attrs, i|
+        cinema = create_cinema(site_slug: "stale-#{i}", **attrs)
+        assert_equal Cinema.stale_for_refresh.include?(cinema), cinema.stale?, attrs.inspect
+      end
+    end
+  end
+
+  test "refresh queues a stale cinema and stamps it" do
+    cinema = create_cinema(site_slug: "a")
+    assert_enqueued_jobs 1, only: Showings::RefreshCinemaJob, queue: "within_5_seconds" do
+      assert cinema.refresh
+    end
+    assert_not_nil cinema.reload.refresh_attempted_at
+  end
+
+  test "refresh skips a fresh cinema" do
+    cinema = create_cinema(site_slug: "a", last_scraped_at: 1.minute.ago)
+    assert_no_enqueued_jobs { assert_not cinema.refresh }
+  end
+
+  test "refresh takes a queue" do
+    cinema = create_cinema(site_slug: "a")
+    assert_enqueued_jobs 1, only: Showings::RefreshCinemaJob, queue: "within_5_minutes" do
+      cinema.refresh(queue: "within_5_minutes")
+    end
+  end
+
+  test "force queues without stamping" do
+    attempted = 1.minute.ago.change(usec: 0)
+    cinema = create_cinema(site_slug: "a", refresh_attempted_at: attempted)
+    assert_enqueued_with(job: Showings::RefreshCinemaJob, args: [ cinema, { force: true } ], queue: "within_1_hour") do
+      assert cinema.refresh(queue: "within_1_hour", force: true)
+    end
+    assert_equal attempted, cinema.reload.refresh_attempted_at
+  end
+
+  test "refresh_now imports just this cinema" do
+    cinema = create_cinema(site_slug: "a")
+    calls = []
+    original = Showings::Importer.method(:call)
+    Showings::Importer.define_singleton_method(:call) { |**kwargs| calls << kwargs; :run }
+    begin
+      assert_equal :run, cinema.refresh_now
+    ensure
+      Showings::Importer.define_singleton_method(:call, original)
+    end
+    assert_equal [ { chain: cinema.chain, cinemas: [ cinema ] } ], calls
   end
 
   test "scraped_within_window? is true when scraped 30 minutes ago" do

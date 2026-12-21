@@ -43,4 +43,24 @@ class Cinema < ApplicationRecord
   def scraped_within_window?(now = Time.current)
     last_scraped_at.present? && last_scraped_at > now - chain.refresh_window_minutes.minutes
   end
+
+  # Neither scraped nor attempted within the chain's refresh window.
+  def stale?(now = Time.current)
+    cutoff = now - chain.refresh_window_minutes.minutes
+    [ last_scraped_at, refresh_attempted_at ].none? { |time| time.present? && time > cutoff }
+  end
+
+  # Queues a background refresh. Unforced, only a stale cinema is queued (and stamped);
+  # forced, it is always queued and not stamped. Returns whether a job was queued.
+  def refresh(queue: "within_5_seconds", force: false)
+    return Showings::QueueRefresh.call([ self ], queue:).any? unless force
+
+    Showings::RefreshCinemaJob.set(queue:).perform_later(self, force: true)
+    true
+  end
+
+  # Fetches this cinema's showings immediately.
+  def refresh_now
+    Showings::Importer.call(chain:, cinemas: [ self ])
+  end
 end
