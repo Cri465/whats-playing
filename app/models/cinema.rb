@@ -25,9 +25,7 @@ class Cinema < ApplicationRecord
   # Due: followed by someone who hasn't muted it, and never scraped or scraped
   # longer ago than its own chain's refresh interval.
   scope :due_for_refresh, -> {
-    active
-      .where.not(site_slug: nil)
-      .joins(:chain).merge(Chain.active)
+    scrapable
       .followed
       .where("cinemas.last_scraped_at IS NULL OR cinemas.last_scraped_at < ?::timestamp - chains.refresh_interval_hours * INTERVAL '1 hour'", Time.current)
   }
