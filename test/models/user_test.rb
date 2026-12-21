@@ -17,6 +17,10 @@ class UserTest < ActiveSupport::TestCase
     assert create_user.persisted?
   end
 
+  test "admin defaults to false" do
+    assert_equal false, create_user.reload.admin
+  end
+
   test "search radius defaults to 10" do
     assert_equal 10, User.new.search_radius_miles
   end

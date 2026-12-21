@@ -74,6 +74,7 @@ unless Rails.env.production?
     new_user.home_longitude = ritzy.longitude
     new_user.search_radius_miles = 10
   end
+  user.update!(admin: true) unless user.admin?
 
   # Following is what makes a cinema due for a scrape.
   Cinema.where(chain: [ picturehouse, curzon ]).find_each do |cinema|

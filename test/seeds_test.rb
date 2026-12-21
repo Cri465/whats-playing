@@ -34,6 +34,14 @@ class SeedsTest < ActiveSupport::TestCase
     assert_equal Cinema.where.not(site_slug: "440").pluck(:id).sort, user.cinemas.pluck(:id).sort
   end
 
+  test "the demo user is an admin, even when it already existed, and the Hull user is not" do
+    load SEEDS
+    User.find_by!(email: "you@example.test").update!(admin: false)
+    assert_silent { load SEEDS }
+    assert User.find_by!(email: "you@example.test").admin?
+    assert_not User.find_by!(email: "hull@example.test").admin?
+  end
+
   test "ODEON Hull is seeded under the ODEON chain" do
     load SEEDS
     chain = Chain.find_by!(slug: Odeon::CinemaSync::CHAIN[:slug])
