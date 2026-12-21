@@ -13,7 +13,7 @@ class Film < ApplicationRecord
   scope :unverified, -> { where(tmdb_id: nil) }
   scope :awaiting_review, -> { unverified.where(id: FilmCandidate.pending.select(:film_id)) }
 
-  after_create_commit -> { Films::VerifyJob.perform_later(self) }, unless: :verified?
+  after_create_commit :verify, unless: :verified?
 
   # Also before_save, so a save that skips validation still has its key.
   before_validation :set_normalized_title
@@ -28,6 +28,14 @@ class Film < ApplicationRecord
   validates :tmdb_id, uniqueness: true, allow_nil: true
 
   def verified? = tmdb_id.present?
+
+  def verify = Films::VerifyJob.perform_later(self)
+
+  def confirm(movie) = Films::Verify.call(self, movie)
+
+  def dismiss_candidates = candidates.pending.update_all(status: "rejected")
+
+  def first_showing = releases.flat_map(&:showings).min_by(&:starts_at)
 
   private
 

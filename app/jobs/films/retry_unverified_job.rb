@@ -10,7 +10,7 @@ module Films
       Film.unverified
           .where(tmdb_checked_at: [ nil, ...24.hours.ago ])
           .where.not(id: FilmCandidate.pending.select(:film_id))
-          .find_each { VerifyJob.perform_later(_1) }
+          .find_each(&:verify)
     end
   end
 end

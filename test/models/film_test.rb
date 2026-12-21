@@ -142,4 +142,53 @@ class FilmTest < ActiveSupport::TestCase
     clear_enqueued_jobs
     assert_no_enqueued_jobs { film.update!(synopsis: "In space") }
   end
+
+  test "verify queues the TMDB lookup" do
+    film = create_film(title: "Alien", year: 1979)
+    clear_enqueued_jobs
+    assert_enqueued_with(job: Films::VerifyJob, args: [ film ]) { film.verify }
+  end
+
+  test "confirm hands the movie to Films::Verify" do
+    film = create_film(title: "Alien", year: 1979)
+    survivor = create_film(title: "Aliens", year: 1986)
+    calls = []
+    Films::Verify.define_singleton_method(:call) { |*args| calls << args; survivor }
+    begin
+      assert_equal survivor, film.confirm(:movie)
+    ensure
+      Films::Verify.define_singleton_method(:call) { |film, movie| new(film, movie).call }
+    end
+    assert_equal [ [ film, :movie ] ], calls
+  end
+
+  test "dismiss_candidates rejects pending candidates only" do
+    film = create_film(title: "Alien", year: 1979)
+    pending = FilmCandidate.create!(film: film, tmdb_id: "1", title: "Alien")
+    rejected = FilmCandidate.create!(film: film, tmdb_id: "2", title: "Alien 2", status: "rejected")
+    film.dismiss_candidates
+    assert_equal "rejected", pending.reload.status
+    assert_equal "rejected", rejected.reload.status
+    assert_equal 0, film.candidates.pending.count
+  end
+
+  test "first_showing is the earliest across releases" do
+    film = create_film(title: "Alien", year: 1979)
+    cinema = create_cinema
+    later = create_showing(release: create_release(film: film), cinema: cinema, starts_at: 3.days.from_now.change(usec: 0))
+    earliest = create_showing(release: create_release(film: film), cinema: cinema, starts_at: 1.day.from_now.change(usec: 0))
+    assert_equal earliest, film.reload.first_showing
+    assert_not_equal later, film.first_showing
+  end
+
+  test "first_showing is nil with no showings" do
+    assert_nil create_film(title: "Alien", year: 1979).first_showing
+  end
+
+  test "first_showing uses preloaded showings" do
+    film = create_film(title: "Alien", year: 1979)
+    create_showing(release: create_release(film: film))
+    loaded = Film.includes(releases: :showings).find(film.id)
+    assert_no_queries { loaded.first_showing }
+  end
 end
