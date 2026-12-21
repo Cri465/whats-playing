@@ -52,7 +52,8 @@ class Showings::RefreshChainJobTest < ActiveSupport::TestCase
 
   def followed(chain, slug, muted: false)
     cinema = create_cinema(chain: chain, site_slug: slug)
-    Current.set(skip_refresh: true) { UserCinema.create!(user: create_user, cinema: cinema, muted: muted) }
+    UserCinema.create!(user: create_user, cinema: cinema, muted: muted)
+    clear_enqueued_jobs # the follow's own refresh; these tests look only at the chain job's
     cinema
   end
 end

@@ -69,12 +69,9 @@ class UserCinemaTest < ActiveSupport::TestCase
     end
   end
 
-  test "muted follows and Current.skip_refresh queue nothing" do
+  test "muted follows queue nothing" do
     assert_no_enqueued_jobs do
       UserCinema.create!(user: create_user, cinema: create_cinema(site_slug: "a"), muted: true)
-      Current.set(skip_refresh: true) do
-        UserCinema.create!(user: create_user, cinema: create_cinema(site_slug: "b"))
-      end
     end
   end
 end

@@ -6,13 +6,14 @@ class VisitRefreshTest < ActionDispatch::IntegrationTest
   setup do
     @user = create_user
     @chain = create_chain
-    @cinemas = Current.set(skip_refresh: true) do
-      Array.new(12) do |i|
-        cinema = create_cinema(chain: @chain, site_slug: "c#{i}")
-        UserCinema.create!(user: @user, cinema: cinema, created_at: (12 - i).hours.ago)
-        cinema
-      end
+    @cinemas = Array.new(12) do |i|
+      cinema = create_cinema(chain: @chain, site_slug: "c#{i}")
+      UserCinema.create!(user: @user, cinema: cinema, created_at: (12 - i).hours.ago)
+      cinema
     end
+    # Undo what following did, so each test starts with stale cinemas and no jobs.
+    Cinema.where(id: @cinemas).update_all(refresh_attempted_at: nil)
+    clear_enqueued_jobs
   end
 
   def refresh_jobs
