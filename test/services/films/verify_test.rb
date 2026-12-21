@@ -63,4 +63,30 @@ class Films::VerifyTest < ActiveSupport::TestCase
     assert_equal film, result.film
     assert result.film.verified?
   end
+
+  test "badges old wide releases as re-releases" do
+    film = create_film(title: "Elf", year: nil)
+    old = create_release(film: film, kind: "wide", starts_on: Date.new(2026, 12, 1))
+    recent = create_release(film: film, kind: "wide", starts_on: Date.new(2004, 12, 1))
+    special = create_release(film: film, kind: "special", starts_on: Date.new(2026, 12, 2))
+    preview = create_release(film: film, kind: "preview", starts_on: Date.new(2026, 12, 3))
+
+    Films::Verify.call(film, tmdb_movie(id: 10719, title: "Elf", year: 2003))
+
+    assert_equal "re_release", old.reload.kind
+    assert_equal "wide", recent.reload.kind
+    assert_equal "special", special.reload.kind
+    assert_equal "preview", preview.reload.kind
+  end
+
+  test "badges releases moved in by a merge" do
+    verified = create_film(title: "Elf", year: 2003, tmdb_id: "10719")
+    film = create_film(title: "Elf", year: nil)
+    release = create_release(film: film, kind: "wide", starts_on: Date.new(2026, 12, 1))
+
+    Films::Verify.call(film, tmdb_movie(id: 10719, title: "Elf", year: 2003))
+
+    assert_equal verified, release.reload.film
+    assert_equal "re_release", release.kind
+  end
 end

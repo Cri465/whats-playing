@@ -21,12 +21,21 @@ module Films
           synopsis: @movie.overview || film.synopsis,
           tmdb_checked_at: Time.current
         )
+        badge_re_releases(film)
         film.candidates.delete_all
         film
       end
     end
 
     private
+
+    # Films::KindInference's age rule, applied on every verification so releases a merge
+    # moved in are covered too.
+    def badge_re_releases(film)
+      return unless film.year
+
+      film.releases.where(kind: "wide").where(starts_on: Date.new(film.year + 2, 1, 1)..).update_all(kind: "re_release")
+    end
 
     def survivor
       existing = Film.where.not(id: @film.id).find_by(tmdb_id: @movie.id.to_s)
