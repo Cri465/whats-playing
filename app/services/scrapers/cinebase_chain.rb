@@ -17,7 +17,7 @@ module Scrapers
       "35mm" => "35mm"
     }.freeze
 
-    def initialize(chain:, gem: ChainGems.fetch(chain.scraper_key), performances: gem.namespace::Performance, cinemas: gem.namespace::Cinema)
+    def initialize(chain:, gem: chain.gem, performances: gem.namespace::Performance, cinemas: gem.namespace::Cinema)
       super(chain: chain)
       @gem = gem
       @performances = performances
