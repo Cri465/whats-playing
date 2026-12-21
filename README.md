@@ -54,6 +54,7 @@ bin/rails scrape:due        # import the cinemas due for a refresh, one line per
 bin/rails 'scrape:due[vue,odeon]'  # the same, for just those chains
 bin/rails cinemas:sync      # refresh every gem chain's cinemas (needs the network)
 bin/rails 'cinemas:sync[vue]' # refresh just the chains named
+bin/rails refresh:report    # when each gem chain's new showings appeared (see "Refreshes")
 bin/rails films:verify_all  # queue a TMDB lookup for every unverified film (needs bin/jobs)
 ```
 
@@ -92,6 +93,14 @@ shows how many there are. A row for a venue with no cinema row, like
   showing is a re-release, preview, special and so on.
 - `app/jobs/films/`: `VerifyJob` looks a film up on TMDB; `RetryUnverifiedJob`
   queues it again daily for films still unverified.
+- `app/jobs/showings/`: `RefreshCinemaJob` imports one cinema (locked per
+  cinema, skipped if scraped within its chain's window unless forced);
+  `RefreshChainJob` queues a forced cinema job per followed cinema of a chain.
+- `app/services/showings/queue_refresh.rb`: queues cinema refreshes on a named
+  queue. `publish_report.rb` counts when a chain's new showings appeared.
+- `app/controllers/concerns/refreshes_followed_cinemas.rb`: the refresh on a
+  visit.
+- `config/queue.yml`, `config/recurring.yml`: the workers and the schedule.
 - `app/services/releases/resolver.rb`: finds or makes the release (one spell of
   a film in cinemas) a showing belongs to.
 - `app/services/showings/importer.rb`: store. The only code that writes
@@ -103,7 +112,7 @@ shows how many there are. A row for a venue with no cinema row, like
 - `app/controllers/admin/`: the admin pages, so far the list of films awaiting
   a choice between TMDB candidates.
 - `db/scrape_fixtures/<chain-slug>.json`: the sample listings.
-- `lib/tasks/scrape.rake`, `lib/tasks/cinemas.rake`, `lib/tasks/films.rake`: the tasks above.
+- `lib/tasks/scrape.rake`, `lib/tasks/cinemas.rake`, `lib/tasks/films.rake`, `lib/tasks/refresh.rake`: the tasks above.
 
 ### Sample listings
 
@@ -176,6 +185,52 @@ them.
 `scrape:all` and `scrape:due` import these chains for real through the gems, so
 they need the network, the gem checkouts and, for ODEON and Cineworld,
 curl-impersonate.
+
+## Refreshes
+
+Listings refresh in the background, so `bin/jobs` must run beside the server
+(`bin/dev` in one terminal, `bin/jobs` in another); jobs queued while it isn't
+running wait in the queue database.
+
+Queues are named for how soon their jobs should run:
+
+- `within_5_seconds`: refreshing the cinemas a user has just followed or is
+  visiting. It has its own worker, polling every second.
+- `within_5_minutes`: `Films::VerifyJob` (TMDB lookups) and the visit refreshes
+  beyond the cap below.
+- `within_1_hour`: the scheduled chain refreshes (`Showings::RefreshChainJob`
+  and the cinema jobs it queues).
+- `within_1_day`: `Films::RetryUnverifiedJob` and Solid Queue's own cleanup.
+
+The last three share one worker polling every 10 seconds, fastest queue first.
+
+**Schedule.** For the first four weeks `config/recurring.yml` queues
+`refresh_<slug>` for ODEON, Vue, Cineworld, Everyman and Showcase every 3 hours
+(`0 */3 * * *`, London time), in development and production. That shows when
+each chain's new showings appear. Then run `bin/rails refresh:report` and pick
+each chain's times from it, replacing the 3-hourly entries.
+
+A chain refresh queues one forced `Showings::RefreshCinemaJob` per cinema with
+followers. Each cinema is locked while it refreshes, so a job that finds it
+busy is retried later.
+
+**Triggers.**
+
+- Following a cinema queues it on `within_5_seconds` (not if muted).
+- A user's first page load after 30 minutes away queues their stale followed
+  cinemas: up to 10 on `within_5_seconds`, the rest on `within_5_minutes`.
+- Either way, a cinema scraped within its chain's `refresh_window_minutes`
+  (default 60) is skipped; the scheduled chain refresh forces it.
+- Seeds don't queue refreshes.
+
+`scrape:all` and `scrape:due` (see Commands) still import by hand, and use
+`chains.refresh_interval_hours`.
+
+**Publish report.** `bin/rails refresh:report` prints, per gem chain, a grid of
+weekdays by 3-hour London slots (over the last 28 days): how many new showings
+first appeared in each. A `-` is a slot that was never fetched, so no showings
+there means nothing yet. Each cinema's first import is left out, as it brings
+in everything at once (`cinemas.first_scraped_at`).
 
 ## TMDB
 
