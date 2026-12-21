@@ -12,6 +12,10 @@ module ActiveSupport
 
     include Builders
     include TmdbHelpers
+
+    # Never read the developer's real TMDB token from credentials.
+    setup { Tmdb.token = nil }
+    teardown { Tmdb.remove_instance_variable(:@token) if Tmdb.instance_variable_defined?(:@token) }
   end
 end
 

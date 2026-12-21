@@ -5,9 +5,11 @@ module Tmdb
   class Unauthorized < StandardError; end
 
   class << self
-    attr_writer :client
+    attr_writer :client, :token
 
     def token
+      return @token if defined?(@token)
+
       Rails.application.credentials.dig(:tmdb, :read_access_token).presence
     end
 
