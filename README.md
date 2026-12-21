@@ -6,8 +6,9 @@ every week. What's Playing gathers listings for the cinemas near you and shows
 them by day, with the special screenings badged and filterable.
 
 The sample chains run on listings read from files in `db/scrape_fixtures/`.
-ODEON is the first real chain (see "ODEON" below). There is no TMDB, geocoding
-or recurring job. Your location and the cinemas you follow are set through
+ODEON is the first real chain (see "ODEON" below). Jobs run in Solid Queue
+(start the worker with `bin/jobs`), but there is no geocoding and no recurring
+job yet. Your location and the cinemas you follow are set through
 seeds or the console, not a screen.
 
 Ruby 4.0.10, Rails 8.1, PostgreSQL, Devise.
@@ -23,6 +24,7 @@ bin/setup --skip-server   # bundle install, then db:prepare (creates and loads t
 bin/rails db:seed         # 3 chains, 9 cinemas, 6 films, and two dev users
 bin/rails scrape:all      # imports the sample listings (and ODEON, see below)
 bin/dev                   # starts the server on http://localhost:3000
+bin/jobs                  # in a second terminal: runs background jobs
 ```
 
 Plain `bin/setup` does the same as the first line and then starts the server.
