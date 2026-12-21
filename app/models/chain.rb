@@ -9,4 +9,23 @@ class Chain < ApplicationRecord
   validates :refresh_window_minutes, numericality: { only_integer: true, greater_than: 0 }
 
   scope :active, -> { where(active: true) }
+
+  # Queues a background refresh of every stale cinema in the chain.
+  def refresh
+    Showings::RefreshChainJob.perform_later(slug)
+  end
+
+  # Fetches showings immediately, for the given cinemas or all of them.
+  def refresh_now(cinemas: nil)
+    Showings::Importer.call(chain: self, cinemas:)
+  end
+
+  # The gem this chain is read through. Raises KeyError for a chain without one.
+  def gem
+    ChainGems.fetch(scraper_key)
+  end
+
+  def sync_cinemas
+    Cinemas::Sync.call(gem)
+  end
 end

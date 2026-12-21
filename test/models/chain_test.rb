@@ -1,6 +1,8 @@
 require "test_helper"
 
 class ChainTest < ActiveSupport::TestCase
+  include ActiveJob::TestHelper
+
   test "name, slug, scraper_key and base_url are required" do
     %i[name slug scraper_key base_url].each do |attribute|
       chain = Chain.new(attribute => nil)
@@ -43,5 +45,43 @@ class ChainTest < ActiveSupport::TestCase
     active = create_chain
     create_chain(active: false)
     assert_equal [ active ], Chain.active.to_a
+  end
+
+  test "refresh queues the chain job" do
+    chain = create_chain
+    assert_enqueued_with(job: Showings::RefreshChainJob, args: [ chain.slug ], queue: "within_1_hour") { chain.refresh }
+  end
+
+  test "refresh_now imports the chain" do
+    chain = create_chain
+    cinema = create_cinema(chain: chain)
+    calls = []
+    original = Showings::Importer.method(:call)
+    Showings::Importer.define_singleton_method(:call) { |**kwargs| calls << kwargs; :run }
+    begin
+      assert_equal :run, chain.refresh_now
+      chain.refresh_now(cinemas: [ cinema ])
+    ensure
+      Showings::Importer.define_singleton_method(:call, original)
+    end
+    assert_equal [ { chain: chain, cinemas: nil }, { chain: chain, cinemas: [ cinema ] } ], calls
+  end
+
+  test "gem is the chain's ChainGem" do
+    assert_equal ChainGems.fetch("odeon"), create_chain(slug: "odeon", scraper_key: "odeon").gem
+    assert_raises(KeyError) { create_chain(scraper_key: "fixture").gem }
+  end
+
+  test "sync_cinemas syncs from its gem" do
+    chain = create_chain(slug: "odeon", scraper_key: "odeon")
+    calls = []
+    original = Cinemas::Sync.method(:call)
+    Cinemas::Sync.define_singleton_method(:call) { |*args, **kwargs| calls << [ args, kwargs ]; :result }
+    begin
+      assert_equal :result, chain.sync_cinemas
+    ensure
+      Cinemas::Sync.define_singleton_method(:call, original)
+    end
+    assert_equal [ [ [ ChainGems.fetch("odeon") ], {} ] ], calls
   end
 end

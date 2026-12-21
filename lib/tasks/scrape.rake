@@ -18,7 +18,7 @@ namespace :scrape do
   desc "Import showings for every active chain (or the slugs given), one line each"
   task :all, [ :slugs ] => :environment do |_task, args|
     chains_for.call(args.to_a).each do |chain|
-      puts run_line.call(chain, Showings::Importer.call(chain: chain))
+      puts run_line.call(chain, chain.refresh_now)
     end
   end
 
@@ -28,7 +28,7 @@ namespace :scrape do
       cinemas = Cinema.due_for_refresh.where(chain: chain)
       next unless cinemas.exists?
 
-      puts run_line.call(chain, Showings::Importer.call(chain: chain, cinemas: cinemas))
+      puts run_line.call(chain, chain.refresh_now(cinemas: cinemas))
     end
   end
 end
