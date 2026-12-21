@@ -9,7 +9,7 @@ class FilmIdentifierTest < ActiveSupport::TestCase
     assert_includes identifier.errors[:value], "can't be blank"
   end
 
-  test "scheme must be one of odeon or moviexchange" do
+  test "scheme must be a known scheme" do
     film = create_film
     assert FilmIdentifier.new(film: film, scheme: "odeon", value: "1").valid?
     assert FilmIdentifier.new(film: film, scheme: "moviexchange", value: "1").valid?
