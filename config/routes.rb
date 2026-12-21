@@ -13,4 +13,8 @@ Rails.application.routes.draw do
   # Defines the root path route ("/")
   get "showings" => "showings#index", as: :showings
   root "showings#index"
+
+  namespace :admin do
+    resources :film_reviews, only: :index
+  end
 end

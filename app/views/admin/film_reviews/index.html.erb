@@ -1,0 +1,26 @@
+<h1>Films to review</h1>
+
+<% if @films.empty? %>
+  <p>Nothing to review.</p>
+<% else %>
+  <% @films.each do |film| %>
+    <% showing = @first_showings[film] %>
+    <section data-film="<%= film.id %>">
+      <h2><%= film.title %></h2>
+      <p>
+        <%= film.year %>
+        <% if film.runtime_minutes %> · <%= film.runtime_minutes %> min<% end %>
+        <% if showing %> · <%= showing.cinema.chain.name %> · first showing <%= showing.starts_at.in_time_zone.strftime("%-d %B %Y") %><% end %>
+      </p>
+      <ul>
+        <% film.candidates.select { |c| c.status == "pending" }.each do |candidate| %>
+          <li data-candidate="<%= candidate.tmdb_id %>">
+            <% if candidate.poster_path.present? %><img src="https://image.tmdb.org/t/p/w92<%= candidate.poster_path %>" alt="Poster for <%= candidate.title %>"><% end %>
+            <%= candidate.title %> (<%= candidate.year %>)
+            <% if candidate.runtime_minutes %> · <%= candidate.runtime_minutes %> min<% end %>
+          </li>
+        <% end %>
+      </ul>
+    </section>
+  <% end %>
+<% end %>
