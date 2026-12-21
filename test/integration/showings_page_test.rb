@@ -239,4 +239,15 @@ class ShowingsPageTest < ActionDispatch::IntegrationTest
     get "/showings"
     assert_select "[data-unmatched-count]", count: 0
   end
+
+  test "the page credits TMDB, located or not" do
+    credit = "This product uses the TMDB API but is not endorsed or certified by TMDB."
+    sign_in @user
+    get "/showings"
+    assert_select "footer", text: /#{Regexp.escape(credit)}/
+    sign_out @user
+    sign_in create_user
+    get "/showings"
+    assert_select "footer", text: /#{Regexp.escape(credit)}/
+  end
 end
