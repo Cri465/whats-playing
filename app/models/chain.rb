@@ -10,12 +10,15 @@ class Chain < ApplicationRecord
 
   scope :active, -> { where(active: true) }
 
-  # Queues a background refresh of every stale cinema in the chain.
+  # Queues RefreshChainJob, which force-refreshes in the background every
+  # followed, scrapable cinema in the chain, whether or not it is stale.
   def refresh
     Showings::RefreshChainJob.perform_later(slug)
   end
 
-  # Fetches showings immediately, for the given cinemas or all of them.
+  # Fetches showings immediately, for the given cinemas or all of them. Only
+  # followed (unmuted), scrapable cinemas are fetched; otherwise the run
+  # succeeds and imports nothing.
   def refresh_now(cinemas: nil)
     Showings::Importer.call(chain: self, cinemas:)
   end

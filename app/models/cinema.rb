@@ -59,7 +59,8 @@ class Cinema < ApplicationRecord
     true
   end
 
-  # Fetches this cinema's showings immediately.
+  # Fetches this cinema's showings immediately. Only fetched if it is followed
+  # (unmuted) and scrapable; otherwise the run succeeds and imports nothing.
   def refresh_now
     Showings::Importer.call(chain:, cinemas: [ self ])
   end
