@@ -1,6 +1,32 @@
 require "test_helper"
 
 class Films::VerifyTest < ActiveSupport::TestCase
+  # One-shot: runs just before the film's validations, after Verify has looked for a holder of
+  # the tmdb id. A no-op unless Thread.current[:before_validation_hook] is set.
+  Film.before_validation do
+    if (hook = Thread.current[:before_validation_hook])
+      Thread.current[:before_validation_hook] = nil
+      hook.call
+    end
+  end
+
+  test "raises RecordNotUnique when another film takes the tmdb id after the holder lookup" do
+    film = create_film(title: "Vertigo", year: 1958)
+    movie = tmdb_movie(id: 426, title: "Vertigo", year: 1958)
+    Thread.current[:before_validation_hook] = -> { Film.create!(title: "Other", year: 1958, tmdb_id: "426") }
+
+    assert_raises(ActiveRecord::RecordNotUnique) { Films::Verify.call(film, movie) }
+  ensure
+    Thread.current[:before_validation_hook] = nil
+  end
+
+  test "other validation failures are raised unchanged" do
+    film = create_film(title: "Vertigo", year: 1958)
+    movie = tmdb_movie(id: 426, title: "Vertigo", year: 3000)
+
+    assert_raises(ActiveRecord::RecordInvalid) { Films::Verify.call(film, movie) }
+  end
+
   test "sets the tmdb id and TMDB's fields" do
     film = create_film(title: "Dune Part Three", year: 2026, runtime_minutes: 150, certificate: "12A", synopsis: nil)
     movie = tmdb_movie(id: 1, title: "Dune: Part Three", year: 2026, runtime: 158, overview: "Sand.", certificate: "12")

@@ -25,6 +25,11 @@ module Films
         film.candidates.delete_all
         film
       end
+    rescue ActiveRecord::RecordInvalid => e
+      # Another film took the tmdb id after the lookup above: let the job retry and merge.
+      raise unless e.record.errors.of_kind?(:tmdb_id, :taken)
+
+      raise ActiveRecord::RecordNotUnique, e.message
     end
 
     private
