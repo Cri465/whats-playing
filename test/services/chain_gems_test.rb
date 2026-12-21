@@ -13,6 +13,12 @@ class ChainGemsTest < ActiveSupport::TestCase
     assert_equal "Vue Hull", ChainGems.fetch("vue").cinema_name.call(cinema)
   end
 
+  test "each chain's film scheme" do
+    schemes = ChainGems.all.to_h { |chain| [ chain.slug, chain.film_scheme ] }
+    assert_equal({ "odeon" => "odeon", "vue" => "vue", "cineworld" => "cineworld",
+                   "everyman" => "boxoffice", "showcase" => "boxoffice" }, schemes)
+  end
+
   test "fetch raises for an unknown slug" do
     assert_raises(KeyError) { ChainGems.fetch("empire") }
   end
