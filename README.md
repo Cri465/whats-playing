@@ -6,7 +6,8 @@ every week. What's Playing gathers listings for the cinemas near you and shows
 them by day, with the special screenings badged and filterable.
 
 The sample chains run on listings read from files in `db/scrape_fixtures/`.
-ODEON is the first real chain (see "ODEON" below). Jobs run in Solid Queue
+ODEON, Vue, Cineworld, Everyman and Showcase are real chains read through gems
+(see "Chains" below). Jobs run in Solid Queue
 (start the worker with `bin/jobs`), but there is no geocoding yet. Your location
 and the cinemas you follow are set through seeds or the console, not a screen.
 
@@ -20,8 +21,8 @@ contrib package). Then:
 
 ```sh
 bin/setup --skip-server   # bundle install, then db:prepare (creates and loads the schema)
-bin/rails db:seed         # 3 chains, 9 cinemas, 6 films, and two dev users
-bin/rails scrape:all      # imports the sample listings (and ODEON, see below)
+bin/rails db:seed         # 7 chains, 13 cinemas, 6 films, and two dev users
+bin/rails scrape:all      # imports the sample listings (and the real chains, see below)
 bin/dev                   # starts the server on http://localhost:3000
 bin/jobs                  # in a second terminal: runs background jobs
 ```
@@ -46,7 +47,11 @@ bin/rails test              # the test suite
 bin/rubocop                 # style
 bin/ci                      # setup, style, audits, Brakeman, tests and seeds
 bin/rails scrape:all        # import every active chain, one line each
+bin/rails scrape:all[vue]   # import just the chains named (comma-separated slugs)
 bin/rails scrape:due        # import the cinemas due for a refresh, one line per chain
+bin/rails scrape:due[vue,odeon]  # the same, for just those chains
+bin/rails cinemas:sync      # refresh every gem chain's cinemas (needs the network)
+bin/rails cinemas:sync[vue] # refresh just the chains named
 bin/rails films:verify_all  # queue a TMDB lookup for every unverified film (needs bin/jobs)
 ```
 
@@ -59,6 +64,10 @@ have a `site_slug`, and were never scraped or last scraped longer ago than their
 chain's `refresh_interval_hours`; it prints the same line per chain and skips
 chains with nothing due.
 
+Both take an optional comma-separated list of chain slugs (any `Chain`, the
+sample ones too) and import only those active chains; an unknown slug aborts
+before anything is imported. Quote the brackets in zsh: `'scrape:all[vue]'`.
+
 Skipped rows are the ones that can't be used, mostly a title that matches no
 film. Unmatched titles are kept as `FilmAlias` rows with no film, and the page
 shows how many there are. A row for a venue with no cinema row, like
@@ -70,9 +79,12 @@ shows how many there are. A row for a venue with no cinema row, like
   `ShowingData` and never touches the database. It must raise on failure, never
   return an empty list to mean "failed", because empty means "nothing is on".
   `Registry` maps `Chain#scraper_key` to a class; `Fixture` reads the sample
-  files; `Odeon` translates the `odeon_uk` gem's performances.
-- `app/services/odeon/cinema_sync.rb`: `Odeon::CinemaSync` mirrors ODEON's
-  cinema list into the ODEON chain's cinemas (run by `odeon:sync_cinemas`).
+  files; `CinebaseChain` translates the chain gems' performances.
+- `app/services/chain_gems.rb`, `chain_gem.rb`: the settings of each chain read
+  through a gem (slug, name, film id scheme, token, how a cinema is named).
+  `Scrapers::CinebaseChain` is the scraper registered for all five.
+- `app/services/cinemas/sync.rb`: `Cinemas::Sync` mirrors one chain's cinema
+  list into that chain's cinemas (run by `cinemas:sync`).
 - `app/services/films/`: interpret. `TitleNormalizer` cleans a raw title,
   `Matcher` finds the film for it, and `KindInference` decides whether a
   showing is a re-release, preview, special and so on.
@@ -89,7 +101,7 @@ shows how many there are. A row for a venue with no cinema row, like
 - `app/controllers/admin/`: the admin pages, so far the list of films awaiting
   a choice between TMDB candidates.
 - `db/scrape_fixtures/<chain-slug>.json`: the sample listings.
-- `lib/tasks/scrape.rake`, `lib/tasks/films.rake`: the tasks above.
+- `lib/tasks/scrape.rake`, `lib/tasks/cinemas.rake`, `lib/tasks/films.rake`: the tasks above.
 
 ### Sample listings
 
@@ -115,25 +127,40 @@ has, and a film nobody has heard of, to show the matching and skipping.
 4. Have someone follow the cinemas (`UserCinema`). Imports fetch only
    followed, unmuted cinemas, so an unfollowed cinema is never scraped.
 
-The sample chains use the `fixture` key; ODEON uses `odeon`.
+The sample chains use the `fixture` key; each gem chain uses its own slug
+(`odeon`, `vue`, `cineworld`, `everyman`, `showcase`).
 
-## ODEON
+## Chains
 
-ODEON listings come from the `odeon_uk` gem, which needs its checkout at
-`../../gems/odeon_uk` (relative to this app) with curl-impersonate in its
-`vendor/`. Sync ODEON's cinemas (needs the network) with:
+ODEON, Vue, Cineworld, Everyman and Showcase come from gems, each checked out
+under `../../gems/` (relative to this app): `odeon_uk`, `vue_uk`, `cineworld_uk`,
+`everyman_uk`, `showcase_uk`, plus the shared `cinebase`. The Gemfile points at
+them by path. ODEON's and Cineworld's gems need curl-impersonate in their own
+`vendor/`; they fetch their tokens through it. The other three need nothing
+extra.
+
+Sync the cinemas (needs the network) with:
 
 ```sh
-bin/rails odeon:sync_cinemas
+bin/rails cinemas:sync                # all five chains, one line each
+bin/rails cinemas:sync[vue]           # one chain
+bin/rails cinemas:sync[vue,cineworld] # several
 ```
 
-The seeds add the ODEON chain and ODEON Hull (`site_slug` 440). Outside
-production they also create `hull@example.test` / `password123`, based at
-ODEON Hull with a 10 mile radius and following only it. The demo user doesn't
-follow ODEON Hull.
+A chain that fails is reported and the rest carry on; cinemas a chain no longer
+lists are deactivated, never deleted.
 
-`scrape:all` and `scrape:due` import ODEON Hull for real through the gem, so
-they need the network, the gem checkout and curl-impersonate.
+The seeds add the five chains and one cinema each near Hull, so seeding needs
+no network: ODEON Hull (`440`), Vue Hull (`10065`), Cineworld Hull (`40`),
+Everyman York (`X06TJ`) and Showcase Leeds (`X06JK`). Outside production they
+also create `hull@example.test` / `password123`, based at ODEON Hull with a 10
+mile radius and following all five. York and Leeds are outside that radius, so
+open `/showings?radius=60` to see all five cinemas. The demo user doesn't follow
+them.
+
+`scrape:all` and `scrape:due` import these chains for real through the gems, so
+they need the network, the gem checkouts and, for ODEON and Cineworld,
+curl-impersonate.
 
 ## TMDB
 
