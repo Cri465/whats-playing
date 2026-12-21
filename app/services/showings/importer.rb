@@ -54,7 +54,9 @@ module Showings
       unusable.each { |row| skip(row) }
       usable.sort_by(&:starts_at).each { |row| save(row) }
       withdraw_unseen(@cinemas)
-      Cinema.where(id: @cinemas).update_all(last_scraped_at: Time.current)
+      now = Time.current
+      Cinema.where(id: @cinemas).update_all(last_scraped_at: now)
+      Cinema.where(id: @cinemas, first_scraped_at: nil).update_all(first_scraped_at: now)
     end
 
     # Future showings in the window this run didn't see, at the cinemas it

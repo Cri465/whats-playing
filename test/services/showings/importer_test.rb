@@ -464,6 +464,15 @@ class Showings::ImporterTest < ActiveSupport::TestCase
     assert_nil unfetched.reload.last_scraped_at
   end
 
+  test "sets first_scraped_at once" do
+    import(row)
+    assert_equal NOW, @cinema.reload.first_scraped_at
+    travel_to NOW + 1.day
+    import(row)
+    assert_equal NOW, @cinema.reload.first_scraped_at
+    assert_equal NOW + 1.day, @cinema.last_scraped_at
+  end
+
   test "a failed run doesn't set last_scraped_at" do
     Showings::Importer.call(chain: @chain, scraper: RaisingScraper.new(RuntimeError.new("down")))
     assert_nil @cinema.reload.last_scraped_at

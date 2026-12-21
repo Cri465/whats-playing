@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_140000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -43,6 +43,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_130000) do
     t.datetime "updated_at", null: false
     t.string "listings_url"
     t.datetime "refresh_attempted_at"
+    t.datetime "first_scraped_at"
     t.index ["chain_id", "site_slug"], name: "index_cinemas_on_chain_id_and_site_slug", unique: true
     t.index ["chain_id"], name: "index_cinemas_on_chain_id"
   end
