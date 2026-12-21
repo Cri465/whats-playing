@@ -364,4 +364,18 @@ class Films::MatcherTest < ActiveSupport::TestCase
     assert_equal film, result.film
     assert_equal [ "HO3" ], film.identifiers.pluck(:value)
   end
+
+  test "two films sharing a title and year are ambiguous" do
+    create_film(title: "Hamlet", year: 1996, tmdb_id: "10549")
+    create_film(title: "Hamlet", year: 1996, tmdb_id: "999")
+    assert_nil match("Hamlet (1996)").film
+  end
+
+  test "a listing with film data does not pick between two films of its title and year" do
+    create_film(title: "Hamlet", year: 1996, tmdb_id: "10549")
+    create_film(title: "Hamlet", year: 1996, tmdb_id: "999")
+    assert_no_difference "Film.count" do
+      assert_nil match("Hamlet", film_data: film_data(title: "Hamlet", year: 1996)).film
+    end
+  end
 end

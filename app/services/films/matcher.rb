@@ -81,8 +81,11 @@ module Films
       end
 
       # The listing's raw title may carry a suffix ("3D", "(Tamil)") that its cleaned title lacks.
-      existing = Film.find_by(normalized_title: title.title, year: year) if year
-      return existing if existing
+      if year
+        existing = Film.where(normalized_title: title.title, year: year).limit(2).to_a
+        return existing.first if existing.one?
+        return if existing.any?
+      end
 
       Film.transaction(requires_new: true) do
         Film.create!(title: @film_data.title, year: year,
@@ -103,7 +106,12 @@ module Films
 
     def find_exact(normalized)
       with_title = Film.where(normalized_title: normalized.title)
-      return with_title.find_by(year: normalized.year) if normalized.year && with_title.exists?(year: normalized.year)
+      if normalized.year && with_title.exists?(year: normalized.year)
+        # Verified films can share a title and year; several are ambiguous.
+        same_year = with_title.where(year: normalized.year).limit(2).to_a
+        return same_year.first if same_year.one?
+        return
+      end
 
       candidates = compatible_year(with_title, normalized.year)
       candidates.limit(2).to_a.then { |films| films.first if films.one? }
