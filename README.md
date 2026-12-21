@@ -7,8 +7,7 @@ them by day, with the special screenings badged and filterable.
 
 The sample chains run on listings read from files in `db/scrape_fixtures/`.
 ODEON is the first real chain (see "ODEON" below). Jobs run in Solid Queue
-(start the worker with `bin/jobs`), but there is no geocoding and no recurring
-job yet. Your location and the cinemas you follow are set through
+(start the worker with `bin/jobs`), but there is no geocoding yet. Your location and the cinemas you follow are set through
 seeds or the console, not a screen.
 
 Ruby 4.0.10, Rails 8.1, PostgreSQL, Devise.
