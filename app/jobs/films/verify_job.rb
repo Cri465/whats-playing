@@ -2,6 +2,7 @@ module Films
   # Asks TMDB which film an unverified film is: verifies a clear match, stores borderline
   # candidates for an admin, and notes when it last looked.
   class VerifyJob < ApplicationJob
+    queue_as :within_5_minutes
     retry_on Tmdb::Error, wait: :polynomially_longer, attempts: 5
     retry_on ActiveRecord::RecordNotUnique, attempts: 3
     discard_on(Tmdb::Unauthorized) { |_job, error| Rails.logger.warn("TMDB lookup skipped: #{error.message}") }

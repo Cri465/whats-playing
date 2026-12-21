@@ -3,6 +3,10 @@ require "test_helper"
 class Films::VerifyJobTest < ActiveSupport::TestCase
   include ActiveJob::TestHelper
 
+  test "runs on the within_5_minutes queue" do
+    assert_equal "within_5_minutes", Films::VerifyJob.queue_name
+  end
+
   # Simulates losing the race for a tmdb id. Verify's own validation can't be slipped past
   # on one connection, and a holder made inside Verify's transaction would be rolled back with
   # it, so: after the film's validations pass (before_save) the unique index "fires" once, and

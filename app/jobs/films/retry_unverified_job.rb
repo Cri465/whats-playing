@@ -2,6 +2,8 @@ module Films
   # Daily: asks TMDB again about unverified films not looked at in the last 24 hours,
   # skipping those already waiting on an admin's choice.
   class RetryUnverifiedJob < ApplicationJob
+    queue_as :within_1_day
+
     def perform
       return unless Tmdb.configured?
 

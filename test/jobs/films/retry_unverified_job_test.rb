@@ -3,6 +3,10 @@ require "test_helper"
 class Films::RetryUnverifiedJobTest < ActiveSupport::TestCase
   include ActiveJob::TestHelper
 
+  test "runs on the within_1_day queue" do
+    assert_equal "within_1_day", Films::RetryUnverifiedJob.queue_name
+  end
+
   def run_job(client = FakeTmdb.new)
     clear_enqueued_jobs
     with_tmdb(client) { Films::RetryUnverifiedJob.perform_now }
