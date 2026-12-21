@@ -47,7 +47,7 @@ module Tmdb
         get(path, params, retried: true)
       else raise Error, "TMDB responded #{response.status}"
       end
-    rescue Faraday::TimeoutError, Faraday::ConnectionFailed, Faraday::ParsingError => e
+    rescue Faraday::Error => e
       raise Error, "#{e.class}: #{e.message}"
     end
 

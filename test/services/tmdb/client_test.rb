@@ -103,6 +103,12 @@ class Tmdb::ClientTest < ActiveSupport::TestCase
     assert_raises(Tmdb::Error) { @client.movie(1) }
   end
 
+  test "an SSL failure raises Tmdb::Error" do
+    stub_request(:get, "#{BASE}/movie/1").with(query: hash_including({})).to_raise(Faraday::SSLError)
+
+    assert_raises(Tmdb::Error) { @client.movie(1) }
+  end
+
   test "a 429 waits for Retry-After and tries once more" do
     stub_request(:get, "#{BASE}/search/movie").with(query: hash_including({}))
       .to_return(json({}, status: 429, headers: { "Retry-After" => "3" }))
