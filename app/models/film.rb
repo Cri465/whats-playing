@@ -8,6 +8,9 @@ class Film < ApplicationRecord
   has_many :releases, dependent: :destroy
   has_many :user_films, dependent: :destroy
 
+  scope :verified, -> { where.not(tmdb_id: nil) }
+  scope :unverified, -> { where(tmdb_id: nil) }
+
   # Also before_save, so a save that skips validation still has its key.
   before_validation :set_normalized_title
   before_save :set_normalized_title
@@ -18,6 +21,8 @@ class Film < ApplicationRecord
   validates :year, numericality: { only_integer: true, greater_than_or_equal_to: FIRST_YEAR }, allow_nil: true
   validate :year_not_too_far_ahead
   validates :tmdb_id, uniqueness: true, allow_nil: true
+
+  def verified? = tmdb_id.present?
 
   private
 

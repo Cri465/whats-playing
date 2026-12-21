@@ -1,6 +1,18 @@
 require "test_helper"
 
 class FilmTest < ActiveSupport::TestCase
+  test "verified and unverified scopes split films by tmdb_id" do
+    verified = create_film(title: "Hamlet", year: 1996, tmdb_id: "10549")
+    unverified = create_film(title: "Vertigo", year: 1958)
+    assert_equal [ verified ], Film.verified.to_a
+    assert_equal [ unverified ], Film.unverified.to_a
+  end
+
+  test "verified? is true only with a tmdb_id" do
+    assert create_film(title: "Hamlet", year: 1996, tmdb_id: "10549").verified?
+    assert_not create_film(title: "Vertigo", year: 1958).verified?
+  end
+
   test "title is required" do
     film = Film.new
     assert_not film.valid?
