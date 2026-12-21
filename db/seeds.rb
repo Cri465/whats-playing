@@ -94,7 +94,7 @@ unless Rails.env.production?
 
   # Following is what makes a cinema due for a scrape.
   Cinema.where(chain: [ picturehouse, curzon ]).find_each do |cinema|
-    UserCinema.find_or_create_by!(user: user, cinema: cinema)
+    user.follow(cinema)
   end
 
   hull_user = User.find_or_create_by!(email: "hull@example.test") do |new_user|
@@ -103,5 +103,5 @@ unless Rails.env.production?
     new_user.home_longitude = hull.longitude
     new_user.search_radius_miles = 10
   end
-  hull_cinemas.each { |cinema| UserCinema.find_or_create_by!(user: hull_user, cinema: cinema) }
+  hull_cinemas.each { |cinema| hull_user.follow(cinema) }
 end
