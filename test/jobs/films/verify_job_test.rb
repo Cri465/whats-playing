@@ -149,4 +149,31 @@ class Films::VerifyJobTest < ActiveSupport::TestCase
   ensure
     Thread.current[:tmdb_race] = nil
   end
+
+  test "discards a clear match for a film merged away after the job loaded it" do
+    Film.where(id: @film.id).delete_all
+    with_tmdb(FakeTmdb.new(searches: { "Vertigo" => [ vertigo ] })) do
+      assert_nothing_raised { Films::VerifyJob.perform_now(@film) }
+    end
+    assert_no_enqueued_jobs
+    assert_not Film.exists?(tmdb_id: "426")
+  end
+
+  test "stores no candidates for a film merged away after the job loaded it" do
+    Film.where(id: @film.id).delete_all
+    with_tmdb(FakeTmdb.new(searches: { "Vertigo" => [ alike(1), alike(2) ] })) do
+      assert_nothing_raised { Films::VerifyJob.perform_now(@film) }
+    end
+    assert_no_enqueued_jobs
+    assert_equal 0, FilmCandidate.count
+  end
+
+  test "discards a film verified elsewhere after the job loaded it" do
+    Films::Verify.call(Film.find(@film.id), tmdb_movie(id: 99, title: "Vertigo", year: 1958))
+    with_tmdb(FakeTmdb.new(searches: { "Vertigo" => [ vertigo ] })) do
+      assert_nothing_raised { Films::VerifyJob.perform_now(@film) }
+    end
+    assert_no_enqueued_jobs
+    assert_equal "99", Film.find(@film.id).tmdb_id
+  end
 end

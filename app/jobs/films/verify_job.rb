@@ -6,6 +6,8 @@ module Films
     retry_on ActiveRecord::RecordNotUnique, attempts: 3
     discard_on(Tmdb::Unauthorized) { |_job, error| Rails.logger.warn("TMDB lookup skipped: #{error.message}") }
     discard_on ActiveJob::DeserializationError
+    discard_on ActiveRecord::RecordNotFound
+    discard_on Verify::AlreadyVerified
 
     def perform(film)
       return if film.verified?
@@ -24,8 +26,10 @@ module Films
       return if film.candidates.rejected.exists?
 
       film.transaction do
-        film.candidates.pending.delete_all
-        film.candidates << movies.map { FilmCandidate.from_movie(_1) }
+        if Film.lock.exists?(film.id)
+          film.candidates.pending.delete_all
+          film.candidates << movies.map { FilmCandidate.from_movie(_1) }
+        end
       end
     end
   end
