@@ -142,4 +142,49 @@ class FilmReviewsTest < ActionDispatch::IntegrationTest
     assert_select "[data-flash=notice]", text: "Solaris left unverified."
     assert_select "section[data-film]", 0
   end
+
+  # Verifies the film's row itself before answering, as a concurrent job or admin would.
+  class VerifyingFakeTmdb < FakeTmdb
+    def initialize(film_id, **)
+      super(**)
+      @film_id = film_id
+    end
+
+    def movie(id)
+      Film.where(id: @film_id).update_all(tmdb_id: "555", title: "Already")
+      super
+    end
+  end
+
+  test "a film verified while TMDB was asked changes nothing" do
+    fake = VerifyingFakeTmdb.new(@film.id, movies: { 100 => tmdb_movie(id: 100, title: "Solaris", year: 1972) })
+    sign_in @admin
+    with_tmdb(fake) { post confirm_admin_film_review_path(@film, tmdb_id: "100") }
+    assert_redirected_to admin_film_reviews_path
+    assert_equal "That film is no longer awaiting review.", flash[:alert]
+    assert_equal [ "555", "Already" ], [ @film.reload.tmdb_id, @film.title ]
+  end
+
+  test "a candidate TMDB now describes invalidly changes nothing" do
+    fake = FakeTmdb.new(movies: { 100 => tmdb_movie(id: 100, title: "Solaris", year: 3000) })
+    sign_in @admin
+    with_tmdb(fake) { post confirm_admin_film_review_path(@film, tmdb_id: "100") }
+    assert_redirected_to admin_film_reviews_path
+    assert_equal "That film is no longer awaiting review.", flash[:alert]
+    assert_not @film.reload.verified?
+  end
+
+  test "confirm and dismiss for a film merged away redirect with an alert" do
+    gone = create_film(title: "Gone")
+    gone.destroy!
+    sign_in @admin
+    assert_no_difference -> { Film.count } do
+      with_tmdb(fake_with_solaris) { post confirm_admin_film_review_path(gone, tmdb_id: "100") }
+      assert_redirected_to admin_film_reviews_path
+      assert_equal "That film is no longer awaiting review.", flash[:alert]
+      post dismiss_admin_film_review_path(gone)
+      assert_redirected_to admin_film_reviews_path
+      assert_equal "That film is no longer awaiting review.", flash[:alert]
+    end
+  end
 end

@@ -10,27 +10,32 @@ module Admin
     end
 
     def confirm
-      film = Film.find(params[:id])
-      candidate = film.candidates.pending.find_by(tmdb_id: params[:tmdb_id].to_s)
-      if film.verified? || candidate.nil?
-        redirect_to admin_film_reviews_path, alert: "That film is no longer awaiting review."
-        return
-      end
+      film = Film.find_by(id: params[:id])
+      candidate = film&.candidates&.pending&.find_by(tmdb_id: params[:tmdb_id].to_s)
+      return no_longer_awaiting_review if film.nil? || film.verified? || candidate.nil?
 
       movie = Tmdb.client.movie(Integer(candidate.tmdb_id))
       survivor = Films::Verify.call(film, movie)
       redirect_to admin_film_reviews_path, notice: "Verified as #{survivor.title} (#{survivor.year})"
     rescue Tmdb::Error, Tmdb::Unauthorized
       redirect_to admin_film_reviews_path, alert: "TMDB could not be reached, so nothing changed."
+    rescue Films::Verify::AlreadyVerified, ActiveRecord::RecordNotUnique, ActiveRecord::RecordInvalid
+      no_longer_awaiting_review
     end
 
     def dismiss
-      film = Film.find(params[:id])
+      film = Film.find_by(id: params[:id])
+      return no_longer_awaiting_review if film.nil?
+
       film.candidates.pending.update_all(status: "rejected")
       redirect_to admin_film_reviews_path, notice: "#{film.title} left unverified."
     end
 
     private
+
+    def no_longer_awaiting_review
+      redirect_to admin_film_reviews_path, alert: "That film is no longer awaiting review."
+    end
 
     def require_admin
       head :not_found unless current_user&.admin?
