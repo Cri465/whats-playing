@@ -158,6 +158,15 @@ class CinemaTest < ActiveSupport::TestCase
     assert_equal [ cinema ], Cinema.due_for_refresh.to_a
   end
 
+  test "scrapable is active cinemas with a slug on an active chain" do
+    included = create_cinema(site_slug: "a")
+    inactive = create_cinema(site_slug: "b", active: false)
+    slugless = create_cinema(site_slug: nil)
+    off_chain = create_cinema(chain: create_chain(active: false), site_slug: "c")
+    assert_includes Cinema.scrapable, included
+    assert_empty [ inactive, slugless, off_chain ] & Cinema.scrapable.to_a
+  end
+
   test "stale when never scraped or attempted" do
     cinema = create_cinema(site_slug: "a")
     assert_includes Cinema.stale_for_refresh, cinema

@@ -19,6 +19,9 @@ class Cinema < ApplicationRecord
     where(UserCinema.where("user_cinemas.cinema_id = cinemas.id").where(muted: false).arel.exists)
   }
 
+  # Active, with a site slug, on an active chain.
+  scope :scrapable, -> { active.where.not(site_slug: nil).joins(:chain).merge(Chain.active) }
+
   # Due: followed by someone who hasn't muted it, and never scraped or scraped
   # longer ago than its own chain's refresh interval.
   scope :due_for_refresh, -> {
@@ -32,9 +35,7 @@ class Cinema < ApplicationRecord
   # Stale: neither scraped nor attempted within its own chain's refresh window.
   # Never scraped or attempted counts as stale.
   scope :stale_for_refresh, ->(now = Time.current) {
-    active
-      .where.not(site_slug: nil)
-      .joins(:chain).merge(Chain.active)
+    scrapable
       .where("cinemas.last_scraped_at IS NULL OR cinemas.last_scraped_at <= ?::timestamp - chains.refresh_window_minutes * INTERVAL '1 minute'", now)
       .where("cinemas.refresh_attempted_at IS NULL OR cinemas.refresh_attempted_at <= ?::timestamp - chains.refresh_window_minutes * INTERVAL '1 minute'", now)
   }

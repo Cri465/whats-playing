@@ -37,7 +37,7 @@ module Showings
     def fetch
       from = Time.zone.today
       @to = from + WINDOW_DAYS - 1
-      scope = @chain.cinemas.active.where.not(site_slug: nil).followed
+      scope = @chain.cinemas.scrapable.followed
       scope = scope.where(id: @given_cinemas) if @given_cinemas
       @cinemas = scope.to_a
       return [] if @cinemas.empty?
