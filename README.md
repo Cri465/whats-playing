@@ -151,6 +151,10 @@ tell, or leaves the film unverified when nothing looks like it. TMDB errors are
 retried. Jobs only run while `bin/jobs` does; jobs queued while it isn't running
 wait in the queue database.
 
+Admins (`users.admin`; the seeded demo user is one) can settle borderline
+matches at `/admin/film_reviews`: pick the right TMDB film for each unverified
+film, or "None of these" to leave it unverified. Everyone else gets a 404.
+
 Every day at 4am `Films::RetryUnverifiedJob` queues a lookup again for each
 unverified film that hasn't been checked in the last 24 hours and isn't waiting
 on a choice between candidates (it does nothing without a token).

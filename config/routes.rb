@@ -15,6 +15,11 @@ Rails.application.routes.draw do
   root "showings#index"
 
   namespace :admin do
-    resources :film_reviews, only: :index
+    resources :film_reviews, only: :index do
+      member do
+        post :confirm
+        post :dismiss
+      end
+    end
   end
 end

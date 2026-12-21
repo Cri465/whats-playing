@@ -13,6 +13,12 @@ class FilmReviewsTest < ActionDispatch::IntegrationTest
       sign_in user if user
       get admin_film_reviews_path
       assert_response :not_found
+      post confirm_admin_film_review_path(@film, tmdb_id: "100")
+      assert_response :not_found
+      post dismiss_admin_film_review_path(@film)
+      assert_response :not_found
+      assert_not @film.reload.verified?
+      assert_equal 2, @film.candidates.pending.count
       sign_out user if user
     end
   end
@@ -55,5 +61,85 @@ class FilmReviewsTest < ActionDispatch::IntegrationTest
     sign_in @admin
     get admin_film_reviews_path
     assert_equal [ "Early", "Late", "Solaris" ], css_select("section h2").map(&:text)
+  end
+
+  def fake_with_solaris
+    FakeTmdb.new(movies: { 100 => tmdb_movie(id: 100, title: "Solaris", year: 1972, runtime: 167) })
+  end
+
+  test "lists a This one button per candidate and a None of these button per film" do
+    sign_in @admin
+    get admin_film_reviews_path
+    assert_select "form[action*='tmdb_id=100']", 1
+    assert_select "form[action*='tmdb_id=200']", 1
+    assert_select "button", text: "This one", count: 2
+    assert_select "button", text: "None of these", count: 1
+    assert_select "form[action*='/confirm']", 2
+    assert_select "form[action$='/dismiss']", 1
+  end
+
+  test "This one verifies the film as that candidate" do
+    sign_in @admin
+    with_tmdb(fake_with_solaris) do
+      post confirm_admin_film_review_path(@film, tmdb_id: "100")
+    end
+    assert_redirected_to admin_film_reviews_path
+    assert_equal "100", @film.reload.tmdb_id
+    assert_equal [ "Solaris", 1972 ], [ @film.title, @film.year ]
+    assert_equal 0, @film.candidates.count
+    follow_redirect!
+    assert_select "[data-flash=notice]", text: "Verified as Solaris (1972)"
+  end
+
+  test "a tmdb id that is not a pending candidate changes nothing" do
+    @film.candidates.create!(tmdb_id: "300", title: "Old", status: "rejected")
+    fake = FakeTmdb.new(movies: { 300 => tmdb_movie(id: 300, title: "Old", year: 1990), 999 => tmdb_movie(id: 999, title: "Forged", year: 2000) })
+    sign_in @admin
+    with_tmdb(fake) do
+      [ "999", "300" ].each do |id|
+        post confirm_admin_film_review_path(@film, tmdb_id: id)
+        assert_redirected_to admin_film_reviews_path
+        assert_equal "That film is no longer awaiting review.", flash[:alert]
+      end
+    end
+    assert_not @film.reload.verified?
+    assert_equal "Solaris", @film.title
+    assert_equal 2, @film.candidates.pending.count
+    assert_empty fake.calls
+  end
+
+  test "a film verified in the meantime changes nothing" do
+    @film.update!(tmdb_id: "555", title: "Already")
+    fake = fake_with_solaris
+    sign_in @admin
+    with_tmdb(fake) { post confirm_admin_film_review_path(@film, tmdb_id: "100") }
+    assert_redirected_to admin_film_reviews_path
+    assert_equal "That film is no longer awaiting review.", flash[:alert]
+    assert_equal [ "555", "Already" ], [ @film.reload.tmdb_id, @film.title ]
+    assert_empty fake.calls
+  end
+
+  test "a TMDB failure changes nothing" do
+    [ Tmdb::Error, Tmdb::Unauthorized ].each do |error|
+      fake = fake_with_solaris
+      fake.fail_with(error)
+      sign_in @admin
+      with_tmdb(fake) { post confirm_admin_film_review_path(@film, tmdb_id: "100") }
+      assert_redirected_to admin_film_reviews_path
+      assert_equal "TMDB could not be reached, so nothing changed.", flash[:alert]
+      assert_not @film.reload.verified?
+      assert_equal 2, @film.candidates.pending.count
+    end
+  end
+
+  test "None of these rejects the candidates and the film leaves the list" do
+    sign_in @admin
+    post dismiss_admin_film_review_path(@film)
+    assert_redirected_to admin_film_reviews_path
+    assert_equal 2, @film.candidates.rejected.count
+    assert_not @film.reload.verified?
+    follow_redirect!
+    assert_select "[data-flash=notice]", text: "Solaris left unverified."
+    assert_select "section[data-film]", 0
   end
 end

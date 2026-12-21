@@ -18,9 +18,11 @@
             <% if candidate.poster_path.present? %><img src="https://image.tmdb.org/t/p/w92<%= candidate.poster_path %>" alt="Poster for <%= candidate.title %>"><% end %>
             <%= candidate.title %> (<%= candidate.year %>)
             <% if candidate.runtime_minutes %> · <%= candidate.runtime_minutes %> min<% end %>
+            <%= button_to "This one", confirm_admin_film_review_path(film, tmdb_id: candidate.tmdb_id) %>
           </li>
         <% end %>
       </ul>
+      <%= button_to "None of these", dismiss_admin_film_review_path(film) %>
     </section>
   <% end %>
 <% end %>
