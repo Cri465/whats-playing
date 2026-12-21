@@ -52,7 +52,7 @@ class Showings::RefreshChainJobTest < ActiveSupport::TestCase
 
   def followed(chain, slug, muted: false)
     cinema = create_cinema(chain: chain, site_slug: slug)
-    UserCinema.create!(user: create_user, cinema: cinema, muted: muted)
+    Current.set(skip_refresh: true) { UserCinema.create!(user: create_user, cinema: cinema, muted: muted) }
     cinema
   end
 end

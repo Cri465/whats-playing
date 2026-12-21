@@ -1,6 +1,8 @@
 require "test_helper"
 
 class UserCinemaTest < ActiveSupport::TestCase
+  include ActiveJob::TestHelper
+
   test "favourite and muted default to false" do
     follow = UserCinema.create!(user: create_user, cinema: create_cinema)
     assert_equal false, follow.favourite
@@ -51,5 +53,28 @@ class UserCinemaTest < ActiveSupport::TestCase
     follow = UserCinema.create!(user: create_user, cinema: create_cinema)
     follow.cinema.delete
     assert_not UserCinema.exists?(follow.id)
+  end
+
+  test "following a stale cinema queues an urgent refresh" do
+    cinema = create_cinema(site_slug: "a")
+    assert_enqueued_with(job: Showings::RefreshCinemaJob, args: [ cinema ], queue: "within_5_seconds") do
+      UserCinema.create!(user: create_user, cinema: cinema)
+    end
+  end
+
+  test "following a fresh cinema queues nothing" do
+    cinema = create_cinema(site_slug: "a", last_scraped_at: 1.minute.ago)
+    assert_no_enqueued_jobs do
+      UserCinema.create!(user: create_user, cinema: cinema)
+    end
+  end
+
+  test "muted follows and Current.skip_refresh queue nothing" do
+    assert_no_enqueued_jobs do
+      UserCinema.create!(user: create_user, cinema: create_cinema(site_slug: "a"), muted: true)
+      Current.set(skip_refresh: true) do
+        UserCinema.create!(user: create_user, cinema: create_cinema(site_slug: "b"))
+      end
+    end
   end
 end
