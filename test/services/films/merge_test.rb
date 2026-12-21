@@ -1,0 +1,55 @@
+require "test_helper"
+
+class Films::MergeTest < ActiveSupport::TestCase
+  setup do
+    @from = create_film(title: "Elf", year: nil)
+    @into = create_film(title: "Elf", year: 2003, tmdb_id: "10719")
+  end
+
+  test "moves releases with their showings, identifiers, aliases and follows, then deletes the film" do
+    release = create_release(film: @from)
+    showing = create_showing(release: release)
+    identifier = FilmIdentifier.create!(film: @from, scheme: "odeon", value: "42")
+    film_alias = FilmAlias.create!(film: @from, source_chain: create_chain, raw_title: "ELF")
+    follow = UserFilm.create!(user: create_user, film: @from)
+
+    assert_equal @into, Films::Merge.call(from: @from, into: @into)
+
+    assert_equal @into, release.reload.film
+    assert_equal release, showing.reload.release
+    assert_equal @into, identifier.reload.film
+    assert_equal @into, film_alias.reload.film
+    assert_equal @into, follow.reload.film
+    assert_not Film.exists?(@from.id)
+  end
+
+  test "drops a follow the target's user already has" do
+    user = create_user
+    UserFilm.create!(user: user, film: @from)
+    UserFilm.create!(user: user, film: @into)
+
+    Films::Merge.call(from: @from, into: @into)
+
+    assert_equal [ @into.id ], UserFilm.where(user: user).pluck(:film_id)
+  end
+
+  test "deletes the merged film's candidates" do
+    candidate = FilmCandidate.create!(film: @from, tmdb_id: "1", title: "Elf")
+    Films::Merge.call(from: @from, into: @into)
+    assert_not FilmCandidate.exists?(candidate.id)
+  end
+
+  test "rolls back everything when a step fails" do
+    release = create_release(film: @from)
+    identifier = FilmIdentifier.create!(film: @from, scheme: "odeon", value: "42")
+    film_alias = FilmAlias.create!(film: @from, source_chain: create_chain, raw_title: "ELF")
+    Film.where(id: @into.id).delete_all
+
+    assert_raises(ActiveRecord::InvalidForeignKey) { Films::Merge.call(from: @from, into: @into) }
+
+    assert Film.exists?(@from.id)
+    assert_equal @from, release.reload.film
+    assert_equal @from, identifier.reload.film
+    assert_equal @from, film_alias.reload.film
+  end
+end
