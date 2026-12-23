@@ -4,15 +4,17 @@
 
 <p><%= link_to "What's on at your cinemas", showings_path %></p>
 
-<%= form_with url: cinemas_path, method: :get do |form| %>
+<%= form_with url: cinemas_path, method: :get, data: { controller: "location" } do |form| %>
   <%= form.label :q, "Search for location" %>
-  <%= form.search_field :q, value: @text, placeholder: "Search for location" %>
+  <%= form.search_field :q, value: @text, placeholder: "Search for location", data: { location_target: "text" } %>
   <%= form.label :radius, "Radius (miles)" %>
   <%= form.number_field :radius, value: @radius, min: 1, max: 500 %>
-  <%= form.hidden_field :lat, value: @location&.latitude %>
-  <%= form.hidden_field :lng, value: @location&.longitude %>
-  <%= form.hidden_field :place, value: @location&.label %>
+  <%= form.hidden_field :lat, value: @location&.latitude, data: { location_target: "latitude" } %>
+  <%= form.hidden_field :lng, value: @location&.longitude, data: { location_target: "longitude" } %>
+  <%= form.hidden_field :place, value: @location&.label, data: { location_target: "place" } %>
   <%= form.submit "Search", name: nil %>
+  <button type="button" data-action="location#locate">Use my location</button>
+  <p data-location-target="problem" role="status"></p>
 <% end %>
 
 <% if @message %>

@@ -30,6 +30,14 @@ class CinemasPageTest < ActionDispatch::IntegrationTest
     assert_select "[data-message]", count: 0
   end
 
+  test "the form can be filled from the browser's location" do
+    get "/cinemas"
+    assert_select "form[data-controller=location]" do
+      assert_select "button[type=button][data-action='location#locate']", text: "Use my location"
+      assert_select "[data-location-target]", 5
+    end
+  end
+
   test "a place with one match lists its cinemas with their distances" do
     get "/cinemas", params: { q: "leeds" }
     assert_select "h2", text: "Cinemas within 10 miles of Leeds, England"
