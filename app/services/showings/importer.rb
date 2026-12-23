@@ -72,6 +72,8 @@ module Showings
       missing = Showing.live.upcoming.where(cinema: cinemas).where(starts_at: ...(@to + 1).in_time_zone.beginning_of_day)
                        .where.not(id: @seen_ids)
       missing = missing.reject { |showing| @skipped_keys.include?([ showing.cinema_id, showing.starts_at.to_i, showing.screen_name ]) }
+      return if missing.empty?
+
       Showing.where(id: missing).update_all(withdrawn_at: Time.current)
       shrink_windows(missing.map(&:release_id).uniq)
     end
@@ -100,6 +102,8 @@ module Showings
       @skipped_keys << [ cinema.id, row.starts_at.to_i, row.screen_name.to_s ] if cinema && row.starts_at
     end
 
+    # A showing that hasn't changed is only noted as seen, so its scrape_run is
+    # the run that last changed it.
     def save(row)
       cinema = @cinemas_by_slug.fetch(row.cinema_site_slug)
       match = Films::Matcher.call(raw_title: row.raw_title, chain: @chain, film_data: row.film)
@@ -113,10 +117,12 @@ module Showings
       restart_window(release, date) if release.showings.live.none?
 
       showing = Showing.find_or_initialize_by(cinema: cinema, release: release, starts_at: row.starts_at, screen_name: row.screen_name.to_s)
-      created = showing.new_record?
-      showing.update!(scrape_run: @run, formats: (tokens + row.formats).uniq, booking_url: row.booking_url, external_id: row.external_id, film_starts_at: row.film_starts_at, premium_screen: row.premium_screen, withdrawn_at: nil)
+      showing.assign_attributes(formats: (tokens + row.formats).uniq, booking_url: row.booking_url, external_id: row.external_id, film_starts_at: row.film_starts_at, premium_screen: row.premium_screen, withdrawn_at: nil)
+      if showing.changed?
+        @run.increment!(showing.new_record? ? :showings_created : :showings_updated)
+        showing.update!(scrape_run: @run)
+      end
       @seen_ids << showing.id
-      @run.increment!(created ? :showings_created : :showings_updated)
     end
   end
 end

@@ -59,7 +59,8 @@ bin/rails films:verify_all  # queue a TMDB lookup for every unverified film (nee
 ```
 
 `scrape:all` prints the chain, its status, the counts created, updated and
-skipped, and the error if it failed. A chain that fails does not stop the next.
+skipped, and the error if it failed. Showings that haven't changed are left
+alone and not counted. A chain that fails does not stop the next.
 Imports fetch only active cinemas that a user follows and hasn't muted, over a
 14-day window (today to today + 13, London dates).
 `scrape:due` imports just the cinemas that are followed and unmuted, active,

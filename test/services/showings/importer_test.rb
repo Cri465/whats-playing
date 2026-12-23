@@ -39,6 +39,13 @@ class Showings::ImporterTest < ActiveSupport::TestCase
     Showings::Importer.call(chain: chain, scraper: FakeScraper.new(rows))
   end
 
+  def tables_written(&)
+    tables = Set.new
+    record = ->(*, payload) { tables << $1 if payload[:sql] =~ /\A\s*(?:INSERT INTO|UPDATE|DELETE FROM) "(\w+)"/ }
+    ActiveSupport::Notifications.subscribed(record, "sql.active_record", &)
+    tables.sort
+  end
+
   test "a row's film ids find its film and attach the new ones" do
     @film.identifiers.create!(scheme: "odeon", value: "HO1")
     import(row(raw_title: "Completely Different", film: Scrapers::FilmData.new(identifiers: { "odeon" => "HO1", "moviexchange" => "MX1" })))
@@ -117,14 +124,27 @@ class Showings::ImporterTest < ActiveSupport::TestCase
     assert_equal 1, Showing.count
   end
 
-  test "importing twice adds nothing and counts updates" do
-    import(row)
+  test "importing the same listing twice writes to nothing but the run and the cinema" do
+    listing = row(raw_title: "Vertigo - 4K restoration", screen_name: "Screen 1", formats: [ "35mm" ], external_id: "x1",
+                  booking_url: "https://example.com/b/1", film_starts_at: NOW + 2.days + 20.minutes, premium_screen: true,
+                  film: Scrapers::FilmData.new(title: "Vertigo", identifiers: { "odeon" => "HO1" }))
+    first = import(listing)
+    travel_to NOW + 1.hour
+
     run = nil
-    assert_no_difference "Showing.count" do
-      run = import(row)
-    end
-    assert_equal 0, run.showings_created
-    assert_equal 1, run.showings_updated
+    assert_equal %w[cinemas scrape_runs], tables_written { run = import(listing) }
+
+    assert_equal [ 0, 0, 0 ], [ run.showings_created, run.showings_updated, run.showings_skipped ]
+    assert_equal first, Showing.sole.scrape_run
+    assert_equal NOW + 1.hour, @cinema.reload.last_scraped_at
+  end
+
+  test "only a changed showing counts as updated and gets the run" do
+    first = import(row(starts_at: day(2)), row(starts_at: day(3)))
+    run = import(row(starts_at: day(2)), row(starts_at: day(3), booking_url: "https://example.com/new"))
+
+    assert_equal [ 0, 1 ], [ run.showings_created, run.showings_updated ]
+    assert_equal [ first, run ], Showing.order(:starts_at).map(&:scrape_run)
   end
 
   test "importing twice with no screen name adds nothing" do
