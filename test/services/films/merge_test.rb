@@ -1,18 +1,17 @@
 require "test_helper"
 
 class Films::MergeTest < ActiveSupport::TestCase
-  include EmptyDatabase
   setup do
-    @from = create_film(title: "Elf", year: nil)
-    @into = create_film(title: "Elf", year: 2003, tmdb_id: "10719")
+    @from = Film.create!(title: "Elf", year: nil)
+    @into = Film.create!(title: "Elf", year: 2003, tmdb_id: "10719")
   end
 
   test "moves releases with their showings, identifiers, aliases and follows, then deletes the film" do
-    release = create_release(film: @from)
-    showing = create_showing(release: release)
+    release = Release.create!(film: @from, kind: "wide", starts_on: Date.new(2026, 6, 1))
+    showing = Showing.create!(cinema: cinemas(:odeon_hull), release: release, starts_at: 1.day.from_now)
     identifier = FilmIdentifier.create!(film: @from, scheme: "odeon", value: "42")
-    film_alias = FilmAlias.create!(film: @from, source_chain: create_chain, raw_title: "ELF")
-    follow = UserFilm.create!(user: create_user, film: @from)
+    film_alias = FilmAlias.create!(film: @from, source_chain: chains(:odeon), raw_title: "ELF")
+    follow = UserFilm.create!(user: users(:jo), film: @from)
 
     assert_equal @into, Films::Merge.call(from: @from, into: @into)
 
@@ -25,7 +24,7 @@ class Films::MergeTest < ActiveSupport::TestCase
   end
 
   test "drops a follow the target's user already has" do
-    user = create_user
+    user = users(:jo)
     UserFilm.create!(user: user, film: @from)
     UserFilm.create!(user: user, film: @into)
 
@@ -41,9 +40,9 @@ class Films::MergeTest < ActiveSupport::TestCase
   end
 
   test "rolls back everything when a step fails" do
-    release = create_release(film: @from)
+    release = Release.create!(film: @from, kind: "wide", starts_on: Date.new(2026, 6, 1))
     identifier = FilmIdentifier.create!(film: @from, scheme: "odeon", value: "42")
-    film_alias = FilmAlias.create!(film: @from, source_chain: create_chain, raw_title: "ELF")
+    film_alias = FilmAlias.create!(film: @from, source_chain: chains(:odeon), raw_title: "ELF")
     Film.where(id: @into.id).delete_all
 
     assert_raises(ActiveRecord::InvalidForeignKey) { Films::Merge.call(from: @from, into: @into) }

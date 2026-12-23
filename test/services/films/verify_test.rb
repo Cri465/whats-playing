@@ -1,7 +1,6 @@
 require "test_helper"
 
 class Films::VerifyTest < ActiveSupport::TestCase
-  include EmptyDatabase
   # One-shot: runs just before the film's validations, after Verify has looked for a holder of
   # the tmdb id. A no-op unless Thread.current[:before_validation_hook] is set.
   Film.before_validation do
@@ -12,7 +11,7 @@ class Films::VerifyTest < ActiveSupport::TestCase
   end
 
   test "raises RecordNotUnique when another film takes the tmdb id after the holder lookup" do
-    film = create_film(title: "Vertigo", year: 1958)
+    film = films(:vertigo)
     movie = tmdb_movie(id: 426, title: "Vertigo", year: 1958)
     Thread.current[:before_validation_hook] = -> { Film.create!(title: "Other", year: 1958, tmdb_id: "426") }
 
@@ -22,14 +21,14 @@ class Films::VerifyTest < ActiveSupport::TestCase
   end
 
   test "other validation failures are raised unchanged" do
-    film = create_film(title: "Vertigo", year: 1958)
+    film = films(:vertigo)
     movie = tmdb_movie(id: 426, title: "Vertigo", year: 3000)
 
     assert_raises(ActiveRecord::RecordInvalid) { Films::Verify.call(film, movie) }
   end
 
   test "sets the tmdb id and TMDB's fields" do
-    film = create_film(title: "Dune Part Three", year: 2026, runtime_minutes: 150, certificate: "12A", synopsis: nil)
+    film = Film.create!(title: "Dune Part Three", year: 2026, runtime_minutes: 150, certificate: "12A", synopsis: nil)
     movie = tmdb_movie(id: 1, title: "Dune: Part Three", year: 2026, runtime: 158, overview: "Sand.", certificate: "12")
 
     result = Films::Verify.call(film, movie)
@@ -44,7 +43,7 @@ class Films::VerifyTest < ActiveSupport::TestCase
   end
 
   test "keeps our values where TMDB has none" do
-    film = create_film(title: "Dune", year: 2021, runtime_minutes: 155, certificate: "12A", synopsis: "Ours")
+    film = Film.create!(title: "Dune", year: 2021, runtime_minutes: 155, certificate: "12A", synopsis: "Ours")
     movie = tmdb_movie(id: 2, title: "Dune", year: nil, runtime: nil, overview: nil, certificate: nil)
 
     Films::Verify.call(film, movie)
@@ -55,11 +54,11 @@ class Films::VerifyTest < ActiveSupport::TestCase
   end
 
   test "merges into the film that already holds the tmdb id" do
-    verified = create_film(title: "Elf", year: 2003, tmdb_id: "10719")
-    film = create_film(title: "Elf", year: nil)
-    release = create_release(film: film)
+    verified = Film.create!(title: "Elf", year: 2003, tmdb_id: "10719")
+    film = Film.create!(title: "Elf", year: nil)
+    release = Release.create!(film: film, kind: "wide", starts_on: Date.new(2026, 6, 1))
     identifier = FilmIdentifier.create!(film: film, scheme: "odeon", value: "42")
-    film_alias = FilmAlias.create!(film: film, source_chain: create_chain, raw_title: "ELF")
+    film_alias = FilmAlias.create!(film: film, source_chain: chains(:odeon), raw_title: "ELF")
 
     result = Films::Verify.call(film, tmdb_movie(id: 10719, title: "Elf", year: 2003))
 
@@ -71,15 +70,15 @@ class Films::VerifyTest < ActiveSupport::TestCase
   end
 
   test "clears the film's candidates" do
-    film = create_film
+    film = films(:vertigo)
     FilmCandidate.create!(film: film, tmdb_id: "9", title: "Vertigo")
     Films::Verify.call(film, tmdb_movie(id: 3, title: "Vertigo", year: 1958))
     assert_empty FilmCandidate.where(film_id: film.id)
   end
 
   test "keeps the film's chain ids and aliases so the matcher finds it again" do
-    chain = create_chain
-    film = create_film(title: "Dune Part Three", year: nil)
+    chain = chains(:odeon)
+    film = Film.create!(title: "Dune Part Three", year: nil)
     FilmIdentifier.create!(film: film, scheme: "odeon", value: "77")
     FilmAlias.create!(film: film, source_chain: chain, raw_title: "Dune Part Three")
 
@@ -92,11 +91,11 @@ class Films::VerifyTest < ActiveSupport::TestCase
   end
 
   test "badges old wide releases as re-releases" do
-    film = create_film(title: "Elf", year: nil)
-    old = create_release(film: film, kind: "wide", starts_on: Date.new(2026, 12, 1))
-    recent = create_release(film: film, kind: "wide", starts_on: Date.new(2004, 12, 1))
-    special = create_release(film: film, kind: "special", starts_on: Date.new(2026, 12, 2))
-    preview = create_release(film: film, kind: "preview", starts_on: Date.new(2026, 12, 3))
+    film = Film.create!(title: "Elf", year: nil)
+    old = Release.create!(film: film, kind: "wide", starts_on: Date.new(2026, 12, 1))
+    recent = Release.create!(film: film, kind: "wide", starts_on: Date.new(2004, 12, 1))
+    special = Release.create!(film: film, kind: "special", starts_on: Date.new(2026, 12, 2))
+    preview = Release.create!(film: film, kind: "preview", starts_on: Date.new(2026, 12, 3))
 
     Films::Verify.call(film, tmdb_movie(id: 10719, title: "Elf", year: 2003))
 
@@ -107,9 +106,9 @@ class Films::VerifyTest < ActiveSupport::TestCase
   end
 
   test "badges releases moved in by a merge" do
-    verified = create_film(title: "Elf", year: 2003, tmdb_id: "10719")
-    film = create_film(title: "Elf", year: nil)
-    release = create_release(film: film, kind: "wide", starts_on: Date.new(2026, 12, 1))
+    verified = Film.create!(title: "Elf", year: 2003, tmdb_id: "10719")
+    film = Film.create!(title: "Elf", year: nil)
+    release = Release.create!(film: film, kind: "wide", starts_on: Date.new(2026, 12, 1))
 
     Films::Verify.call(film, tmdb_movie(id: 10719, title: "Elf", year: 2003))
 
@@ -118,7 +117,7 @@ class Films::VerifyTest < ActiveSupport::TestCase
   end
 
   test "raises AlreadyVerified for a film verified since it was loaded, keeping that verification" do
-    stale = create_film(title: "Vertigo", year: 1958)
+    stale = films(:vertigo)
     Films::Verify.call(Film.find(stale.id), tmdb_movie(id: 426, title: "Vertigo", year: 1958))
 
     assert_raises(Films::Verify::AlreadyVerified) do
@@ -130,7 +129,7 @@ class Films::VerifyTest < ActiveSupport::TestCase
   end
 
   test "locks the film row" do
-    film = create_film(title: "Vertigo", year: 1958)
+    film = films(:vertigo)
     queries = []
     ActiveSupport::Notifications.subscribed(->(*, payload) { queries << payload[:sql] }, "sql.active_record") do
       Films::Verify.call(film, tmdb_movie(id: 426, title: "Vertigo", year: 1958))

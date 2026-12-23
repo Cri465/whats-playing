@@ -1,8 +1,7 @@
 require "test_helper"
 
 class Films::MatcherTest < ActiveSupport::TestCase
-  include EmptyDatabase
-  setup { @chain = create_chain }
+  setup { @chain = chains(:odeon) }
 
   def match(raw_title, film_data: nil) = Films::Matcher.call(raw_title: raw_title, chain: @chain, film_data: film_data)
 
@@ -11,13 +10,13 @@ class Films::MatcherTest < ActiveSupport::TestCase
   def identify(film, scheme, value) = film.identifiers.create!(scheme: scheme, value: value)
 
   test "matches a title and year" do
-    film = create_film(title: "Dune", year: 2021)
-    create_film(title: "Dune", year: 1984)
+    film = Film.create!(title: "Dune", year: 2021)
+    Film.create!(title: "Dune", year: 1984)
     assert_equal film, match("Dune (2021)").film
   end
 
   test "matches the title alone when one film has it" do
-    film = create_film(title: "Vertigo", year: 1958)
+    film = films(:vertigo)
     assert_equal film, match("VERTIGO").film
   end
 
@@ -29,40 +28,39 @@ class Films::MatcherTest < ActiveSupport::TestCase
   end
 
   test "two films with the title and no year in the title give none" do
-    create_film(title: "Dune", year: 1984)
-    create_film(title: "Dune", year: 2021)
+    Film.create!(title: "Dune", year: 1984)
+    Film.create!(title: "Dune", year: 2021)
     assert_nil match("Dune").film
   end
 
   test "a film of unknown year and one of known year with the title give none" do
-    create_film(title: "Dune", year: nil)
-    create_film(title: "Dune", year: 2021)
+    Film.create!(title: "Dune", year: nil)
+    Film.create!(title: "Dune", year: 2021)
     assert_nil match("Dune").film
   end
 
   test "a title with a year doesn't match a film of a different year" do
-    create_film(title: "Dune", year: 2021)
+    Film.create!(title: "Dune", year: 2021)
     assert_nil match("Dune (1984)").film
   end
 
   test "a title with a year matches a film of unknown year" do
-    film = create_film(title: "Dune", year: nil)
+    film = Film.create!(title: "Dune", year: nil)
     assert_equal film, match("Dune (1984)").film
   end
 
   test "a title with a year prefers the film of that year over one of unknown year" do
-    create_film(title: "Dune", year: nil)
-    film = create_film(title: "Dune", year: 1984)
+    Film.create!(title: "Dune", year: nil)
+    film = Film.create!(title: "Dune", year: 1984)
     assert_equal film, match("Dune (1984)").film
   end
 
   test "a blank title gives none" do
-    create_film(title: "Vertigo")
     [ nil, "", "  ", "(1958)" ].each { |raw| assert_nil match(raw).film, raw.inspect }
   end
 
   test "a match records an alias with confidence 1.0" do
-    film = create_film(title: "Vertigo")
+    film = films(:vertigo)
     result = match("Vertigo (1958)")
     film_alias = FilmAlias.sole
     assert_equal film_alias, result.film_alias
@@ -86,7 +84,7 @@ class Films::MatcherTest < ActiveSupport::TestCase
 
   test "a repeated miss finds the film once it exists, on the same alias" do
     match("Unknown")
-    film = create_film(title: "Unknown", year: 2000)
+    film = Film.create!(title: "Unknown", year: 2000)
     assert_no_difference "FilmAlias.count" do
       assert_equal film, match("Unknown").film
     end
@@ -94,7 +92,7 @@ class Films::MatcherTest < ActiveSupport::TestCase
   end
 
   test "an existing matched alias is used even when the film's title has changed" do
-    film = create_film(title: "Vertigo")
+    film = films(:vertigo)
     match("Vertigo")
     film.update!(title: "Rear Window")
     result = match("Vertigo")
@@ -103,17 +101,16 @@ class Films::MatcherTest < ActiveSupport::TestCase
   end
 
   test "an alias whose film was deleted is retried" do
-    film = create_film(title: "Vertigo")
     match("Vertigo")
-    film.destroy!
-    replacement = create_film(title: "Vertigo", year: 1958)
+    films(:vertigo).destroy!
+    replacement = Film.create!(title: "Vertigo", year: 1958)
     assert_equal replacement, match("Vertigo").film
     assert_equal 1, FilmAlias.count
   end
 
   test "another chain's alias isn't used" do
-    film = create_film(title: "Vertigo")
-    FilmAlias.create!(raw_title: "Showing Title", source_chain: create_chain, film: film)
+    film = films(:vertigo)
+    FilmAlias.create!(raw_title: "Showing Title", source_chain: chains(:vue), film: film)
     assert_nil match("Showing Title").film
     assert_equal 2, FilmAlias.count
   end
@@ -125,7 +122,7 @@ class Films::MatcherTest < ActiveSupport::TestCase
   end
 
   test "a close misspelling matches, saving the score as the alias's confidence" do
-    film = create_film(title: "Eternal Sunshine of the Spotless Mind", year: 2004)
+    film = Film.create!(title: "Eternal Sunshine of the Spotless Mind", year: 2004)
     result = match("Eternal Sunshine of the Spotless Min")
     assert_equal film, result.film
     assert_equal result.film_alias, FilmAlias.sole
@@ -134,24 +131,23 @@ class Films::MatcherTest < ActiveSupport::TestCase
   end
 
   test "a similar title found once is remembered" do
-    film = create_film(title: "Eternal Sunshine of the Spotless Mind", year: 2004)
+    film = Film.create!(title: "Eternal Sunshine of the Spotless Mind", year: 2004)
     match("Eternal Sunshine of the Spotless Min")
     film.update!(title: "Something Else")
     assert_equal film, match("Eternal Sunshine of the Spotless Min").film
   end
 
   test "Aliens doesn't match Alien" do
-    create_film(title: "Alien", year: 1979)
     assert_nil match("Aliens").film
   end
 
   test "Rocky II doesn't match Rocky III" do
-    create_film(title: "Rocky III", year: 1982)
+    Film.create!(title: "Rocky III", year: 1982)
     assert_nil match("Rocky II").film
   end
 
   test "numbers are compared by value across digits, Roman numerals and words" do
-    film = create_film(title: "Lord of the Rings the Return of the King Part 2", year: nil)
+    film = Film.create!(title: "Lord of the Rings the Return of the King Part 2", year: nil)
     assert_equal film, match("Lord of the Rings the Return of the King Part II").film
     assert_equal film, match("Lord of the Rings the Return of the King Part Two").film
     assert_nil match("Lord of the Rings the Return of the King Part III").film
@@ -159,54 +155,54 @@ class Films::MatcherTest < ActiveSupport::TestCase
   end
 
   test "a misspelling with a year doesn't match a film of another year" do
-    create_film(title: "Eternal Sunshine of the Spotless Mind", year: 2004)
+    Film.create!(title: "Eternal Sunshine of the Spotless Mind", year: 2004)
     assert_nil match("Eternal Sunshine of the Spotless Min (1999)").film
   end
 
   test "a misspelling matches nothing when two films share the real title" do
-    create_film(title: "Eternal Sunshine of the Spotless Mind", year: 2004)
-    create_film(title: "Eternal Sunshine of the Spotless Mind", year: 1999)
+    Film.create!(title: "Eternal Sunshine of the Spotless Mind", year: 2004)
+    Film.create!(title: "Eternal Sunshine of the Spotless Mind", year: 1999)
     assert_nil match("Eternal Sunshine of the Spotless Min").film
   end
 
   test "a misspelling with a year picks the film of that year" do
-    create_film(title: "Eternal Sunshine of the Spotless Mind", year: 2004)
-    film = create_film(title: "Eternal Sunshine of the Spotless Mind", year: 1999)
+    Film.create!(title: "Eternal Sunshine of the Spotless Mind", year: 2004)
+    film = Film.create!(title: "Eternal Sunshine of the Spotless Mind", year: 1999)
     assert_equal film, match("Eternal Sunshine of the Spotless Min (1999)").film
   end
 
   test "two films with the exact title and no year in the title still give none" do
-    create_film(title: "Dune", year: 1984)
-    create_film(title: "Dune", year: 2021)
-    create_film(title: "Dune Part Two", year: 2024)
+    Film.create!(title: "Dune", year: 1984)
+    Film.create!(title: "Dune", year: 2021)
+    Film.create!(title: "Dune Part Two", year: 2024)
     assert_nil match("Dune").film
   end
 
   test "the better score wins" do
-    best = create_film(title: "Eternal Sunshine of the Spotless Mind", year: 2004)
-    create_film(title: "Eternal Sunshine of the Spotless Minds", year: 2005)
+    best = Film.create!(title: "Eternal Sunshine of the Spotless Mind", year: 2004)
+    Film.create!(title: "Eternal Sunshine of the Spotless Minds", year: 2005)
     assert_equal best, match("Eternal Sunshine of the Spotless Min").film
   end
 
   test "repeated words don't match a title without them, and match the film that has them" do
-    create_film(title: "New York", year: 2009)
+    Film.create!(title: "New York", year: 2009)
     assert_nil match("New York, New York").film
-    film = create_film(title: "New York, New York", year: 1977)
+    film = Film.create!(title: "New York, New York", year: 1977)
     assert_equal film, match("New York, New York").film
   end
 
   test "Liar Liar doesn't match Liar" do
-    create_film(title: "Liar", year: 1997)
+    Film.create!(title: "Liar", year: 1997)
     assert_nil match("Liar Liar").film
   end
 
   test "the same words in a different order don't match" do
-    create_film(title: "Boy Meets Girl", year: 2014)
+    Film.create!(title: "Boy Meets Girl", year: 2014)
     assert_nil match("Girl Meets Boy").film
   end
 
   test "an odeon id finds its film whatever the title" do
-    film = create_film(title: "Vertigo", year: 1958)
+    film = films(:vertigo)
     identify(film, "odeon", "HO1")
     result = match("Completely Different", film_data: film_data(identifiers: { "odeon" => "HO1" }))
     assert_equal film, result.film
@@ -215,7 +211,7 @@ class Films::MatcherTest < ActiveSupport::TestCase
   end
 
   test "a moviexchange id finds its film" do
-    film = create_film(title: "Vertigo", year: 1958)
+    film = films(:vertigo)
     identify(film, "moviexchange", "MX1")
     result = match("Completely Different", film_data: film_data(identifiers: { "moviexchange" => "MX1" }))
     assert_equal film, result.film
@@ -223,8 +219,8 @@ class Films::MatcherTest < ActiveSupport::TestCase
   end
 
   test "the odeon id wins over a moviexchange id held by another film" do
-    odeon_film = create_film(title: "Vertigo", year: 1958)
-    other = create_film(title: "Psycho", year: 1960)
+    odeon_film = films(:vertigo)
+    other = films(:alien)
     identify(odeon_film, "odeon", "HO1")
     identify(other, "moviexchange", "MX1")
     result = match("Anything", film_data: film_data(identifiers: { "odeon" => "HO1", "moviexchange" => "MX1" }))
@@ -234,21 +230,21 @@ class Films::MatcherTest < ActiveSupport::TestCase
   end
 
   test "a title match adds the new ids to the film" do
-    film = create_film(title: "Vertigo", year: 1958)
+    film = films(:vertigo)
     match("Vertigo", film_data: film_data(identifiers: { "odeon" => "HO1", "moviexchange" => "MX1" }))
     assert_equal [ [ "moviexchange", "MX1" ], [ "odeon", "HO1" ] ], film.identifiers.order(:scheme).pluck(:scheme, :value)
   end
 
   test "an alias hit adds the new ids to the film" do
-    film = create_film(title: "Vertigo", year: 1958)
+    film = films(:vertigo)
     FilmAlias.create!(source_chain: @chain, raw_title: "Vertigo Special", film: film, confidence: 1.0)
     match("Vertigo Special", film_data: film_data(identifiers: { "odeon" => "HO1" }))
     assert_equal [ "HO1" ], film.identifiers.pluck(:value)
   end
 
   test "an id held by another film is not moved" do
-    film = create_film(title: "Vertigo", year: 1958)
-    other = create_film(title: "Psycho", year: 1960)
+    film = films(:vertigo)
+    other = films(:alien)
     identify(film, "odeon", "HO1")
     identify(other, "moviexchange", "MX1")
     match("Vertigo", film_data: film_data(identifiers: { "odeon" => "HO1", "moviexchange" => "MX1" }))
@@ -274,8 +270,8 @@ class Films::MatcherTest < ActiveSupport::TestCase
   end
 
   test "a year in the film data title beats the release date" do
-    film = match("Vertigo", film_data: film_data(title: "Vertigo (1958)", release_date: Date.new(2026, 1, 1), year: 2020)).film
-    assert_equal 1958, film.year
+    film = match("Psycho", film_data: film_data(title: "Psycho (1960)", release_date: Date.new(2026, 1, 1), year: 2020)).film
+    assert_equal 1960, film.year
   end
 
   test "the film data year beats the release date when the title has none" do
@@ -289,25 +285,24 @@ class Films::MatcherTest < ActiveSupport::TestCase
   end
 
   test "film data without a title creates nothing" do
-    [ nil, "", "  " ].each do |title|
-      result = match("Unknown Film", film_data: film_data(title: title, identifiers: { "odeon" => "HO7" }))
-      assert_nil result.film
-      assert_nil result.film_alias.film
+    assert_no_difference [ "Film.count", "FilmIdentifier.count" ] do
+      [ nil, "", "  " ].each do |title|
+        result = match("Unknown Film", film_data: film_data(title: title, identifiers: { "odeon" => "HO7" }))
+        assert_nil result.film
+        assert_nil result.film_alias.film
+      end
     end
-    assert_equal 0, Film.count
-    assert_equal 0, FilmIdentifier.count
   end
 
   test "a create that collides leaves an unmatched alias" do
-    create_film(title: "Crash", year: 1996)
-    create_film(title: "Crash", year: 2004)
+    Film.create!(title: "Crash", year: 1996)
+    Film.create!(title: "Crash", year: 2004)
     result = nil
-    assert_no_difference -> { Film.count } do
+    assert_no_difference [ "Film.count", "FilmIdentifier.count" ] do
       result = match("Crash", film_data: film_data(title: "Crash", identifiers: { "odeon" => "HO5" }))
     end
     assert_nil result.film
     assert_nil result.film_alias.film
-    assert_equal 0, FilmIdentifier.count
   end
 
   test "a create with a year out of range gives no film" do
@@ -317,7 +312,7 @@ class Films::MatcherTest < ActiveSupport::TestCase
   end
 
   test "a listing year stops a title match to a film of another year" do
-    old = create_film(title: "Crash", year: 1996)
+    old = Film.create!(title: "Crash", year: 1996)
     film = match("Crash", film_data: film_data(title: "Crash", year: 2004, identifiers: { "odeon" => "HO2004" })).film
     assert_not_equal old, film
     assert_equal 2004, film.year
@@ -326,18 +321,18 @@ class Films::MatcherTest < ActiveSupport::TestCase
   end
 
   test "a listing year picks the film of that year" do
-    create_film(title: "Crash", year: 1996)
-    film = create_film(title: "Crash", year: 2004)
+    Film.create!(title: "Crash", year: 1996)
+    film = Film.create!(title: "Crash", year: 2004)
     assert_equal film, match("Crash", film_data: film_data(title: "Crash", year: 2004)).film
   end
 
   test "a release date alone does not restrict the title match" do
-    film = create_film(title: "Vertigo", year: 1958)
+    film = films(:vertigo)
     assert_equal film, match("Vertigo", film_data: film_data(title: "Vertigo", release_date: Date.new(2026, 12, 1))).film
   end
 
   test "a suffixed listing title finds the film of its cleaned title and year" do
-    film = create_film(title: "Avatar: Fire and Ash", year: 2026)
+    film = Film.create!(title: "Avatar: Fire and Ash", year: 2026)
     identify(film, "odeon", "HO1")
     result = nil
     assert_no_difference -> { Film.count } do
@@ -349,7 +344,7 @@ class Films::MatcherTest < ActiveSupport::TestCase
   end
 
   test "a suffixed listing title with no year reuses the only film of its cleaned title" do
-    film = create_film(title: "Avatar: Fire and Ash", year: nil)
+    film = Film.create!(title: "Avatar: Fire and Ash", year: nil)
     result = nil
     assert_no_difference -> { Film.count } do
       result = match("Avatar: Fire and Ash 3D", film_data: film_data(title: "Avatar: Fire and Ash", identifiers: { "odeon" => "HO4" }))
@@ -359,29 +354,27 @@ class Films::MatcherTest < ActiveSupport::TestCase
   end
 
   test "a known-year collision finds the existing film" do
-    film = create_film(title: "Crash", year: 2004)
-    create_film(title: "Crash", year: 1996)
+    film = Film.create!(title: "Crash", year: 2004)
+    Film.create!(title: "Crash", year: 1996)
     result = match("Crash (Tamil)", film_data: film_data(title: "Crash", year: 2004, identifiers: { "odeon" => "HO3" }))
     assert_equal film, result.film
     assert_equal [ "HO3" ], film.identifiers.pluck(:value)
   end
 
   test "two films sharing a title and year are ambiguous" do
-    create_film(title: "Hamlet", year: 1996, tmdb_id: "10549")
-    create_film(title: "Hamlet", year: 1996, tmdb_id: "999")
+    Film.create!(title: "Hamlet", year: 1996, tmdb_id: "999")
     assert_nil match("Hamlet (1996)").film
   end
 
   test "a listing with film data does not pick between two films of its title and year" do
-    create_film(title: "Hamlet", year: 1996, tmdb_id: "10549")
-    create_film(title: "Hamlet", year: 1996, tmdb_id: "999")
+    Film.create!(title: "Hamlet", year: 1996, tmdb_id: "999")
     assert_no_difference "Film.count" do
       assert_nil match("Hamlet", film_data: film_data(title: "Hamlet", year: 1996)).film
     end
   end
 
   test "matches across chains by MovieXchange id" do
-    film = create_film(title: "Dune Part Three")
+    film = Film.create!(title: "Dune Part Three", year: 2020)
     identify(film, "moviexchange", "a9ef")
     result = match("Dune Part Three", film_data: film_data(identifiers: { "vue" => "HO00015269", "moviexchange" => "a9ef" }))
     assert_equal film, result.film
@@ -389,8 +382,8 @@ class Films::MatcherTest < ActiveSupport::TestCase
   end
 
   test "checks the listing's own scheme first" do
-    vue_film = create_film(title: "Vue Film")
-    mx_film = create_film(title: "MX Film")
+    vue_film = Film.create!(title: "Vue Film", year: 2020)
+    mx_film = Film.create!(title: "MX Film", year: 2020)
     identify(vue_film, "vue", "HO1")
     identify(mx_film, "moviexchange", "MX1")
     result = match("Anything", film_data: film_data(identifiers: { "vue" => "HO1", "moviexchange" => "MX1" }))
@@ -398,8 +391,8 @@ class Films::MatcherTest < ActiveSupport::TestCase
   end
 
   test "checks the ids in the listing's own order, not the schemes' order" do
-    vue_film = create_film(title: "Vue Film")
-    mx_film = create_film(title: "MX Film")
+    vue_film = Film.create!(title: "Vue Film", year: 2020)
+    mx_film = Film.create!(title: "MX Film", year: 2020)
     identify(vue_film, "vue", "HO1")
     identify(mx_film, "moviexchange", "MX1")
     result = match("Anything", film_data: film_data(identifiers: { "moviexchange" => "MX1", "vue" => "HO1" }))
