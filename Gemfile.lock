@@ -483,6 +483,7 @@ DEPENDENCIES
   puma (>= 5.0)
   rails (~> 8.1.4, >= 8.1.4.1)
   rubocop-rails-omakase
+  rubyzip (~> 3.0)
   selenium-webdriver
   showcase_uk!
   solid_cable

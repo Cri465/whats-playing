@@ -40,8 +40,11 @@ gem "thruster", require: false
 # Accounts and login
 gem "devise", "~> 5.0"
 
-# HTTP client for the TMDB API
+# HTTP client for the TMDB API, postcodes.io and GeoNames
 gem "faraday", "~> 2.0"
+
+# Opens the GeoNames download
+gem "rubyzip", "~> 3.0", require: "zip"
 
 # Chain listings: private forks of Andy Croll's gems. See "Chains" in the README for
 # working on them locally.
