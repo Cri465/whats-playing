@@ -10,4 +10,6 @@ class Showing < ApplicationRecord
 
   scope :live, -> { where(withdrawn_at: nil) }
   scope :upcoming, -> { where("showings.starts_at > ?", Time.current) }
+
+  delegate :film, to: :release
 end
