@@ -17,10 +17,10 @@ class ScrapeRun < ApplicationRecord
   validates :status, presence: true
   validates :status, inclusion: { in: STATUSES }, allow_blank: true
 
-  def succeed! = update!(status: "succeeded", finished_at: Time.current)
+  def succeed!(**counts) = update!(status: "succeeded", finished_at: Time.current, **counts)
 
   # The run row is made outside the importer's transaction, so it survives the
-  # rollback; reloading drops the counts the rollback undid.
+  # rollback; reloading drops anything the failed import left unsaved.
   def fail!(error)
     @error = error
     reload.update!(status: "failed", finished_at: Time.current,

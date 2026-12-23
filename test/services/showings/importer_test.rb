@@ -61,6 +61,21 @@ class Showings::ImporterTest < ActiveSupport::TestCase
     assert_equal one, many
   end
 
+  test "more showings of the same films take no more queries, new, changed or unchanged" do
+    create_film(title: "Alien", year: 1979)
+    listing = lambda do |count, **attrs|
+      Array.new(count) { |i| row(raw_title: i.even? ? "Vertigo" : "Alien", starts_at: day(1) + i.minutes, **attrs) }
+    end
+    import(*listing.(2)) # the titles' aliases
+    measure = lambda do |count|
+      Release.destroy_all
+      [ {}, {}, { booking_url: "https://example.com/new" } ].map { |attrs| queries { import(*listing.(count, **attrs)) } }
+    end
+
+    assert_equal measure.(4), measure.(40)
+    assert_equal 40, Showing.where(booking_url: "https://example.com/new").count
+  end
+
   test "a row's film ids find its film and attach the new ones" do
     @film.identifiers.create!(scheme: "odeon", value: "HO1")
     import(row(raw_title: "Completely Different", film: Scrapers::FilmData.new(identifiers: { "odeon" => "HO1", "moviexchange" => "MX1" })))

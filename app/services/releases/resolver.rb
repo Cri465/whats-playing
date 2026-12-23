@@ -1,6 +1,7 @@
 module Releases
   # Finds the release a showing date belongs to, or starts one. The gap limits
-  # silence between showings, not how long a run can be.
+  # silence between showings, not how long a run can be. Works on the film's
+  # loaded releases, so resolving many dates for one Film object reads them once.
   class Resolver
     GAP_DAYS = 21
 
@@ -9,7 +10,7 @@ module Releases
     # Whether the film has a release of this kind that a showing on this date would reuse.
     def self.within_reach?(film:, kind:, date:) = new(film, kind, date).within_reach?
 
-    def within_reach? = candidates.exists?
+    def within_reach? = candidates.any?
 
     def initialize(film, kind, date)
       @film = film
@@ -21,7 +22,7 @@ module Releases
       raise ArgumentError, "unknown release kind: #{@kind.inspect}" unless Release::KINDS.include?(@kind)
 
       release = nearest
-      return Release.create!(film: @film, kind: @kind, starts_on: @date, ends_on: @date) unless release
+      return @film.releases.create!(kind: @kind, starts_on: @date, ends_on: @date) unless release
 
       release.starts_on = [ release.starts_on, @date ].min
       release.ends_on = [ release.ends_on, @date ].max
@@ -37,8 +38,9 @@ module Releases
     end
 
     def candidates
-      @film.releases.where(kind: @kind)
-           .where(starts_on: ..(@date + GAP_DAYS), ends_on: (@date - GAP_DAYS)..)
+      @film.releases.select do |release|
+        release.kind == @kind && release.starts_on <= @date + GAP_DAYS && release.ends_on >= @date - GAP_DAYS
+      end
     end
 
     def distance(release)

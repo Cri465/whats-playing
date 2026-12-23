@@ -5,6 +5,7 @@ module Showings
     WINDOW_DAYS = 14
     # Any fixed number, used for no other advisory lock.
     SAVE_LOCK = 20_261_223
+    WRITE_SIZE = 1_000
 
     # cinemas, when given, only narrows the cinemas it would fetch anyway.
     def self.call(chain:, scraper: nil, cinemas: nil) = new(chain, scraper, cinemas).call
@@ -22,7 +23,7 @@ module Showings
         wait_for_other_imports
         import(rows)
       end
-      @run.succeed!
+      @run.succeed!(showings_created: @created, showings_updated: @updated, showings_skipped: @skipped)
       @run
     rescue StandardError, NotImplementedError => e
       @run.fail!(e)
@@ -54,12 +55,17 @@ module Showings
     def import(rows)
       @cinemas_by_slug = @cinemas.index_by(&:site_slug)
       usable, unusable = rows.partition { |row| @cinemas_by_slug.key?(row.cinema_site_slug) && row.raw_title.present? && row.starts_at }
+      @created = @updated = @skipped = 0
       @seen_ids = []
       @skipped_keys = Set.new
       @matches = {}
       @films = {}
+      @live_release_ids = Set.new
+      @showings = known_showings(usable)
+      @changed = {}
       unusable.each { |row| skip(row) }
       usable.sort_by(&:starts_at).each { |row| save(row) }
+      write_changed
       withdraw_unseen(@cinemas)
       now = Time.current
       Cinema.where(id: @cinemas).update_all(last_scraped_at: now)
@@ -99,7 +105,7 @@ module Showings
     # A skipped row still sees whatever is showing at its cinema, time and screen,
     # so a reworded title doesn't withdraw a screening that is still on.
     def skip(row)
-      @run.increment!(:showings_skipped)
+      @skipped += 1
       cinema = @cinemas_by_slug[row.cinema_site_slug]
       @skipped_keys << [ cinema.id, row.starts_at.to_i, row.screen_name.to_s ] if cinema && row.starts_at
     end
@@ -124,19 +130,52 @@ module Showings
 
       film = @films[match.film.id] ||= match.film
       tokens = match.normalized.tokens
-      date = row.starts_at.in_time_zone.to_date
+      release = release_for(film, tokens, row.starts_at.in_time_zone.to_date)
+
+      key = showing_key(cinema.id, release.id, row.starts_at, row.screen_name.to_s)
+      known = @showings[key]
+      showing = known || (@showings[key] = Showing.new(cinema_id: cinema.id, release_id: release.id, starts_at: row.starts_at, screen_name: row.screen_name))
+      before = showing.attributes
+      showing.assign_attributes(formats: (tokens + row.formats).uniq, booking_url: row.booking_url, external_id: row.external_id, film_starts_at: row.film_starts_at, premium_screen: row.premium_screen, withdrawn_at: nil)
+      @seen_ids << showing.id if showing.persisted?
+      return if known && showing.attributes == before
+
+      known ? @updated += 1 : @created += 1
+      @changed[key] = showing
+    end
+
+    def release_for(film, tokens, date)
       ongoing_wide = Releases::Resolver.within_reach?(film: film, kind: "wide", date: date)
       kind = Films::KindInference.call(film: film, tokens: tokens, showing_date: date, ongoing_wide: ongoing_wide)
       release = Releases::Resolver.call(film: film, kind: kind, date: date)
-      restart_window(release, date) if release.showings.live.none?
+      # Asked once per release: it has a live showing as soon as this row is saved.
+      restart_window(release, date) if @live_release_ids.add?(release.id) && release.showings.live.none?
+      release
+    end
 
-      showing = Showing.find_or_initialize_by(cinema: cinema, release: release, starts_at: row.starts_at, screen_name: row.screen_name.to_s)
-      showing.assign_attributes(formats: (tokens + row.formats).uniq, booking_url: row.booking_url, external_id: row.external_id, film_starts_at: row.film_starts_at, premium_screen: row.premium_screen, withdrawn_at: nil)
-      if showing.changed?
-        @run.increment!(showing.new_record? ? :showings_created : :showings_updated)
-        showing.update!(scrape_run: @run)
+    # The saved showings these rows could be, withdrawn ones included, by key.
+    def known_showings(rows)
+      return {} if rows.empty?
+
+      Showing.where(cinema: @cinemas, starts_at: Range.new(*rows.map(&:starts_at).minmax))
+             .index_by { |showing| showing_key(showing.cinema_id, showing.release_id, showing.starts_at, showing.screen_name) }
+    end
+
+    # What makes a showing unique. The database keeps times to the microsecond.
+    def showing_key(cinema_id, release_id, starts_at, screen_name)
+      [ cinema_id, release_id, starts_at.to_time.floor(6).to_r, screen_name ]
+    end
+
+    # Writes the new and changed showings together. This skips validations: the
+    # rows' start times are checked, and the keys are unique.
+    def write_changed
+      now = Time.current
+      @changed.values.each_slice(WRITE_SIZE) do |showings|
+        rows = showings.map do |showing|
+          showing.attributes.except("id").merge("scrape_run_id" => @run.id, "created_at" => showing.created_at || now, "updated_at" => now)
+        end
+        @seen_ids.concat(Showing.upsert_all(rows, unique_by: :index_showings_uniqueness).rows.flatten)
       end
-      @seen_ids << showing.id
     end
   end
 end
