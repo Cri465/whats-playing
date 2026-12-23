@@ -56,6 +56,8 @@ module Showings
       usable, unusable = rows.partition { |row| @cinemas_by_slug.key?(row.cinema_site_slug) && row.raw_title.present? && row.starts_at }
       @seen_ids = []
       @skipped_keys = Set.new
+      @matches = {}
+      @films = {}
       unusable.each { |row| skip(row) }
       usable.sort_by(&:starts_at).each { |row| save(row) }
       withdraw_unseen(@cinemas)
@@ -102,18 +104,30 @@ module Showings
       @skipped_keys << [ cinema.id, row.starts_at.to_i, row.screen_name.to_s ] if cinema && row.starts_at
     end
 
+    # The film for the row's title, looked up again only if the row says something
+    # else about its film than the title's last row did. A title that matched
+    # nothing is always retried: a later row may have created its film.
+    def match(row)
+      film_data, found = @matches[row.raw_title]
+      return found if found&.film && film_data == row.film
+
+      Films::Matcher.call(raw_title: row.raw_title, chain: @chain, film_data: row.film)
+                    .tap { |result| @matches[row.raw_title] = [ row.film, result ] }
+    end
+
     # A showing that hasn't changed is only noted as seen, so its scrape_run is
     # the run that last changed it.
     def save(row)
       cinema = @cinemas_by_slug.fetch(row.cinema_site_slug)
-      match = Films::Matcher.call(raw_title: row.raw_title, chain: @chain, film_data: row.film)
+      match = match(row)
       return skip(row) unless match.film
 
+      film = @films[match.film.id] ||= match.film
       tokens = match.normalized.tokens
       date = row.starts_at.in_time_zone.to_date
-      ongoing_wide = Releases::Resolver.within_reach?(film: match.film, kind: "wide", date: date)
-      kind = Films::KindInference.call(film: match.film, tokens: tokens, showing_date: date, ongoing_wide: ongoing_wide)
-      release = Releases::Resolver.call(film: match.film, kind: kind, date: date)
+      ongoing_wide = Releases::Resolver.within_reach?(film: film, kind: "wide", date: date)
+      kind = Films::KindInference.call(film: film, tokens: tokens, showing_date: date, ongoing_wide: ongoing_wide)
+      release = Releases::Resolver.call(film: film, kind: kind, date: date)
       restart_window(release, date) if release.showings.live.none?
 
       showing = Showing.find_or_initialize_by(cinema: cinema, release: release, starts_at: row.starts_at, screen_name: row.screen_name.to_s)

@@ -46,6 +46,21 @@ class Showings::ImporterTest < ActiveSupport::TestCase
     tables.sort
   end
 
+  def queries(table: nil, &)
+    count = 0
+    record = ->(*, payload) { count += 1 if payload[:name] != "SCHEMA" && (table.nil? || payload[:sql].include?(%("#{table}"))) }
+    ActiveSupport::Notifications.subscribed(record, "sql.active_record", &)
+    count
+  end
+
+  test "a title is looked up once, however many showings it has" do
+    listing = ->(count) { Array.new(count) { |i| row(starts_at: day(1) + i.minutes, film: Scrapers::FilmData.new(title: "Vertigo", identifiers: { "odeon" => "HO1" })) } }
+    import(*listing.(1))
+    one = %w[film_aliases film_identifiers].map { |table| queries(table: table) { import(*listing.(1)) } }
+    many = %w[film_aliases film_identifiers].map { |table| queries(table: table) { import(*listing.(10)) } }
+    assert_equal one, many
+  end
+
   test "a row's film ids find its film and attach the new ones" do
     @film.identifiers.create!(scheme: "odeon", value: "HO1")
     import(row(raw_title: "Completely Different", film: Scrapers::FilmData.new(identifiers: { "odeon" => "HO1", "moviexchange" => "MX1" })))
