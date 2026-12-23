@@ -60,7 +60,6 @@ hull_cinemas = [
   cinema.update!(listings_url: listings_url) if cinema.listings_url.nil?
   cinema
 end
-hull = hull_cinemas.first
 
 # Listings that carry film data (ODEON's) create their own films when nothing
 # matches; one without it (a title only) for a film not seeded here stays an
@@ -82,13 +81,8 @@ end
 # A demo login with a published password must never exist in production: the
 # Docker entrypoint seeds new databases there.
 unless Rails.env.production?
-  ritzy = Cinema.find_by!(site_slug: "the-ritzy")
   user = User.find_or_create_by!(email: "you@example.test") do |new_user|
     new_user.password = "password123"
-    new_user.home_postcode = ritzy.postcode
-    new_user.home_latitude = ritzy.latitude
-    new_user.home_longitude = ritzy.longitude
-    new_user.search_radius_miles = 10
   end
   user.update!(admin: true) unless user.admin?
 
@@ -99,9 +93,6 @@ unless Rails.env.production?
 
   hull_user = User.find_or_create_by!(email: "hull@example.test") do |new_user|
     new_user.password = "password123"
-    new_user.home_latitude = hull.latitude
-    new_user.home_longitude = hull.longitude
-    new_user.search_radius_miles = 10
   end
   hull_cinemas.each { |cinema| hull_user.follow(cinema) }
 end

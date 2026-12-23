@@ -8,8 +8,8 @@ them by day, with the special screenings badged and filterable.
 The sample chains run on listings read from files in `db/scrape_fixtures/`.
 ODEON, Vue, Cineworld, Everyman and Showcase are real chains read through gems
 (see "Chains" below). Jobs run in Solid Queue
-(start the worker with `bin/jobs`), but there is no geocoding yet. Your location
-and the cinemas you follow are set through seeds or the console, not a screen.
+(start the worker with `bin/jobs`), but the cinemas you follow are set through
+seeds or the console, not a screen.
 
 Ruby 4.0.10, Rails 8.1, PostgreSQL, Devise.
 
@@ -31,8 +31,8 @@ Plain `bin/setup` does the same as the first line and then starts the server.
 An existing checkout runs `bin/rails db:prepare` once (not just `db:migrate`)
 to create the development queue database.
 
-The demo login is `you@example.test` / `password123`. It lives at The Ritzy
-(Brixton) with a 10 mile radius and follows all eight cinemas. After signing in
+The demo login is `you@example.test` / `password123`. It follows all
+eight sample cinemas. After signing in
 open `/showings`: a week of listings grouped by day, with Vertigo badged as a
 re-release. The demo user is never created when
 `Rails.env` is production.
@@ -188,8 +188,7 @@ lists are deactivated, never deleted.
 The seeds add the five chains and one cinema each near Hull, so seeding needs
 no network: ODEON Hull (`440`), Vue Hull (`10065`), Cineworld Hull (`40`),
 Everyman York (`X06TJ`) and Showcase Leeds (`X06JK`). Outside production they
-also create `hull@example.test` / `password123`, based at ODEON Hull with a 10
-mile radius and following all five. The demo user doesn't follow them.
+also create `hull@example.test` / `password123`, following all five. The demo user doesn't follow them.
 
 `scrape:all` and `scrape:due` import these chains for real through the gems, so
 they need the network and, for ODEON and Cineworld,

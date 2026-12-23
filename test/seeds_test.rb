@@ -22,14 +22,10 @@ class SeedsTest < ActiveSupport::TestCase
     assert_equal 13, UserCinema.count
   end
 
-  test "the demo user is at The Ritzy and follows every sample cinema" do
+  test "the demo user follows every sample cinema" do
     load SEEDS
     user = User.find_by!(email: "you@example.test")
     assert user.valid_password?("password123")
-    assert_equal 10, user.search_radius_miles
-    assert_equal "SW2 1JG", user.home_postcode
-    ritzy = Cinema.find_by!(site_slug: "the-ritzy")
-    assert_equal [ ritzy.latitude, ritzy.longitude ], [ user.home_latitude, user.home_longitude ]
     assert_equal 8, user.cinemas.count
     assert_equal Cinema.joins(:chain).where(chains: { slug: %w[picturehouse curzon] }).pluck(:id).sort, user.cinemas.pluck(:id).sort
   end
@@ -61,14 +57,10 @@ class SeedsTest < ActiveSupport::TestCase
     assert_equal "ODEON Hull (refined)", hull.name
   end
 
-  test "the Hull user is at ODEON Hull and follows the five cinemas near Hull" do
+  test "the Hull user follows the five cinemas near Hull" do
     load SEEDS
-    hull = Cinema.find_by!(site_slug: "440")
     user = User.find_by!(email: "hull@example.test")
     assert user.valid_password?("password123")
-    assert_equal 10, user.search_radius_miles
-    assert_nil user.home_postcode
-    assert_equal [ hull.latitude, hull.longitude ], [ user.home_latitude, user.home_longitude ]
     assert_equal %w[10065 40 440 X06JK X06TJ], user.cinemas.pluck(:site_slug).sort
   end
 
