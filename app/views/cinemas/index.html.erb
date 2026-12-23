@@ -1,10 +1,11 @@
 <% content_for :title, "Find cinemas" %>
+<% content_for :head, stylesheet_link_tag("leaflet") %>
 
 <h1>Find cinemas</h1>
 
 <p><%= link_to "What's on at your cinemas", showings_path %></p>
 
-<%= form_with url: cinemas_path, method: :get, data: { controller: "location" } do |form| %>
+<%= form_with url: cinemas_path, method: :get, data: { controller: "location", action: "map:pick->location#pick" } do |form| %>
   <%= form.label :q, "Search for location" %>
   <%= form.search_field :q, value: @text, placeholder: "Search for location", data: { location_target: "text" } %>
   <%= form.label :radius, "Radius (miles)" %>
@@ -15,6 +16,8 @@
   <%= form.submit "Search", name: nil %>
   <button type="button" data-action="location#locate">Use my location</button>
   <p data-location-target="problem" role="status"></p>
+  <p>Or click the map to choose a point.</p>
+  <%= tag.div style: "height: 400px", data: { controller: "map", map_latitude_value: @location&.latitude, map_longitude_value: @location&.longitude } %>
 <% end %>
 
 <% if @message %>

@@ -38,6 +38,14 @@ class CinemasPageTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "the map starts at the chosen point, if there is one" do
+    get "/cinemas"
+    assert_select "head link[rel=stylesheet][href*=leaflet]"
+    assert_select "form [data-controller=map]:not([data-map-latitude-value])"
+    get "/cinemas", params: { lat: "53.74", lng: "-0.34" }
+    assert_select "form [data-controller=map][data-map-latitude-value='53.74'][data-map-longitude-value='-0.34']"
+  end
+
   test "a place with one match lists its cinemas with their distances" do
     get "/cinemas", params: { q: "leeds" }
     assert_select "h2", text: "Cinemas within 10 miles of Leeds, England"

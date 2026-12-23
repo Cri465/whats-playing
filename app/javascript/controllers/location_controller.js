@@ -15,6 +15,10 @@ export default class extends Controller {
     )
   }
 
+  pick({ detail: { latitude, longitude } }) {
+    this.search(latitude, longitude, "the chosen point")
+  }
+
   search(latitude, longitude, place) {
     this.textTarget.value = ""
     this.latitudeTarget.value = latitude.toFixed(5)
