@@ -326,6 +326,21 @@ class Showings::ImporterTest < ActiveSupport::TestCase
     def formats = raise("bad formats")
   end
 
+  # Stands in for a TMDB check merging the film away while an import saves.
+  class MergesFilm < Scrapers::ShowingData
+    def formats
+      Film.find_by!(title: "Vertigo").delete
+      super
+    end
+  end
+
+  test "a film merged away during the save gives a failure worth retrying" do
+    merging = MergesFilm.new(cinema_site_slug: "ritzy", raw_title: "Vertigo", starts_at: day(1))
+    run = import(merging, row(raw_title: "Vertigo + Q&A", starts_at: day(2)))
+    assert_equal "failed", run.status
+    assert run.temporary_failure?, run.error_message
+  end
+
   def assert_failed(run, error_class, message)
     assert_equal "failed", run.reload.status
     assert_match(/\A#{Regexp.escape(error_class)}: #{Regexp.escape(message)}.* \(.+:\d+/, run.error_message)

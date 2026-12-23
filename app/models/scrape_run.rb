@@ -3,9 +3,11 @@ class ScrapeRun < ApplicationRecord
   STATUSES = %w[running succeeded failed].freeze
 
   # Failures that may well pass on their own. The chain gems raise HTTP errors as
-  # plain RuntimeErrors, so those are told by their message.
+  # plain RuntimeErrors, so those are told by their message. A missing foreign key
+  # means a film was merged into another while the import was saving.
   TEMPORARY_ERRORS = [ Timeout::Error, EOFError, SocketError, OpenSSL::SSL::SSLError, Errno::ECONNRESET, Errno::ECONNREFUSED,
-                       Errno::EHOSTUNREACH, Errno::ENETUNREACH, ActiveRecord::Deadlocked ].freeze
+                       Errno::EHOSTUNREACH, Errno::ENETUNREACH, ActiveRecord::Deadlocked,
+                       ActiveRecord::InvalidForeignKey ].freeze
   TEMPORARY_HTTP_ERROR = /HTTP error (?:429|5\d\d)\b/
 
   # The exception given to fail!, known only to the process that ran the import.
