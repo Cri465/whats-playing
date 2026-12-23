@@ -217,6 +217,9 @@ busy waits, blocked, and is released when the lock frees. Different cinemas are
 fetched side by side, but save one at a time, because they share titles, films
 and releases.
 
+A failed refresh is logged. One that looks temporary (a dropped connection, a
+timeout, HTTP 429 or 5xx) is tried up to three times in all.
+
 **Triggers.**
 
 - Following a cinema queues it on `within_5_seconds` (not if muted).
