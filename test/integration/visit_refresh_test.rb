@@ -1,14 +1,12 @@
 require "test_helper"
 
 class VisitRefreshTest < ActionDispatch::IntegrationTest
-  include EmptyDatabase
   include ActiveJob::TestHelper
 
   setup do
-    @user = create_user
-    @chain = create_chain
+    @user = users(:jo)
     @cinemas = Array.new(12) do |i|
-      cinema = create_cinema(chain: @chain, site_slug: "c#{i}")
+      cinema = chains(:vue).cinemas.create!(name: "Vue #{i}", site_slug: "c#{i}")
       UserCinema.create!(user: @user, cinema: cinema, created_at: (12 - i).hours.ago)
       cinema
     end

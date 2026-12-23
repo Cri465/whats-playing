@@ -1,7 +1,6 @@
 require "test_helper"
 
 class AuthenticationTest < ActionDispatch::IntegrationTest
-  include EmptyDatabase
   test "the sign in and sign up pages load" do
     get "/users/sign_in"
     assert_response :success
@@ -10,7 +9,7 @@ class AuthenticationTest < ActionDispatch::IntegrationTest
   end
 
   test "a wrong password shows an alert" do
-    user = create_user
+    user = users(:jo)
     post "/users/sign_in", params: { user: { email: user.email, password: "wrong-password" } }
     assert_response :unprocessable_content
     assert_select "[data-flash=alert]"

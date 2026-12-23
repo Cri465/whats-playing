@@ -1,16 +1,15 @@
 require "test_helper"
 
 class FilmReviewsTest < ActionDispatch::IntegrationTest
-  include EmptyDatabase
   setup do
-    @admin = create_user(admin: true)
-    @film = create_film(title: "Solaris", year: nil)
+    @admin = users(:ada)
+    @film = Film.create!(title: "Solaris", year: nil)
     @film.candidates.create!(tmdb_id: "100", title: "Solaris", year: 1972, runtime_minutes: 167, poster_path: "/solaris72.jpg")
     @film.candidates.create!(tmdb_id: "200", title: "Solaris", year: 2002, runtime_minutes: 99)
   end
 
   test "non-admins and signed-out visitors get 404" do
-    [ nil, create_user ].each do |user|
+    [ nil, users(:jo) ].each do |user|
       sign_in user if user
       get admin_film_reviews_path
       assert_response :not_found
@@ -25,12 +24,10 @@ class FilmReviewsTest < ActionDispatch::IntegrationTest
   end
 
   test "lists films awaiting review with their candidates" do
-    odeon = create_chain(name: "ODEON", slug: "odeon-x")
-    cinema = create_cinema(chain: odeon)
-    create_showing(cinema: cinema, release: create_release(film: @film), starts_at: Time.zone.local(2027, 1, 5, 19))
-    rejected = create_film(title: "Rejected Only")
+    Showing.create!(cinema: cinemas(:odeon_hull), release: Release.create!(film: @film, kind: "wide", starts_on: Date.new(2026, 6, 1)), starts_at: Time.zone.local(2027, 1, 5, 19))
+    rejected = Film.create!(title: "Rejected Only", year: 2020)
     rejected.candidates.create!(tmdb_id: "300", title: "Nope", status: "rejected")
-    verified = create_film(title: "Verified One", tmdb_id: "400")
+    verified = Film.create!(title: "Verified One", year: 2020, tmdb_id: "400")
     sign_in @admin
     get admin_film_reviews_path
     assert_response :success
@@ -54,11 +51,11 @@ class FilmReviewsTest < ActionDispatch::IntegrationTest
   end
 
   test "films with showings come first, oldest first" do
-    early = create_film(title: "Early")
-    late = create_film(title: "Late")
+    early = Film.create!(title: "Early", year: 2020)
+    late = Film.create!(title: "Late", year: 2020)
     [ early, late ].each { |f| f.candidates.create!(tmdb_id: "5#{f.id}", title: f.title) }
-    create_showing(release: create_release(film: late), starts_at: 5.days.from_now)
-    create_showing(release: create_release(film: early), starts_at: 2.days.from_now)
+    Showing.create!(cinema: cinemas(:odeon_hull), release: Release.create!(film: late, kind: "wide", starts_on: Date.new(2026, 6, 1)), starts_at: 5.days.from_now)
+    Showing.create!(cinema: cinemas(:odeon_hull), release: Release.create!(film: early, kind: "wide", starts_on: Date.new(2026, 6, 1)), starts_at: 2.days.from_now)
     sign_in @admin
     get admin_film_reviews_path
     assert_equal [ "Early", "Late", "Solaris" ], css_select("section h2").map(&:text)
@@ -176,7 +173,7 @@ class FilmReviewsTest < ActionDispatch::IntegrationTest
   end
 
   test "confirm and dismiss for a film merged away redirect with an alert" do
-    gone = create_film(title: "Gone")
+    gone = Film.create!(title: "Gone", year: 2020)
     gone.destroy!
     sign_in @admin
     assert_no_difference -> { Film.count } do

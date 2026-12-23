@@ -1,19 +1,18 @@
 require "test_helper"
 
 class ShowingsPageTest < ActionDispatch::IntegrationTest
-  include EmptyDatabase
   setup do
-    @user = create_user
-    @cinema = create_cinema(name: "The Ritzy")
+    @user = users(:jo)
+    @cinema = cinemas(:vue_hull)
     @start = 2.days.from_now.in_time_zone.change(hour: 19, min: 30)
   end
 
   # At a cinema @user follows.
   def create_listing(title: "Vertigo", screen_name: "Screen 1", cinema: @cinema, starts_at: @start, release: {}, **attrs)
     @user.follow(cinema)
-    film = create_film(title: title)
-    create_showing(cinema: cinema, starts_at: starts_at, screen_name: screen_name,
-                   release: create_release(film: film, **release), **attrs)
+    film = Film.find_or_create_by!(title: title)
+    release = film.releases.create!(kind: "wide", starts_on: Date.new(2026, 6, 1), **release)
+    Showing.create!(cinema: cinema, starts_at: starts_at, screen_name: screen_name, release: release, **attrs)
   end
 
   test "signed-out visitors are sent to sign in" do
@@ -31,7 +30,7 @@ class ShowingsPageTest < ActionDispatch::IntegrationTest
     assert_select "section[data-day='#{@start.to_date}']" do
       assert_select "li", text: /Vertigo/
       assert_select "li", text: /19:30/
-      assert_select "li", text: /The Ritzy \(Screen 1\)/
+      assert_select "li", text: /Vue Hull \(Screen 1\)/
     end
   end
 
@@ -39,7 +38,7 @@ class ShowingsPageTest < ActionDispatch::IntegrationTest
     create_listing(screen_name: "")
     sign_in @user
     get "/showings"
-    assert_select "li", text: /The Ritzy/
+    assert_select "li", text: /Vue Hull/
     assert_select "li", text: /\(\)/, count: 0
   end
 
@@ -52,18 +51,17 @@ class ShowingsPageTest < ActionDispatch::IntegrationTest
   end
 
   test "only the cinemas you follow are listed" do
-    create_listing
-    elsewhere = create_showing(starts_at: @start, release: create_release(film: create_film(title: "Elsewhere")))
-    create_user.follow(elsewhere.cinema)
+    create_listing(title: "Alien")
+    films(:vertigo).update!(title: "Elsewhere") # at ODEON Hull, which only Sam follows
     sign_in @user
     get "/showings"
-    assert_select "li", text: /Vertigo/
+    assert_select "li", text: /Alien/
     assert_select "li", text: /Elsewhere/, count: 0
   end
 
   test "a user who follows nothing is told so and sees no list or form" do
     create_listing
-    sign_in create_user
+    sign_in users(:ada)
     get "/showings"
     assert_response :success
     assert_select "p", text: /You aren't following any cinemas yet\./
@@ -122,13 +120,15 @@ class ShowingsPageTest < ActionDispatch::IntegrationTest
   end
 
   test "a cinema with a listings url links its name; a non-http url is shown unlinked" do
-    create_listing(title: "Linked", cinema: create_cinema(name: "Linked Cinema", listings_url: "https://cinema.example.com/whats-on"))
-    create_listing(title: "Unsafe", cinema: create_cinema(name: "Unsafe Cinema", listings_url: "javascript:alert(1)"))
+    linked, unsafe = cinemas(:vue_hull, :vue_leeds)
+    linked.update!(listings_url: "https://cinema.example.com/whats-on")
+    unsafe.update!(listings_url: "javascript:alert(1)")
+    [ linked, unsafe ].each { |cinema| create_listing(cinema: cinema) }
     sign_in @user
     get "/showings"
-    assert_select "a[href='https://cinema.example.com/whats-on'][rel='noopener noreferrer']", text: "Linked Cinema"
-    assert_select "a", text: "Unsafe Cinema", count: 0
-    assert_select "li", text: /Unsafe Cinema/
+    assert_select "a[href='https://cinema.example.com/whats-on'][rel='noopener noreferrer']", text: "Vue Hull"
+    assert_select "a", text: "Vue Leeds", count: 0
+    assert_select "li", text: /Vue Leeds/
   end
 
   test "http and https booking URLs get a Book link" do
@@ -210,14 +210,14 @@ class ShowingsPageTest < ActionDispatch::IntegrationTest
   test "the unmatched count shows the number of unmatched titles" do
     FilmAlias.create!(raw_title: "Mystery One")
     FilmAlias.create!(raw_title: "Mystery Two")
-    FilmAlias.create!(raw_title: "Matched", film: create_film)
+    FilmAlias.create!(raw_title: "Matched", film: films(:vertigo))
     sign_in @user
     get "/showings"
     assert_select "[data-unmatched-count]", text: "2"
   end
 
   test "the unmatched count is absent at zero" do
-    FilmAlias.create!(raw_title: "Matched", film: create_film)
+    FilmAlias.create!(raw_title: "Matched", film: films(:vertigo))
     sign_in @user
     get "/showings"
     assert_select "[data-unmatched-count]", count: 0
@@ -229,7 +229,7 @@ class ShowingsPageTest < ActionDispatch::IntegrationTest
     get "/showings"
     assert_select "footer", text: /#{Regexp.escape(credit)}/
     sign_out @user
-    sign_in create_user
+    sign_in users(:sam)
     get "/showings"
     assert_select "footer", text: /#{Regexp.escape(credit)}/
   end

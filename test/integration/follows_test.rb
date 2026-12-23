@@ -1,14 +1,13 @@
 require "test_helper"
 
 class FollowsTest < ActionDispatch::IntegrationTest
-  include EmptyDatabase
   include ActiveJob::TestHelper
 
   RESULTS = "http://www.example.com/cinemas?lat=53.8&lng=-1.55&place=Leeds&radius=10"
 
   setup do
-    @user = create_user
-    @cinema = create_cinema(name: "Vue Leeds", site_slug: "leeds", latitude: 53.80, longitude: -1.55)
+    @user = users(:jo)
+    @cinema = cinemas(:vue_leeds)
     sign_in @user
   end
 
@@ -28,7 +27,7 @@ class FollowsTest < ActionDispatch::IntegrationTest
 
   test "unfollowing takes the cinema off the listings page" do
     @user.follow(@cinema)
-    create_showing(cinema: @cinema, release: create_release(film: create_film(title: "Vertigo")))
+    Showing.create!(cinema: @cinema, release: releases(:vertigo_rerelease), starts_at: 1.day.from_now)
     get "/showings"
     assert_select "li", text: /Vertigo/
 
@@ -49,7 +48,8 @@ class FollowsTest < ActionDispatch::IntegrationTest
 
   test "a cinema we can't fetch, or that doesn't exist, can't be followed" do
     get "/cinemas" # starts the session, which a 404 would not
-    closed = create_cinema(site_slug: "closed", active: false)
+    closed = cinemas(:vue_hull)
+    closed.update!(active: false)
     [ closed.id, 0 ].each do |id|
       post "/cinemas/#{id}/follow"
       assert_response :not_found

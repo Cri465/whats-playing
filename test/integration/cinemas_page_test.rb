@@ -1,16 +1,10 @@
 require "test_helper"
 
 class CinemasPageTest < ActionDispatch::IntegrationTest
-  include EmptyDatabase
   setup do
-    @user = create_user
-    @leeds = create_place(name: "Leeds", area: "City and Borough of Leeds", population: 536_280)
-    @vue = cinema("Vue Leeds", 53.80, -1.55)
-    @far = cinema("Vue Hull", 53.74, -0.34)
+    @user = users(:jo)
     sign_in @user
   end
-
-  def cinema(name, latitude, longitude) = create_cinema(name:, latitude:, longitude:, site_slug: name.parameterize)
 
   def listed = css_select("[data-cinema] [data-name]").map(&:text)
 
@@ -48,15 +42,15 @@ class CinemasPageTest < ActionDispatch::IntegrationTest
   end
 
   test "a place with one match lists its cinemas with their distances" do
-    get "/cinemas", params: { q: "leeds" }
-    assert_select "h2", text: "Cinemas within 10 miles of Leeds, England"
-    assert_equal [ "Vue Leeds" ], listed
-    assert_select "[data-cinema]", text: /0\.3 mi/
-    assert_select "input[name=q][value=leeds]"
+    get "/cinemas", params: { q: "hull" }
+    assert_select "h2", text: "Cinemas within 10 miles of Kingston upon Hull, England"
+    assert_equal [ "Vue Hull", "ODEON Hull" ], listed
+    assert_select "[data-cinema]", text: /Vue Hull.*0\.2 mi/m
+    assert_select "[data-cinema]", text: /ODEON Hull.*0\.7 mi/m
+    assert_select "input[name=q][value=hull]"
   end
 
   test "several matches are offered as links that keep the radius" do
-    create_place(name: "Leeds", area: "Kent", latitude: 51.24677, longitude: 0.60682)
     get "/cinemas", params: { q: "leeds", radius: "80" }
     assert_empty listed
     links = css_select("[data-locations] a")
@@ -64,18 +58,19 @@ class CinemasPageTest < ActionDispatch::IntegrationTest
 
     get links.first["href"]
     assert_select "h2", text: "Cinemas within 80 miles of Leeds, England"
-    assert_equal [ "Vue Leeds", "Vue Hull" ], listed
+    assert_equal [ "Vue Leeds", "ODEON Hull", "Vue Hull" ], listed
   end
 
   test "a chosen point is kept when only the radius changes, and new search text replaces it" do
     get "/cinemas", params: { lat: "53.74", lng: "-0.34", place: "Chosen point" }
-    assert_equal [ "Vue Hull" ], listed
+    assert_equal [ "Vue Hull", "ODEON Hull" ], listed
     assert_select "input[type=hidden][name=lat][value='53.74']"
     assert_select "input[type=hidden][name=lng][value='-0.34']"
     assert_select "input[type=hidden][name=place][value='Chosen point']"
 
-    get "/cinemas", params: { q: "leeds", lat: "53.74", lng: "-0.34", place: "Chosen point" }
-    assert_equal [ "Vue Leeds" ], listed
+    get "/cinemas", params: { q: "hull", lat: "53.80", lng: "-1.55", place: "Chosen point" }
+    assert_select "h2", text: "Cinemas within 10 miles of Kingston upon Hull, England"
+    assert_equal [ "Vue Hull", "ODEON Hull" ], listed
   end
 
   test "a point without a name still works, and a name is shown as plain text" do
@@ -100,8 +95,8 @@ class CinemasPageTest < ActionDispatch::IntegrationTest
     get "/cinemas", params: { q: "HU1 2PQ" }
     assert_response :success
     assert_equal "Postcode search isn't available right now. Try a town or city.", shown_message
-    get "/cinemas", params: { q: "leeds" }
-    assert_equal [ "Vue Leeds" ], listed
+    get "/cinemas", params: { q: "hull" }
+    assert_equal [ "Vue Hull", "ODEON Hull" ], listed
   end
 
   test "a point that can't exist is refused with a message" do
@@ -127,7 +122,7 @@ class CinemasPageTest < ActionDispatch::IntegrationTest
     assert_select "footer a[href='https://creativecommons.org/licenses/by/4.0/']"
     get "/showings"
     assert_select "p", text: "You aren't following any cinemas yet. Find cinemas"
-    @user.follow(@vue)
+    @user.follow(cinemas(:vue_leeds))
     get "/showings"
     assert_select "a[href='/cinemas']", text: "Find cinemas"
   end
@@ -145,12 +140,12 @@ class CinemasPageTest < ActionDispatch::IntegrationTest
 
   test "what was searched for, and where, stays out of the logs" do
     log = logged do
-      get "/cinemas", params: { q: "leeds", radius: "12" }
+      get "/cinemas", params: { q: "hull", radius: "12" }
       get "/cinemas", params: { lat: "53.7412", lng: "-0.3487", place: "My house" }
-      post cinema_follow_path(@vue), headers: { "Referer" => "http://www.example.com/cinemas?lat=53.7412&lng=-0.3487&place=My+house" }
+      post cinema_follow_path(cinemas(:vue_leeds)), headers: { "Referer" => "http://www.example.com/cinemas?lat=53.7412&lng=-0.3487&place=My+house" }
     end
     assert_includes log, "/cinemas"
     assert_match(/radius.*12/, log)
-    [ /leeds/i, /53\.74/, /0\.34/, /my.house/i ].each { |private_detail| assert_no_match(private_detail, log) }
+    [ /hull/i, /53\.74/, /0\.34/, /my.house/i ].each { |private_detail| assert_no_match(private_detail, log) }
   end
 end
