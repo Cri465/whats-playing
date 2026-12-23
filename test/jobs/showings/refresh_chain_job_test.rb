@@ -1,7 +1,6 @@
 require "test_helper"
 
 class Showings::RefreshChainJobTest < ActiveSupport::TestCase
-  include EmptyDatabase
   include ActiveJob::TestHelper
 
   test "runs on the within_1_hour queue" do
@@ -9,10 +8,9 @@ class Showings::RefreshChainJobTest < ActiveSupport::TestCase
   end
 
   test "queues a forced cinema job per followed cinema" do
-    chain = create_chain
-    one = followed(chain, "one")
-    two = followed(chain, "two")
-    create_cinema(chain: chain, site_slug: "unfollowed")
+    chain = chains(:vue)
+    one, two = cinemas(:vue_hull, :vue_leeds).each { |cinema| follow(cinema) }
+    chain.cinemas.create!(name: "Unfollowed", site_slug: "unfollowed")
 
     calls = []
     original = Showings::Importer.method(:call)
@@ -33,9 +31,7 @@ class Showings::RefreshChainJobTest < ActiveSupport::TestCase
   end
 
   test "queues nothing for a chain with no followed cinemas" do
-    chain = create_chain
-    create_cinema(chain: chain, site_slug: "a")
-    assert_no_enqueued_jobs { Showings::RefreshChainJob.perform_now(chain.slug) }
+    assert_no_enqueued_jobs { Showings::RefreshChainJob.perform_now("vue") }
   end
 
   test "ignores an unknown slug" do
@@ -43,17 +39,14 @@ class Showings::RefreshChainJobTest < ActiveSupport::TestCase
   end
 
   test "ignores an inactive chain" do
-    chain = create_chain(active: false)
-    followed(chain, "a")
-    assert_no_enqueued_jobs { Showings::RefreshChainJob.perform_now(chain.slug) }
+    chains(:odeon).update!(active: false)
+    assert_no_enqueued_jobs { Showings::RefreshChainJob.perform_now("odeon") }
   end
 
   private
 
-  def followed(chain, slug)
-    cinema = create_cinema(chain: chain, site_slug: slug)
-    UserCinema.create!(user: create_user, cinema: cinema)
+  def follow(cinema)
+    UserCinema.create!(user: users(:jo), cinema: cinema)
     clear_enqueued_jobs # the follow's own refresh; these tests look only at the chain job's
-    cinema
   end
 end

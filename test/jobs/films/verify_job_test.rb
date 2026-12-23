@@ -1,7 +1,6 @@
 require "test_helper"
 
 class Films::VerifyJobTest < ActiveSupport::TestCase
-  include EmptyDatabase
   include ActiveJob::TestHelper
 
   test "runs on the within_5_minutes queue" do
@@ -32,8 +31,7 @@ class Films::VerifyJobTest < ActiveSupport::TestCase
   Films::Verify.singleton_class.prepend(RaceHolder)
 
   setup do
-    @film = create_film(title: "Vertigo", year: 1958)
-    clear_enqueued_jobs
+    @film = films(:vertigo)
   end
 
   def vertigo(**attrs) = tmdb_movie(id: 426, title: "Vertigo", year: 1958, runtime: 128, **attrs)
@@ -99,16 +97,17 @@ class Films::VerifyJobTest < ActiveSupport::TestCase
   end
 
   test "skips a verified film without calling TMDB" do
-    verified = create_film(title: "Hamlet", year: 1996, tmdb_id: "10549")
+    verified = films(:hamlet)
     fake = FakeTmdb.new
     with_tmdb(fake) { Films::VerifyJob.perform_now(verified) }
     assert_empty fake.calls
   end
 
   test "does nothing for a film merged away" do
-    film = create_film(title: "Alien", year: 1979)
+    film = films(:alien)
     fake = FakeTmdb.new
     with_tmdb(fake) do
+      film.verify
       film.destroy!
       assert_nothing_raised { perform_enqueued_jobs }
     end
@@ -142,7 +141,7 @@ class Films::VerifyJobTest < ActiveSupport::TestCase
   test "retries when a concurrent verification took the tmdb id" do
     fake = FakeTmdb.new(searches: { "Vertigo" => [ vertigo ] })
     holder = nil
-    release = create_release(film: @film)
+    release = Release.create!(film: @film, kind: "wide", starts_on: Date.new(2026, 6, 1))
     with_tmdb(fake) do
       Thread.current[:tmdb_race] = -> { holder = Film.create!(title: "Vertigo (1958)", year: 1958, tmdb_id: "426") }
       assert_enqueued_with(job: Films::VerifyJob) { Films::VerifyJob.perform_now(@film) }

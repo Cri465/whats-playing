@@ -1,7 +1,6 @@
 require "test_helper"
 
 class Showings::RefreshCinemaJobTest < ActiveSupport::TestCase
-  include EmptyDatabase
   include ActiveJob::TestHelper
 
   teardown { @failing_keys&.each { |key| Scrapers::Registry.scrapers.delete(key) } }
@@ -11,37 +10,38 @@ class Showings::RefreshCinemaJobTest < ActiveSupport::TestCase
   end
 
   test "imports only that cinema" do
-    cinema = create_cinema(site_slug: "a")
-    create_cinema(chain: cinema.chain, site_slug: "b")
+    cinema = cinemas(:vue_hull)
     calls = record_imports { Showings::RefreshCinemaJob.perform_now(cinema) }
-    assert_equal [ { chain: cinema.chain, cinemas: [ cinema ] } ], calls
+    assert_equal [ { chain: chains(:vue), cinemas: [ cinema ] } ], calls
   end
 
   test "skips a cinema scraped within the window" do
-    cinema = create_cinema(site_slug: "a", last_scraped_at: 1.minute.ago)
+    cinema = cinemas(:odeon_hull)
+    cinema.update!(last_scraped_at: 1.minute.ago)
     assert_empty record_imports { Showings::RefreshCinemaJob.perform_now(cinema) }
   end
 
   test "force imports even when scraped within the window" do
-    cinema = create_cinema(site_slug: "a", last_scraped_at: 1.minute.ago)
+    cinema = cinemas(:odeon_hull)
+    cinema.update!(last_scraped_at: 1.minute.ago)
     assert_equal 1, record_imports { Showings::RefreshCinemaJob.perform_now(cinema, force: true) }.size
   end
 
   test "does not skip because of refresh_attempted_at" do
-    cinema = create_cinema(site_slug: "a", refresh_attempted_at: 1.minute.ago)
+    cinema = cinemas(:odeon_hull)
+    cinema.update!(refresh_attempted_at: 1.minute.ago)
     assert_equal 1, record_imports { Showings::RefreshCinemaJob.perform_now(cinema) }.size
   end
 
   test "the concurrency key is the cinema" do
-    a = create_cinema(site_slug: "a")
-    b = create_cinema(chain: a.chain, site_slug: "b")
+    a, b = cinemas(:vue_hull, :vue_leeds)
     key = ->(cinema, **kwargs) { Showings::RefreshCinemaJob.new(cinema, **kwargs).concurrency_key }
     assert_equal key.(a), key.(a, force: true)
     assert_not_equal key.(a), key.(b)
   end
 
   test "discards a job whose cinema is gone" do
-    cinema = create_cinema(site_slug: "a")
+    cinema = cinemas(:odeon_hull)
     Showings::RefreshCinemaJob.perform_later(cinema)
     cinema.destroy!
     assert_nothing_raised { perform_enqueued_jobs }
@@ -76,10 +76,10 @@ class Showings::RefreshCinemaJobTest < ActiveSupport::TestCase
 
   # A followed cinema whose chain's scraper raises the error.
   def failing_cinema(error)
-    key = "failing-#{next_builder_number}"
+    key = "failing-#{error.object_id}"
     Scrapers::Registry.register(key, Class.new(Scrapers::Base) { define_method(:fetch_showings) { |*, **| raise error } })
     (@failing_keys ||= []) << key
-    create_cinema(chain: create_chain(scraper_key: key), site_slug: "a").tap { |cinema| create_user.follow(cinema) }
+    cinemas(:odeon_hull).tap { |cinema| cinema.chain.update!(scraper_key: key) }
   end
 
   def capture_log
