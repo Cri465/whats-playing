@@ -9,6 +9,7 @@ class CinemasController < ApplicationController
     @locations = locations
     @location = @locations.first if @locations.one?
     @cinemas = NearbyCinemasQuery.new(latitude: @location.latitude, longitude: @location.longitude, radius: @radius).results if @location
+    @followed_ids = current_user.followed_cinemas.ids
     @message = message
   rescue Postcodes::Error => error
     Rails.logger.error("Postcode lookup failed: #{error.message}")

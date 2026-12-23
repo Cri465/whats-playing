@@ -130,6 +130,7 @@ class CinemasPageTest < ActionDispatch::IntegrationTest
     log = logged do
       get "/cinemas", params: { q: "leeds", radius: "12" }
       get "/cinemas", params: { lat: "53.7412", lng: "-0.3487", place: "My house" }
+      post cinema_follow_path(@vue), headers: { "Referer" => "http://www.example.com/cinemas?lat=53.7412&lng=-0.3487&place=My+house" }
     end
     assert_includes log, "/cinemas"
     assert_match(/radius.*12/, log)

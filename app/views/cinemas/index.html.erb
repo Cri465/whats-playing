@@ -35,6 +35,11 @@
       <li data-cinema>
         <span data-name><%= cinema.name %></span>
         <%= number_with_precision(cinema.distance_miles, precision: 1) %> mi
+        <% if @followed_ids.include?(cinema.id) %>
+          <%= button_to "Unfollow", cinema_follow_path(cinema), method: :delete %>
+        <% else %>
+          <%= button_to "Follow", cinema_follow_path(cinema) %>
+        <% end %>
       </li>
     <% end %>
   </ul>
