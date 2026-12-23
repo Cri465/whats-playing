@@ -1,10 +1,30 @@
 version: 2
+
+# The chain gems are private repos. GEMS_TOKEN must be a Dependabot secret here:
+# Dependabot can't read Actions secrets.
+registries:
+  private-gems:
+    type: git
+    url: https://github.com
+    username: x-access-token
+    password: ${{secrets.GEMS_TOKEN}}
+
 updates:
 - package-ecosystem: bundler
   directory: "/"
+  registries:
+  - private-gems
+  # Bundler runs a Git gem's gemspec to read it. All our Git gems are our own.
+  insecure-external-code-execution: allow
   schedule:
     interval: weekly
   open-pull-requests-limit: 10
+  groups:
+    # One pull request for them all: the gem audit fails while any is unfixed.
+    security:
+      applies-to: security-updates
+      patterns:
+      - "*"
 - package-ecosystem: github-actions
   directory: "/"
   schedule:
