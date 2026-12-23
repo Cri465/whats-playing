@@ -2,6 +2,7 @@ require "test_helper"
 require "rake"
 
 class ScrapeTasksTest < ActiveSupport::TestCase
+  include EmptyDatabase
   setup do
     Rails.application.load_tasks unless Rake::Task.task_defined?("scrape:all")
   end

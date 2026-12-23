@@ -2,6 +2,7 @@ require "test_helper"
 require "rake"
 
 class PlacesTasksTest < ActiveSupport::TestCase
+  include EmptyDatabase
   setup { Rails.application.load_tasks unless Rake::Task.task_defined?("places:import") }
 
   test "places:import aborts with the reason when the download fails, changing nothing" do

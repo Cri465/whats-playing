@@ -1,6 +1,7 @@
 require "test_helper"
 
 class FilmAliasTest < ActiveSupport::TestCase
+  include EmptyDatabase
   test "raw_title is required" do
     film_alias = FilmAlias.new
     assert_not film_alias.valid?

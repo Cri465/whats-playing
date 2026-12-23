@@ -1,0 +1,31 @@
+leeds:
+  geonames_id: 2644688
+  name: Leeds
+  normalized_name: leeds
+  names: [ leeds ]
+  area: City and Borough of Leeds
+  nation: England
+  population: 536280
+  latitude: 53.79648
+  longitude: -1.54785
+
+leeds_kent:
+  geonames_id: 2644689
+  name: Leeds
+  normalized_name: leeds
+  names: [ leeds ]
+  area: Kent
+  nation: England
+  latitude: 51.24677
+  longitude: 0.60682
+
+hull:
+  geonames_id: 2645425
+  name: Kingston upon Hull
+  normalized_name: kingston upon hull
+  names: [ kingston upon hull, hull ]
+  area: City of Kingston upon Hull
+  nation: England
+  population: 314018
+  latitude: 53.7446
+  longitude: -0.33525

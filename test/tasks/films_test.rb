@@ -2,6 +2,7 @@ require "test_helper"
 require "rake"
 
 class FilmsTasksTest < ActiveSupport::TestCase
+  include EmptyDatabase
   include ActiveJob::TestHelper
 
   setup do

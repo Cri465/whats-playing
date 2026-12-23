@@ -1,6 +1,7 @@
 require "test_helper"
 
 class Locations::SearchTest < ActiveSupport::TestCase
+  include EmptyDatabase
   test "a place name gives the matching places as locations" do
     create_place(name: "Leeds", area: "Kent", latitude: 51.24677, longitude: 0.60682)
     create_place(name: "Leeds", population: 536_280)

@@ -1,6 +1,7 @@
 require "test_helper"
 
 class ScrapersBaseTest < ActiveSupport::TestCase
+  include EmptyDatabase
   class Dummy < Scrapers::Base; end
 
   test "ShowingData defaults" do

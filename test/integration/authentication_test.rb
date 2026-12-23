@@ -1,6 +1,7 @@
 require "test_helper"
 
 class AuthenticationTest < ActionDispatch::IntegrationTest
+  include EmptyDatabase
   test "the sign in and sign up pages load" do
     get "/users/sign_in"
     assert_response :success

@@ -1,6 +1,7 @@
 require "test_helper"
 
 class Releases::ResolverTest < ActiveSupport::TestCase
+  include EmptyDatabase
   def resolve(film, date, kind: "wide")
     Releases::Resolver.call(film: film, kind: kind, date: date)
   end

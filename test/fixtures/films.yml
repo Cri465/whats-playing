@@ -1,0 +1,18 @@
+# Showing at ODEON Hull.
+vertigo:
+  title: Vertigo
+  normalized_title: vertigo
+  year: 1958
+
+# No releases or showings.
+alien:
+  title: Alien
+  normalized_title: alien
+  year: 1979
+
+# Verified, with no releases or showings.
+hamlet:
+  title: Hamlet
+  normalized_title: hamlet
+  year: 1996
+  tmdb_id: "10549"

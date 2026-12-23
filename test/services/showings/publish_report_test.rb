@@ -1,6 +1,7 @@
 require "test_helper"
 
 class Showings::PublishReportTest < ActiveSupport::TestCase
+  include EmptyDatabase
   setup do
     # A Monday, 12:00 London.
     travel_to Time.find_zone("London").local(2026, 6, 8, 12, 0)

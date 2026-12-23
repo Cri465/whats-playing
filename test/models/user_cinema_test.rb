@@ -1,6 +1,7 @@
 require "test_helper"
 
 class UserCinemaTest < ActiveSupport::TestCase
+  include EmptyDatabase
   include ActiveJob::TestHelper
 
   test "favourite defaults to false" do

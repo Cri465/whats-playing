@@ -1,6 +1,7 @@
 require "test_helper"
 
 class Showings::ImporterTest < ActiveSupport::TestCase
+  include EmptyDatabase
   class FakeScraper
     attr_reader :cinemas, :from, :to, :open_transactions
 

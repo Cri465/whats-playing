@@ -1,6 +1,7 @@
 require "test_helper"
 
 class ChainTest < ActiveSupport::TestCase
+  include EmptyDatabase
   include ActiveJob::TestHelper
 
   test "name, slug, scraper_key and base_url are required" do

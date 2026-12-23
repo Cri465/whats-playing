@@ -1,6 +1,7 @@
 require "test_helper"
 
 class Cinemas::SyncTest < ActiveSupport::TestCase
+  include EmptyDatabase
   FakeCinema = Struct.new(:id, :name, :adr, :latitude, :longitude, :url, keyword_init: true)
 
   class FakeSource

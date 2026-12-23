@@ -1,6 +1,7 @@
 require "test_helper"
 
 class ScrapersCinebaseChainTest < ActiveSupport::TestCase
+  include EmptyDatabase
   Perf = Struct.new(:cinema_id, :title, :film_name, :film_year, :starting_at, :film_starting_at, :screen_name,
                     :booking_url, :showtime_id, :dimension, :variant, :film_id, :moviexchange_id,
                     :release_date, :runtime_minutes, :certificate, :synopsis, :premium_screen?, keyword_init: true)

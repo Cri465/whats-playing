@@ -3,6 +3,7 @@ require "test_helper"
 # Two imports overlapping on their own database connections, so nothing here can
 # run inside the usual test transaction: teardown deletes what was made.
 class Showings::ConcurrentImportsTest < ActiveSupport::TestCase
+  include EmptyDatabase
   self.use_transactional_tests = false
 
   FakeScraper = Struct.new(:rows) do

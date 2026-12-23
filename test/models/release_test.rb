@@ -1,6 +1,7 @@
 require "test_helper"
 
 class ReleaseTest < ActiveSupport::TestCase
+  include EmptyDatabase
   test "film, kind and starts_on are required" do
     release = Release.new
     assert_not release.valid?

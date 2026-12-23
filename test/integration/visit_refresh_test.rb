@@ -1,6 +1,7 @@
 require "test_helper"
 
 class VisitRefreshTest < ActionDispatch::IntegrationTest
+  include EmptyDatabase
   include ActiveJob::TestHelper
 
   setup do

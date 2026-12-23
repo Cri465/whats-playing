@@ -2,6 +2,7 @@ require "test_helper"
 require "rake"
 
 class RefreshTasksTest < ActiveSupport::TestCase
+  include EmptyDatabase
   setup do
     Rails.application.load_tasks unless Rake::Task.task_defined?("refresh:report")
   end

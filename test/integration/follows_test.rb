@@ -1,6 +1,7 @@
 require "test_helper"
 
 class FollowsTest < ActionDispatch::IntegrationTest
+  include EmptyDatabase
   include ActiveJob::TestHelper
 
   RESULTS = "http://www.example.com/cinemas?lat=53.8&lng=-1.55&place=Leeds&radius=10"

@@ -1,6 +1,7 @@
 require "test_helper"
 
 class FilmCandidateTest < ActiveSupport::TestCase
+  include EmptyDatabase
   def build(film: create_film(title: "Film #{SecureRandom.hex(3)}"), **attrs)
     FilmCandidate.new({ film: film, tmdb_id: "1", title: "Dune" }.merge(attrs))
   end

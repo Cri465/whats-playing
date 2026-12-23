@@ -1,6 +1,7 @@
 require "test_helper"
 
 class Showings::QueueRefreshTest < ActiveSupport::TestCase
+  include EmptyDatabase
   include ActiveJob::TestHelper
 
   test "queues stale cinemas and stamps them" do

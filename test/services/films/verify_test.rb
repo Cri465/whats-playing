@@ -1,6 +1,7 @@
 require "test_helper"
 
 class Films::VerifyTest < ActiveSupport::TestCase
+  include EmptyDatabase
   # One-shot: runs just before the film's validations, after Verify has looked for a holder of
   # the tmdb id. A no-op unless Thread.current[:before_validation_hook] is set.
   Film.before_validation do

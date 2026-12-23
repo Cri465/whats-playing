@@ -1,6 +1,7 @@
 require "test_helper"
 
 class ScrapeRunTest < ActiveSupport::TestCase
+  include EmptyDatabase
   test "a chain is required" do
     run = ScrapeRun.new(status: "running")
     assert_not run.valid?

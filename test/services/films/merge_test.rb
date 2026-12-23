@@ -1,6 +1,7 @@
 require "test_helper"
 
 class Films::MergeTest < ActiveSupport::TestCase
+  include EmptyDatabase
   setup do
     @from = create_film(title: "Elf", year: nil)
     @into = create_film(title: "Elf", year: 2003, tmdb_id: "10719")

@@ -1,6 +1,7 @@
 require "test_helper"
 
 class FilmReviewsTest < ActionDispatch::IntegrationTest
+  include EmptyDatabase
   setup do
     @admin = create_user(admin: true)
     @film = create_film(title: "Solaris", year: nil)

@@ -1,6 +1,7 @@
 require "test_helper"
 
 class PlaceTest < ActiveSupport::TestCase
+  include EmptyDatabase
   test "normalize_name ignores case, accents and punctuation" do
     { "Stoke-on-Trent" => "stoke on trent", "King's Lynn" => "kings lynn", "King\u2019s Lynn" => "kings lynn",
       "Ynys M\u00F4n" => "ynys mon", "  St. Albans " => "st albans", "100%_\0" => "100", nil => "" }.each do |text, expected|

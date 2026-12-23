@@ -1,6 +1,7 @@
 require "test_helper"
 
 class Films::RetryUnverifiedJobTest < ActiveSupport::TestCase
+  include EmptyDatabase
   include ActiveJob::TestHelper
 
   test "runs on the within_1_day queue" do

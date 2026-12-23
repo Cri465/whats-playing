@@ -1,6 +1,7 @@
 require "test_helper"
 
 class FilmIdentifierTest < ActiveSupport::TestCase
+  include EmptyDatabase
   test "requires film, scheme and value" do
     identifier = FilmIdentifier.new
     assert_not identifier.valid?

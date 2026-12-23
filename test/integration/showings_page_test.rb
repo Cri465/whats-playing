@@ -1,6 +1,7 @@
 require "test_helper"
 
 class ShowingsPageTest < ActionDispatch::IntegrationTest
+  include EmptyDatabase
   setup do
     @user = create_user
     @cinema = create_cinema(name: "The Ritzy")

@@ -1,0 +1,18 @@
+odeon:
+  name: ODEON
+  slug: odeon
+  scraper_key: odeon
+  base_url: https://www.odeon.co.uk
+
+vue:
+  name: Vue
+  slug: vue
+  scraper_key: vue
+  base_url: https://www.myvue.com
+
+# Reads scrapes/curzon.json instead of a website.
+curzon:
+  name: Curzon
+  slug: curzon
+  scraper_key: fixture
+  base_url: https://www.curzon.com

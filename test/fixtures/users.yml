@@ -1,0 +1,17 @@
+# Everyone's password is password123.
+
+# An admin, who follows nothing.
+ada:
+  email: ada@example.com
+  encrypted_password: <%= Devise::Encryptor.digest(User, "password123") %>
+  admin: true
+
+# Follows ODEON Hull.
+sam:
+  email: sam@example.com
+  encrypted_password: <%= Devise::Encryptor.digest(User, "password123") %>
+
+# Follows nothing.
+jo:
+  email: jo@example.com
+  encrypted_password: <%= Devise::Encryptor.digest(User, "password123") %>

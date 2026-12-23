@@ -1,6 +1,7 @@
 require "test_helper"
 
 class Showings::RefreshChainJobTest < ActiveSupport::TestCase
+  include EmptyDatabase
   include ActiveJob::TestHelper
 
   test "runs on the within_1_hour queue" do

@@ -1,6 +1,7 @@
 require "test_helper"
 
 class CinemaTest < ActiveSupport::TestCase
+  include EmptyDatabase
   include ActiveJob::TestHelper
 
   test "chain and name are required" do

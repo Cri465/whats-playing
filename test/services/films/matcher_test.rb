@@ -1,6 +1,7 @@
 require "test_helper"
 
 class Films::MatcherTest < ActiveSupport::TestCase
+  include EmptyDatabase
   setup { @chain = create_chain }
 
   def match(raw_title, film_data: nil) = Films::Matcher.call(raw_title: raw_title, chain: @chain, film_data: film_data)

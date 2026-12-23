@@ -1,6 +1,7 @@
 require "test_helper"
 
 class CinemasPageTest < ActionDispatch::IntegrationTest
+  include EmptyDatabase
   setup do
     @user = create_user
     @leeds = create_place(name: "Leeds", area: "City and Borough of Leeds", population: 536_280)

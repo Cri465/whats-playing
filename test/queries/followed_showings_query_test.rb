@@ -1,6 +1,7 @@
 require "test_helper"
 
 class FollowedShowingsQueryTest < ActiveSupport::TestCase
+  include EmptyDatabase
   setup { @user = create_user }
 
   def query(**options)

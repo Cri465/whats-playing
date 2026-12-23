@@ -1,6 +1,7 @@
 require "test_helper"
 
 class ScrapersSampleListingsTest < ActiveSupport::TestCase
+  include EmptyDatabase
   PICTUREHOUSE = %w[the-ritzy clapham-picturehouse hackney-picturehouse crouch-end-picturehouse].freeze
   CURZON = %w[soho bloomsbury mayfair aldgate].freeze
 

@@ -1,6 +1,7 @@
 require "test_helper"
 
 class NearbyCinemasQueryTest < ActiveSupport::TestCase
+  include EmptyDatabase
   # Leicester Square; the cinemas below are roughly 1 and 19 miles away.
   LAT = 51.5114
   LON = -0.1281

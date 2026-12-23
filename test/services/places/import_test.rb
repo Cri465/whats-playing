@@ -1,6 +1,7 @@
 require "test_helper"
 
 class Places::ImportTest < ActiveSupport::TestCase
+  include EmptyDatabase
   AREAS = "GB.ENG.H3\tCity and Borough of Leeds\tLeeds\t1\nGB.ENG.G5\tKent\tKent\t2\n"
   NATIONS = "GB.ENG\tEngland\tEngland\t1\nGB.NIR\tNorthern Ireland\tNorthern Ireland\t2\n"
 

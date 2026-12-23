@@ -1,6 +1,7 @@
 require "test_helper"
 
 class ScrapersRegistryTest < ActiveSupport::TestCase
+  include EmptyDatabase
   class Fake < Scrapers::Base; end
 
   setup { @original = Scrapers::Registry.scrapers.dup }

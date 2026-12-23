@@ -1,6 +1,7 @@
 require "test_helper"
 
 class SeedsTest < ActiveSupport::TestCase
+  include EmptyDatabase
   SEEDS = Rails.root.join("db/seeds.rb")
 
   def with_env(name)

@@ -1,6 +1,7 @@
 require "test_helper"
 
 class ShowingTest < ActiveSupport::TestCase
+  include EmptyDatabase
   test "release, cinema and starts_at are required" do
     showing = Showing.new
     assert_not showing.valid?

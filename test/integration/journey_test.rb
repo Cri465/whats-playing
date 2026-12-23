@@ -3,6 +3,7 @@ require "rake"
 
 # The whole path: follow cinemas, scrape, sign in, see a week of listings.
 class JourneyTest < ActionDispatch::IntegrationTest
+  include EmptyDatabase
   setup do
     Rails.application.load_tasks unless Rake::Task.task_defined?("scrape:all")
     @user = create_user(email: "you@example.test")

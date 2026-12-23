@@ -2,6 +2,7 @@ ENV["RAILS_ENV"] ||= "test"
 require_relative "../config/environment"
 require "rails/test_help"
 require_relative "support/builders"
+require_relative "support/empty_database"
 require_relative "support/network_guard"
 require_relative "support/fake_tmdb"
 require_relative "support/fixture_scraper"
@@ -10,6 +11,13 @@ module ActiveSupport
   class TestCase
     # Run tests in parallel with specified workers
     parallelize(workers: :number_of_processors)
+
+    # Loading fixtures in any order, and Rails' own check of their foreign keys,
+    # need a PostgreSQL superuser, which a developer's user may not be. So load
+    # parents first; FixturesTest checks that every parent exists.
+    ActiveRecord.verify_foreign_keys_for_fixtures = false
+    fixtures :all
+    self.fixture_table_names = %w[chains films users] | fixture_table_names
 
     include Builders
     include TmdbHelpers

@@ -1,0 +1,32 @@
+# None of these has ever been scraped.
+odeon_hull:
+  chain: odeon
+  name: ODEON Hull
+  site_slug: "440"
+  address: Kingston Park, Kingston Street, Hull
+  latitude: 53.737
+  longitude: -0.3447
+
+vue_hull:
+  chain: vue
+  name: Vue Hull
+  site_slug: "10065"
+  address: Princes Quay Shopping Centre, Princess Quay, Hull, HU1 2PQ
+  latitude: 53.74226
+  longitude: -0.33942
+
+vue_leeds:
+  chain: vue
+  name: Vue Leeds
+  site_slug: "10032"
+  address: The Light, The Headrow, Leeds, LS1 8TL
+  latitude: 53.80027
+  longitude: -1.5454
+
+curzon_soho:
+  chain: curzon
+  name: Curzon Soho
+  site_slug: soho
+  address: 99 Shaftesbury Avenue, London, W1D 5DY
+  latitude: 51.51278
+  longitude: -0.13109

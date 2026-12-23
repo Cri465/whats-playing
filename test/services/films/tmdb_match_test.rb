@@ -1,6 +1,7 @@
 require "test_helper"
 
 class Films::TmdbMatchTest < ActiveSupport::TestCase
+  include EmptyDatabase
   def match(film, searches)
     @fake = FakeTmdb.new(searches: searches)
     Films::TmdbMatch.call(film, client: @fake)

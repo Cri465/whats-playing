@@ -1,6 +1,7 @@
 require "test_helper"
 
 class Showings::RefreshCinemaJobTest < ActiveSupport::TestCase
+  include EmptyDatabase
   include ActiveJob::TestHelper
 
   teardown { @failing_keys&.each { |key| Scrapers::Registry.scrapers.delete(key) } }

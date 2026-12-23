@@ -1,6 +1,7 @@
 require "test_helper"
 
 class UserFilmTest < ActiveSupport::TestCase
+  include EmptyDatabase
   test "a user watchlists a film once" do
     user = create_user
     film = create_film

@@ -1,6 +1,7 @@
 require "test_helper"
 
 class Films::VerifyJobTest < ActiveSupport::TestCase
+  include EmptyDatabase
   include ActiveJob::TestHelper
 
   test "runs on the within_5_minutes queue" do

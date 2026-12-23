@@ -3,6 +3,7 @@ require "tmpdir"
 require "socket"
 
 class ScrapersFixtureTest < ActiveSupport::TestCase
+  include EmptyDatabase
   setup do
     @root = Pathname(Dir.mktmpdir)
     @chain = create_chain(slug: "demo", base_url: "https://demo.example.com")

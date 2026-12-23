@@ -1,6 +1,7 @@
 require "test_helper"
 
 class FilmTest < ActiveSupport::TestCase
+  include EmptyDatabase
   include ActiveJob::TestHelper
 
   test "verified and unverified scopes split films by tmdb_id" do
