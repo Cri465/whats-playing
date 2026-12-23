@@ -212,7 +212,9 @@ each chain's times from it, replacing the 3-hourly entries.
 
 A chain refresh queues one forced `Showings::RefreshCinemaJob` per cinema with
 followers. Each cinema is locked while it refreshes, so a job that finds it
-busy waits, blocked, and is released when the lock frees.
+busy waits, blocked, and is released when the lock frees. Different cinemas are
+fetched side by side, but save one at a time, because they share titles, films
+and releases.
 
 **Triggers.**
 

@@ -3,6 +3,8 @@ module Showings
   # to a film and release, and saves it.
   class Importer
     WINDOW_DAYS = 14
+    # Any fixed number, used for no other advisory lock.
+    SAVE_LOCK = 20_261_223
 
     # cinemas, when given, only narrows the cinemas it would fetch anyway.
     def self.call(chain:, scraper: nil, cinemas: nil) = new(chain, scraper, cinemas).call
@@ -16,7 +18,10 @@ module Showings
     def call
       @run = @chain.scrape_runs.create!(status: "running", started_at: Time.current)
       rows = fetch
-      ActiveRecord::Base.transaction { import(rows) }
+      ActiveRecord::Base.transaction do
+        wait_for_other_imports
+        import(rows)
+      end
       @run.succeed!
       @run
     rescue StandardError, NotImplementedError => e
@@ -37,6 +42,13 @@ module Showings
 
       scraper = @scraper || Scrapers::Registry.for(@chain)
       scraper.fetch_showings(@cinemas, from: from, to: @to)
+    end
+
+    # Imports share titles, films and releases, even across chains, and can't see
+    # what another is still adding. So they save one at a time: the lock is held
+    # until the transaction ends.
+    def wait_for_other_imports
+      ActiveRecord::Base.connection.execute("SELECT pg_advisory_xact_lock(#{SAVE_LOCK})")
     end
 
     def import(rows)
