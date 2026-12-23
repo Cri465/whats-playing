@@ -127,4 +127,48 @@ class ShowingTest < ActiveSupport::TestCase
   test "saving an existing showing again is valid" do
     assert create_showing(screen_name: "Screen 1").valid?
   end
+
+  test "premium is only showings on a premium screen" do
+    premium = create_showing(premium_screen: true)
+    create_showing
+
+    assert_equal [ premium ], Showing.premium.to_a
+  end
+
+  test "of_film takes in every release of the film and no other film's" do
+    film = create_film(title: "Dune")
+    wide = create_showing(release: create_release(film: film, kind: "wide"))
+    preview = create_showing(release: create_release(film: film, kind: "preview"))
+    create_showing(release: create_release(film: create_film(title: "Heat")))
+
+    assert_equal [ wide, preview ].to_set, Showing.of_film(film).to_set
+  end
+
+  test "next_per_cinema is each cinema's earliest upcoming showing, soonest first" do
+    release = create_release
+    slow, quick = create_cinema, create_cinema
+    slow_next = create_showing(release: release, cinema: slow, starts_at: 2.days.from_now)
+    create_showing(release: release, cinema: slow, starts_at: 3.days.from_now)
+    quick_next = create_showing(release: release, cinema: quick, starts_at: 1.day.from_now)
+    create_showing(release: release, cinema: quick, starts_at: 1.hour.ago)
+    create_showing(release: release, cinema: quick, starts_at: 1.hour.from_now, withdrawn_at: Time.current)
+
+    assert_equal [ quick_next, slow_next ], Showing.next_per_cinema.to_a
+  end
+
+  test "next_per_cinema picks from the showings it is chained on" do
+    release, cinema = create_release, create_cinema
+    create_showing(release: release, cinema: cinema, starts_at: 1.day.from_now)
+    premium = create_showing(release: release, cinema: cinema, starts_at: 2.days.from_now, premium_screen: true)
+
+    assert_equal [ premium ], Showing.premium.order(starts_at: :desc).next_per_cinema.to_a
+  end
+
+  test "next_per_cinema gives one showing when two screens start together" do
+    release, cinema, start = create_release, create_cinema, 1.day.from_now
+    first = create_showing(release: release, cinema: cinema, starts_at: start, screen_name: "Screen 1")
+    create_showing(release: release, cinema: cinema, starts_at: start, screen_name: "Screen 2")
+
+    assert_equal [ first ], Showing.next_per_cinema.to_a
+  end
 end

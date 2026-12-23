@@ -283,6 +283,48 @@ class CinemaTest < ActiveSupport::TestCase
     freeze_time { assert_not create_cinema(refresh_attempted_at: 1.minute.ago).scraped_within_window? }
   end
 
+  test "next_showing is this cinema's earliest upcoming showing, premium or not" do
+    cinema = create_cinema
+    release = create_release(film: create_film(title: "Dune"))
+    other_release = create_release(film: create_film(title: "Heat"))
+    create_showing(release: release, cinema: cinema, starts_at: 1.hour.ago)
+    create_showing(release: release, cinema: cinema, starts_at: 1.hour.from_now, withdrawn_at: Time.current)
+    create_showing(release: release, cinema: create_cinema, starts_at: 1.hour.from_now)
+    other_film = create_showing(release: other_release, cinema: cinema, starts_at: 1.day.from_now, premium_screen: true)
+    ordinary = create_showing(release: release, cinema: cinema, starts_at: 2.days.from_now)
+    premium = create_showing(release: release, cinema: cinema, starts_at: 3.days.from_now, premium_screen: true)
+
+    assert_equal ordinary, cinema.next_showing(release.film)
+    assert_equal premium, cinema.next_showing(release.film, premium: true)
+    assert_equal other_film, cinema.next_showing
+  end
+
+  test "next_showing is nil when there is none" do
+    assert_nil create_cinema.next_showing
+  end
+
+  test "next_premium_showing is this cinema's earliest premium showing of the film" do
+    cinema = create_cinema
+    release = create_release(film: create_film(title: "Dune"))
+    other_release = create_release(film: create_film(title: "Heat"))
+    create_showing(release: release, cinema: cinema, starts_at: 1.day.from_now)
+    create_showing(release: release, cinema: create_cinema, starts_at: 1.day.from_now, premium_screen: true)
+    other_film = create_showing(release: other_release, cinema: cinema, starts_at: 2.days.from_now, premium_screen: true)
+    expected = create_showing(release: release, cinema: cinema, starts_at: 3.days.from_now, premium_screen: true)
+    create_showing(release: release, cinema: cinema, starts_at: 4.days.from_now, premium_screen: true)
+
+    assert_equal expected, cinema.next_premium_showing(release.film)
+    assert_equal other_film, cinema.next_premium_showing
+  end
+
+  test "next_premium_showing is nil when there is none" do
+    cinema = create_cinema
+    showing = create_showing(cinema: cinema)
+    create_showing(cinema: cinema, release: showing.release, starts_at: 1.hour.ago, premium_screen: true)
+
+    assert_nil cinema.next_premium_showing(showing.release.film)
+  end
+
   private
 
   def create_followed_cinema(muted: false, **attrs)

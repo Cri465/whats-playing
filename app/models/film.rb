@@ -37,6 +37,18 @@ class Film < ApplicationRecord
 
   def first_showing = releases.flat_map(&:showings).min_by(&:starts_at)
 
+  # The next showing at each cinema that has one, soonest first. Any screen
+  # counts unless premium is true. cinemas narrows it, for example to
+  # user.followed_cinemas.
+  def next_showings(cinemas: Cinema.all, premium: false)
+    listed = Cinema.active.joins(:chain).merge(Chain.active)
+    showings = Showing.of_film(self).where(cinema: listed).where(cinema: cinemas)
+    showings = showings.premium if premium
+    showings.next_per_cinema.preload(:cinema)
+  end
+
+  def next_premium_showings(cinemas: Cinema.all) = next_showings(cinemas:, premium: true)
+
   private
 
   def set_normalized_title

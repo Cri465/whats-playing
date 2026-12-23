@@ -234,6 +234,25 @@ first appeared in each. A `0` means the slot was fetched and nothing new appeare
 it was never fetched. Each cinema's first import is left out, as it brings
 in everything at once (`cinemas.first_scraped_at`).
 
+## Premium screens
+
+`showings.premium_screen` is true on a chain's premium screens: IMAX, iSense,
+Dolby and XL (ODEON), EPIC (Vue), Superscreen (Cineworld) and XPlus (Showcase).
+Each chain's gem decides, through cinebase's `premium_screen?`. 4DX, ScreenX and
+Infinity Vision don't count, and Everyman labels none.
+
+```ruby
+cinema.next_showing(film)               # one cinema's next on any screen, or nil; film is optional
+cinema.next_premium_showing(film)       # the same, premium screens only
+film.next_showings                      # each cinema's next on any screen, soonest first
+film.next_premium_showings              # the same, premium screens only
+film.next_premium_showings(cinemas: user.followed_cinemas)
+Showing.premium.of_film(film).next_per_cinema   # the scopes underneath
+ShowingsNearQuery.new(latitude:, longitude:, film:, premium: true).results
+```
+
+They only know what has been imported: followed cinemas, up to 14 days ahead.
+
 ## TMDB
 
 Films are checked against TMDB. Put a read access token in the credentials

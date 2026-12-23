@@ -38,6 +38,17 @@ class Cinema < ApplicationRecord
       .where("cinemas.refresh_attempted_at IS NULL OR cinemas.refresh_attempted_at <= ?::timestamp - chains.refresh_window_minutes * INTERVAL '1 minute'", now)
   }
 
+  # The next showing here, of the film if one is given, or nil when none is
+  # known yet. Any screen counts unless premium is true.
+  def next_showing(film = nil, premium: false)
+    upcoming = showings.live.upcoming
+    upcoming = upcoming.of_film(film) if film
+    upcoming = upcoming.premium if premium
+    upcoming.order(:starts_at, :id).first
+  end
+
+  def next_premium_showing(film = nil) = next_showing(film, premium: true)
+
   def scraped_within_window?(now = Time.current)
     last_scraped_at.present? && last_scraped_at > now - chain.refresh_window_minutes.minutes
   end

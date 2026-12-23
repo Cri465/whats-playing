@@ -3,12 +3,14 @@
 class ShowingsNearQuery
   attr_reader :radius, :days, :kinds
 
-  def initialize(latitude:, longitude:, radius: 10, from: Date.current, days: 7, kinds: nil, user: nil)
+  def initialize(latitude:, longitude:, radius: 10, from: Date.current, days: 7, kinds: nil, user: nil, film: nil, premium: false)
     @latitude = latitude
     @longitude = longitude
     @radius = whole_number(radius, default: 10, range: 1..500)
     @from = from
     @user = user
+    @film = film
+    @premium = premium
     @days = whole_number(days, default: 7, range: 1..90)
     @kinds = Array(kinds).map(&:to_s).select { |kind| Release::KINDS.include?(kind) }.presence
   end
@@ -24,6 +26,8 @@ class ShowingsNearQuery
       .then { |scope| @user ? scope.where.not(muted_by_user.arel.exists) : scope }
       .where(starts_at: window)
       .then { |scope| kinds ? scope.joins(:release).where(releases: { kind: kinds }) : scope }
+      .then { |scope| @film ? scope.of_film(@film) : scope }
+      .then { |scope| @premium ? scope.premium : scope }
       .where(Arel.sql(distance_sql).lteq(radius))
       .select("showings.*", "#{distance_sql} AS distance_miles")
       .order(:starts_at, Arel.sql(distance_sql))

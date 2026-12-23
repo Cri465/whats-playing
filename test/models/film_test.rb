@@ -191,4 +191,51 @@ class FilmTest < ActiveSupport::TestCase
     loaded = Film.includes(releases: :showings).find(film.id)
     assert_no_queries { loaded.first_showing }
   end
+
+  test "next_showings gives each cinema's next one on any screen, soonest first" do
+    film = create_film(title: "Alien", year: 1979)
+    release = create_release(film: film)
+    slow, quick = create_cinema, create_cinema
+    slow_next = create_showing(release: release, cinema: slow, starts_at: 3.days.from_now, premium_screen: true)
+    quick_next = create_showing(release: release, cinema: quick, starts_at: 1.day.from_now)
+    quick_premium = create_showing(release: release, cinema: quick, starts_at: 2.days.from_now, premium_screen: true)
+
+    assert_equal [ quick_next, slow_next ], film.next_showings.to_a
+    assert_equal [ quick_premium, slow_next ], film.next_showings(premium: true).to_a
+    assert_equal [ slow_next ], film.next_showings(cinemas: Cinema.where(id: slow)).to_a
+  end
+
+  test "next_premium_showings gives each cinema's next one, soonest first" do
+    film = create_film(title: "Alien", year: 1979)
+    release = create_release(film: film)
+    slow, quick = create_cinema, create_cinema
+    slow_next = create_showing(release: release, cinema: slow, starts_at: 3.days.from_now, premium_screen: true)
+    create_showing(release: release, cinema: slow, starts_at: 4.days.from_now, premium_screen: true)
+    create_showing(release: release, cinema: quick, starts_at: 1.day.from_now)
+    quick_next = create_showing(release: release, cinema: quick, starts_at: 2.days.from_now, premium_screen: true)
+    create_showing(release: create_release(film: create_film(title: "Heat")), cinema: create_cinema, premium_screen: true)
+
+    assert_equal [ quick_next, slow_next ], film.next_premium_showings.to_a
+  end
+
+  test "next_premium_showings can be limited to a user's followed cinemas" do
+    film = create_film(title: "Alien", year: 1979)
+    release = create_release(film: film)
+    user = create_user
+    followed = create_cinema
+    user.follow(followed)
+    expected = create_showing(release: release, cinema: followed, premium_screen: true)
+    create_showing(release: release, cinema: create_cinema, premium_screen: true)
+
+    assert_equal [ expected ], film.next_premium_showings(cinemas: user.followed_cinemas).to_a
+  end
+
+  test "next_premium_showings leaves out inactive cinemas and chains" do
+    film = create_film(title: "Alien", year: 1979)
+    release = create_release(film: film)
+    create_showing(release: release, cinema: create_cinema(active: false), premium_screen: true)
+    create_showing(release: release, cinema: create_cinema(chain: create_chain(active: false)), premium_screen: true)
+
+    assert_empty film.next_premium_showings
+  end
 end

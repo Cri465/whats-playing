@@ -188,4 +188,24 @@ class ShowingsNearQueryTest < ActiveSupport::TestCase
     assert_equal [ earlier, late_utc ], by_day[Date.new(2026, 7, 1)]
     assert_equal [ next_day ], by_day[Date.new(2026, 7, 2)]
   end
+
+  test "premium: true gives only premium screens" do
+    cinema = cinema_at(51.5200, -0.1000)
+    ordinary = create_showing(cinema: cinema)
+    premium = create_showing(cinema: cinema, premium_screen: true)
+
+    assert_equal [ premium ], query(premium: true).results.to_a
+    assert_equal [ ordinary, premium ].to_set, query.results.to_set
+  end
+
+  test "film: gives only that film, and combines with kinds and premium" do
+    cinema = cinema_at(51.5200, -0.1000)
+    film = create_film(title: "Dune")
+    wide = create_showing(cinema: cinema, release: create_release(film: film, kind: "wide"), premium_screen: true)
+    preview = create_showing(cinema: cinema, release: create_release(film: film, kind: "preview"))
+    create_showing(cinema: cinema, release: release_of("wide"), premium_screen: true)
+
+    assert_equal [ wide, preview ].to_set, query(film: film).results.to_set
+    assert_equal [ wide ], query(film: film, premium: true, kinds: "wide").results.to_a
+  end
 end
