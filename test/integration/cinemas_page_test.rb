@@ -114,4 +114,25 @@ class CinemasPageTest < ActionDispatch::IntegrationTest
     get "/showings"
     assert_select "a[href='/cinemas']", text: "Find cinemas"
   end
+
+  # Everything Rails logs while the block runs.
+  def logged
+    output = StringIO.new
+    logger = ActiveSupport::Logger.new(output, level: :info)
+    Rails.logger.broadcast_to(logger)
+    yield
+    output.string
+  ensure
+    Rails.logger.stop_broadcasting_to(logger)
+  end
+
+  test "what was searched for, and where, stays out of the logs" do
+    log = logged do
+      get "/cinemas", params: { q: "leeds", radius: "12" }
+      get "/cinemas", params: { lat: "53.7412", lng: "-0.3487", place: "My house" }
+    end
+    assert_includes log, "/cinemas"
+    assert_match(/radius.*12/, log)
+    [ /leeds/i, /53\.74/, /0\.34/, /my.house/i ].each { |private_detail| assert_no_match(private_detail, log) }
+  end
 end
