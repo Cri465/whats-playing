@@ -7,8 +7,8 @@ them by day, with the special screenings badged and filterable.
 
 ODEON, Vue, Cineworld, Everyman and Showcase are read through gems (see
 "Chains" below). Jobs run in Solid Queue
-(start the worker with `bin/jobs`), but the cinemas you follow are set through
-seeds or the console, not a screen.
+(start the worker with `bin/jobs`). The pages are plain prototypes until the
+interface is designed.
 
 Ruby 4.0.10, Rails 8.1, PostgreSQL, Devise.
 
@@ -20,7 +20,9 @@ contrib package). Then:
 
 ```sh
 bin/setup --skip-server   # bundle install, then db:prepare (creates and loads the schema)
-bin/rails db:seed         # 5 chains, 5 cinemas near Hull, and a dev user
+bin/rails db:seed         # 5 chains, 5 cinemas near Hull, a few places and a dev user
+bin/rails cinemas:sync    # every cinema of the five chains (needs the network)
+bin/rails places:import   # every UK place to search for (needs the network)
 bin/rails scrape:all      # imports the followed cinemas (needs the network, see "Chains")
 bin/dev                   # starts the server on http://localhost:3000
 bin/jobs                  # in a second terminal: runs background jobs
@@ -52,6 +54,7 @@ bin/rails scrape:due        # import the cinemas due for a refresh, one line per
 bin/rails 'scrape:due[vue,odeon]'  # the same, for just those chains
 bin/rails cinemas:sync      # refresh every gem chain's cinemas (needs the network)
 bin/rails 'cinemas:sync[vue]' # refresh just the chains named
+bin/rails places:import     # refresh the UK places people can search for
 bin/rails refresh:report    # when each gem chain's new showings appeared (see "Refreshes")
 bin/rails films:verify_all  # queue a TMDB lookup for every unverified film (needs bin/jobs)
 ```
@@ -105,10 +108,19 @@ so its rows aren't counted at all.
   its changes so good listings aren't lost.
 - `app/queries/followed_showings_query.rb`: the showings at the cinemas a user
   follows, by days and kind.
-- `app/controllers/showings_controller.rb` and `app/views/showings/`: the page.
+- `app/queries/nearby_cinemas_query.rb`: the cinemas within a radius of a point.
+  The only place the distance SQL is used.
+- `app/services/locations/search.rb`: what someone typed, as points to search
+  around: places from the `places` table, postcodes from `app/services/postcodes/`.
+- `app/services/places/`: downloads and imports the places.
+- `app/controllers/showings_controller.rb` and `app/views/showings/`: the
+  listings page.
+- `app/controllers/cinemas_controller.rb`, `follows_controller.rb` and
+  `app/views/cinemas/`: finding and following cinemas. The browser side is
+  `location_controller.js` and `map_controller.js`.
 - `app/controllers/admin/`: the admin pages, so far the list of films awaiting
   a choice between TMDB candidates.
-- `lib/tasks/scrape.rake`, `lib/tasks/cinemas.rake`, `lib/tasks/films.rake`, `lib/tasks/refresh.rake`: the tasks above.
+- `lib/tasks/scrape.rake`, `lib/tasks/cinemas.rake`, `lib/tasks/films.rake`, `lib/tasks/places.rake`, `lib/tasks/refresh.rake`: the tasks above.
 
 ## Adding a chain
 
@@ -179,6 +191,35 @@ five.
 `scrape:all` and `scrape:due` import these chains for real through the gems, so
 they need the network and, for ODEON and Cineworld,
 curl-impersonate.
+
+## Finding and following cinemas
+
+`/cinemas` finds cinemas around a location, and `/showings` lists what's on at
+the ones you follow. Following is the only choice a user makes about a cinema.
+
+A location comes from the search box, the browser, or a click on the map:
+
+- **Places** (towns, cities, villages, districts) are searched in our own `places`
+  table: exact names first, then longer ones, then close spellings, each largest
+  first. `places:import` fills it from [GeoNames](https://www.geonames.org/) (CC BY
+  4.0, credited on the page). Run it once, then once or twice a year; a failed
+  import changes nothing.
+- **Postcodes**, whole or just the first half (`HU1`), are looked up on
+  [postcodes.io](https://postcodes.io/), which needs no key. Place search still
+  works when it's down.
+- **The browser** shares a location only over HTTPS or on localhost.
+- **The map** is Leaflet (vendored) with OpenStreetMap's public tiles, whose policy
+  allows light use only.
+
+The location stays in the page address. It is never saved, and is filtered from
+the logs.
+
+```ruby
+Locations::Search.call("leeds")                      # up to 10 Locations; raises Postcodes::Error
+NearbyCinemasQuery.new(latitude:, longitude:, radius: 10).results   # each with distance_miles
+user.follow(cinema)                                  # also queues its first refresh
+FollowedShowingsQuery.new(user:, days: 7).by_day
+```
 
 ## Refreshes
 
