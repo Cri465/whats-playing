@@ -5,7 +5,7 @@ class ScrapeTasksTest < ActiveSupport::TestCase
   setup do
     Rails.application.load_tasks unless Rake::Task.task_defined?("scrape:all")
     # Leaves Curzon, which reads a file: a followed cinema and a film it lists.
-    chains(:odeon, :vue).each { |chain| chain.update!(active: false) }
+    Chain.where.not(id: chains(:curzon)).update_all(active: false)
     followed(cinemas(:curzon_soho))
     Film.create!(title: "Anora", year: 2024)
   end

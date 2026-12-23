@@ -139,8 +139,7 @@ class CinemaTest < ActiveSupport::TestCase
   end
 
   test "scrapable is active cinemas with a slug on an active chain" do
-    leave_out_all_but_vue_leeds
-    assert_equal [ cinemas(:vue_leeds) ], Cinema.scrapable.to_a
+    assert_equal [ cinemas(:vue_leeds) ], left_after_exclusions.scrapable.to_a
   end
 
   test "stale when never scraped or attempted" do
@@ -180,8 +179,7 @@ class CinemaTest < ActiveSupport::TestCase
   end
 
   test "inactive or slugless cinemas are never stale" do
-    leave_out_all_but_vue_leeds
-    assert_equal [ cinemas(:vue_leeds) ], Cinema.stale_for_refresh.to_a
+    assert_equal [ cinemas(:vue_leeds) ], left_after_exclusions.stale_for_refresh.to_a
   end
 
   test "stale? matches stale_for_refresh" do
@@ -313,10 +311,11 @@ class CinemaTest < ActiveSupport::TestCase
 
   def release_of(film) = film.releases.create!(kind: "wide", starts_on: Date.new(2026, 6, 1))
 
-  # One cinema inactive, one with no slug and one on an inactive chain.
-  def leave_out_all_but_vue_leeds
+  # Four cinemas: one inactive, one with no slug, one on an inactive chain, and Vue Leeds.
+  def left_after_exclusions
     cinemas(:odeon_hull).update!(active: false)
     cinemas(:vue_hull).update!(site_slug: nil)
     chains(:curzon).update!(active: false)
+    Cinema.where(id: cinemas(:odeon_hull, :vue_hull, :curzon_soho, :vue_leeds))
   end
 end
