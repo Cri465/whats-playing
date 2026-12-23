@@ -50,11 +50,12 @@ class PlaceTest < ActiveSupport::TestCase
   end
 
   test "search puts exact names first, then longer ones, each largest first" do
+    places(:leeds_kent).update!(population: 600_000) # more than the other Leeds, which has the lower id
     add_place("Leedstown", area: "Cornwall", population: 1_000_000)
     add_place("Leeds Village", area: "Kent", population: 5)
     add_place("New Leeds", area: "Aberdeenshire")
-    assert_equal [ "Leeds, England", "Leeds, Kent", "Leedstown, Cornwall", "Leeds Village, Kent" ], found("leeds")
-    assert_equal [ "Leeds, England", "Leeds, Kent", "Leedstown, Cornwall" ], found("leeds", limit: 3)
+    assert_equal [ "Leeds, Kent", "Leeds, England", "Leedstown, Cornwall", "Leeds Village, Kent" ], found("leeds")
+    assert_equal [ "Leeds, Kent", "Leeds, England", "Leedstown, Cornwall" ], found("leeds", limit: 3)
   end
 
   test "search gives at most 10" do
