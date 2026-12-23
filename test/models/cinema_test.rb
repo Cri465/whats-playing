@@ -81,7 +81,7 @@ class CinemaTest < ActiveSupport::TestCase
   end
 
   test "followed gives each cinema with a follower once, and no unfollowed ones" do
-    follow(cinemas(:odeon_hull))
+    follow(cinemas(:odeon_hull)) # as Sam already does
     assert_equal [ cinemas(:odeon_hull) ], Cinema.followed.to_a
   end
 
@@ -134,7 +134,7 @@ class CinemaTest < ActiveSupport::TestCase
   end
 
   test "due_for_refresh lists a cinema once when two users follow it" do
-    follow(cinemas(:odeon_hull))
+    follow(cinemas(:odeon_hull)) # as Sam already does
     assert_equal [ cinemas(:odeon_hull) ], Cinema.due_for_refresh.to_a
   end
 

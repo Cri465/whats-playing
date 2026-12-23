@@ -34,7 +34,7 @@ class Showings::ImporterTest < ActiveSupport::TestCase
   def add_cinema(site_slug, **attrs) = @chain.cinemas.create!(name: "Another Vue", site_slug: site_slug, **attrs)
 
   def row(**attrs)
-    Scrapers::ShowingData.new(**{ cinema_site_slug: "10065", raw_title: "Alien", starts_at: NOW + 2.days }.merge(attrs))
+    Scrapers::ShowingData.new(**{ cinema_site_slug: @cinema.site_slug, raw_title: "Alien", starts_at: NOW + 2.days }.merge(attrs))
   end
 
   def import(*rows, chain: @chain)
@@ -337,7 +337,7 @@ class Showings::ImporterTest < ActiveSupport::TestCase
   end
 
   test "a film merged away during the save gives a failure worth retrying" do
-    merging = MergesFilm.new(cinema_site_slug: "10065", raw_title: "Alien", starts_at: day(1))
+    merging = MergesFilm.new(cinema_site_slug: @cinema.site_slug, raw_title: "Alien", starts_at: day(1))
     run = import(merging, row(raw_title: "Alien + Q&A", starts_at: day(2)))
     assert_equal "failed", run.status
     assert run.temporary_failure?, run.error_message
@@ -370,7 +370,7 @@ class Showings::ImporterTest < ActiveSupport::TestCase
 
   test "an error after the first row is saved rolls the run back and leaves earlier showings alone" do
     earlier = alien_showing(scrape_run: ScrapeRun.create!(chain: @chain, status: "succeeded"))
-    broken = BrokenRow.new(cinema_site_slug: "10065", raw_title: "Alien", starts_at: NOW + 3.days)
+    broken = BrokenRow.new(cinema_site_slug: @cinema.site_slug, raw_title: "Alien", starts_at: NOW + 3.days)
 
     run = nil
     assert_no_difference "Showing.count" do

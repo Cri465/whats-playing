@@ -138,6 +138,7 @@ class Films::MatcherTest < ActiveSupport::TestCase
   end
 
   test "Aliens doesn't match Alien" do
+    assert_equal films(:alien), match("Alien").film
     assert_nil match("Aliens").film
   end
 
@@ -362,12 +363,12 @@ class Films::MatcherTest < ActiveSupport::TestCase
   end
 
   test "two films sharing a title and year are ambiguous" do
-    Film.create!(title: "Hamlet", year: 1996, tmdb_id: "999")
+    Film.create!(title: films(:hamlet).title, year: films(:hamlet).year, tmdb_id: "999")
     assert_nil match("Hamlet (1996)").film
   end
 
   test "a listing with film data does not pick between two films of its title and year" do
-    Film.create!(title: "Hamlet", year: 1996, tmdb_id: "999")
+    Film.create!(title: films(:hamlet).title, year: films(:hamlet).year, tmdb_id: "999")
     assert_no_difference "Film.count" do
       assert_nil match("Hamlet", film_data: film_data(title: "Hamlet", year: 1996)).film
     end

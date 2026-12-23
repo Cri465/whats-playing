@@ -15,13 +15,14 @@ class FilmsTasksTest < ActiveSupport::TestCase
   end
 
   test "films:verify_all queues every unverified film and says how many" do
+    assert films(:hamlet).verified? # so it's left out
     assert_equal "Queued 2 films for TMDB lookup\n", run_task("films:verify_all")
     ids = enqueued_jobs.select { _1["job_class"] == "Films::VerifyJob" }.map { _1["arguments"].first["_aj_globalid"].split("/").last.to_i }
     assert_equal films(:alien, :vertigo).map(&:id).sort, ids.sort
   end
 
   test "films:verify_all says film for one" do
-    films(:vertigo).update!(tmdb_id: "426")
+    films(:vertigo).update!(tmdb_id: "426") # leaves Alien
     assert_equal "Queued 1 film for TMDB lookup\n", run_task("films:verify_all")
   end
 end
