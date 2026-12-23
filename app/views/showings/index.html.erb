@@ -1,6 +1,8 @@
 <h1>What's Playing</h1>
 
 <% if @following %>
+  <p><%= link_to "Find cinemas", cinemas_path %></p>
+
   <%= form_with url: showings_path, method: :get do |form| %>
     <%= form.label :days, "Days" %>
     <%= form.number_field :days, value: @query.days %>
@@ -11,7 +13,7 @@
 <% end %>
 
 <% if !@following %>
-  <p>You aren't following any cinemas yet.</p>
+  <p>You aren't following any cinemas yet. <%= link_to "Find cinemas", cinemas_path %></p>
 <% elsif @days.empty? %>
   <p>Nothing is showing at your cinemas in the next <%= @query.days %> days.</p>
 <% else %>

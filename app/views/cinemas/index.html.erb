@@ -1,0 +1,48 @@
+<% content_for :title, "Find cinemas" %>
+
+<h1>Find cinemas</h1>
+
+<p><%= link_to "What's on at your cinemas", showings_path %></p>
+
+<%= form_with url: cinemas_path, method: :get do |form| %>
+  <%= form.label :q, "Search for location" %>
+  <%= form.search_field :q, value: @text, placeholder: "Search for location" %>
+  <%= form.label :radius, "Radius (miles)" %>
+  <%= form.number_field :radius, value: @radius, min: 1, max: 500 %>
+  <%= form.hidden_field :lat, value: @location&.latitude %>
+  <%= form.hidden_field :lng, value: @location&.longitude %>
+  <%= form.hidden_field :place, value: @location&.label %>
+  <%= form.submit "Search", name: nil %>
+<% end %>
+
+<% if @message %>
+  <p data-message><%= @message %></p>
+<% end %>
+
+<% if @locations.many? %>
+  <h2>Which one?</h2>
+  <ul data-locations>
+    <% @locations.each do |location| %>
+      <li><%= link_to location.label, cinemas_path(lat: location.latitude, lng: location.longitude, place: location.label, radius: @radius) %></li>
+    <% end %>
+  </ul>
+<% end %>
+
+<% if @cinemas.present? %>
+  <h2>Cinemas within <%= pluralize(@radius, "mile") %> of <%= @location.label %></h2>
+  <ul>
+    <% @cinemas.each do |cinema| %>
+      <li data-cinema>
+        <span data-name><%= cinema.name %></span>
+        <%= number_with_precision(cinema.distance_miles, precision: 1) %> mi
+      </li>
+    <% end %>
+  </ul>
+<% end %>
+
+<footer>
+  <p>
+    Place names from <%= link_to "GeoNames", "https://www.geonames.org/", rel: "noopener noreferrer" %>,
+    <%= link_to "CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/", rel: "noopener noreferrer" %>.
+  </p>
+</footer>

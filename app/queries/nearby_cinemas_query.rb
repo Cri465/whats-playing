@@ -5,11 +5,14 @@ class NearbyCinemasQuery
 
   attr_reader :radius
 
+  # Whole miles from what someone asked for.
+  def self.radius(value) = WholeNumber.parse(value, default: DEFAULT_RADIUS, range: 1..500)
+
   # Raises ArgumentError for a latitude or longitude that can't exist.
   def initialize(latitude:, longitude:, radius: nil)
     @latitude = coordinate(latitude, limit: 90)
     @longitude = coordinate(longitude, limit: 180)
-    @radius = WholeNumber.parse(radius, default: DEFAULT_RADIUS, range: 1..500)
+    @radius = self.class.radius(radius)
   end
 
   # Each cinema carries #distance_miles.

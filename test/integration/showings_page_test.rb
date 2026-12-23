@@ -65,7 +65,7 @@ class ShowingsPageTest < ActionDispatch::IntegrationTest
     sign_in create_user
     get "/showings"
     assert_response :success
-    assert_select "p", text: "You aren't following any cinemas yet."
+    assert_select "p", text: /You aren't following any cinemas yet\./
     assert_select "section[data-day]", count: 0
     assert_select "form[action='/showings']", count: 0
   end

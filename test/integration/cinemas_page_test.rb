@@ -1,0 +1,117 @@
+require "test_helper"
+
+class CinemasPageTest < ActionDispatch::IntegrationTest
+  setup do
+    @user = create_user
+    @leeds = create_place(name: "Leeds", area: "City and Borough of Leeds", population: 536_280)
+    @vue = cinema("Vue Leeds", 53.80, -1.55)
+    @far = cinema("Vue Hull", 53.74, -0.34)
+    sign_in @user
+  end
+
+  def cinema(name, latitude, longitude) = create_cinema(name:, latitude:, longitude:, site_slug: name.parameterize)
+
+  def listed = css_select("[data-cinema] [data-name]").map(&:text)
+
+  test "signed-out visitors are sent to sign in" do
+    sign_out @user
+    get "/cinemas"
+    assert_redirected_to new_user_session_path
+  end
+
+  test "before a search there is just the form" do
+    get "/cinemas"
+    assert_response :success
+    assert_select "form[method=get][action='/cinemas']" do
+      assert_select "input[name=q][placeholder='Search for location']"
+      assert_select "input[name=radius][value='10']"
+    end
+    assert_empty listed
+    assert_select "[data-message]", count: 0
+  end
+
+  test "a place with one match lists its cinemas with their distances" do
+    get "/cinemas", params: { q: "leeds" }
+    assert_select "h2", text: "Cinemas within 10 miles of Leeds, England"
+    assert_equal [ "Vue Leeds" ], listed
+    assert_select "[data-cinema]", text: /0\.3 mi/
+    assert_select "input[name=q][value=leeds]"
+  end
+
+  test "several matches are offered as links that keep the radius" do
+    create_place(name: "Leeds", area: "Kent", latitude: 51.24677, longitude: 0.60682)
+    get "/cinemas", params: { q: "leeds", radius: "80" }
+    assert_empty listed
+    links = css_select("[data-locations] a")
+    assert_equal [ "Leeds, England", "Leeds, Kent" ], links.map(&:text)
+
+    get links.first["href"]
+    assert_select "h2", text: "Cinemas within 80 miles of Leeds, England"
+    assert_equal [ "Vue Leeds", "Vue Hull" ], listed
+  end
+
+  test "a chosen point is kept when only the radius changes, and new search text replaces it" do
+    get "/cinemas", params: { lat: "53.74", lng: "-0.34", place: "Chosen point" }
+    assert_equal [ "Vue Hull" ], listed
+    assert_select "input[type=hidden][name=lat][value='53.74']"
+    assert_select "input[type=hidden][name=lng][value='-0.34']"
+    assert_select "input[type=hidden][name=place][value='Chosen point']"
+
+    get "/cinemas", params: { q: "leeds", lat: "53.74", lng: "-0.34", place: "Chosen point" }
+    assert_equal [ "Vue Leeds" ], listed
+  end
+
+  test "a point without a name still works, and a name is shown as plain text" do
+    get "/cinemas", params: { lat: "53.74", lng: "-0.34" }
+    assert_select "h2", text: "Cinemas within 10 miles of the chosen point"
+    get "/cinemas", params: { lat: "53.74", lng: "-0.34", place: "<script>alert(1)</script>" }
+    assert_select "h2 script", count: 0
+    assert_select "h2", text: /<script>/
+  end
+
+  def shown_message = css_select("[data-message]").text.strip
+
+  test "says when nothing matches, and when no cinema is near" do
+    get "/cinemas", params: { q: "Zzyzx" }
+    assert_equal "No UK place or postcode matches that.", shown_message
+    get "/cinemas", params: { lat: "57.0", lng: "-7.0" }
+    assert_equal "There are no cinemas within 10 miles.", shown_message
+  end
+
+  test "says when postcodes can't be looked up, while places still can" do
+    stub_request(:get, /api\.postcodes\.io/).to_timeout
+    get "/cinemas", params: { q: "HU1 2PQ" }
+    assert_response :success
+    assert_equal "Postcode search isn't available right now. Try a town or city.", shown_message
+    get "/cinemas", params: { q: "leeds" }
+    assert_equal [ "Vue Leeds" ], listed
+  end
+
+  test "a point that can't exist is refused with a message" do
+    [ { lat: "abc", lng: "1" }, { lat: "91", lng: "0" }, { lat: "53" }, { lat: "", lng: "" }, { lat: { a: 1 }, lng: { a: 1 } } ].each do |point|
+      get "/cinemas", params: point
+      assert_response :success, point.inspect
+      assert_equal "That point can't be searched.", shown_message, point.inspect unless point.values.all?("")
+      assert_empty listed
+    end
+  end
+
+  test "odd search text gives a normal page" do
+    [ "q[a]=1", "q[]=x", "q=%00", "q=%25", "q=#{'x' * 5_000}", "radius[a]=1&q=leeds", "place[a]=1&lat=53.74&lng=-0.34" ].each do |query|
+      get "/cinemas?#{query}"
+      assert_response :success, query.first(40)
+    end
+  end
+
+  test "the page and the listings link to each other, and the data is credited" do
+    get "/cinemas"
+    assert_select "a[href='/showings']"
+    assert_select "footer a[href='https://www.geonames.org/']", text: "GeoNames"
+    assert_select "footer a[href='https://creativecommons.org/licenses/by/4.0/']"
+    get "/showings"
+    assert_select "p", text: "You aren't following any cinemas yet. Find cinemas"
+    @user.follow(@vue)
+    get "/showings"
+    assert_select "a[href='/cinemas']", text: "Find cinemas"
+  end
+end
