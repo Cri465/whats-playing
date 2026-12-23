@@ -17,7 +17,7 @@ class Chain < ApplicationRecord
   end
 
   # Fetches showings immediately, for the given cinemas or all of them. Only
-  # followed (unmuted), scrapable cinemas are fetched; otherwise the run
+  # followed, scrapable cinemas are fetched; otherwise the run
   # succeeds and imports nothing.
   def refresh_now(cinemas: nil)
     Showings::Importer.call(chain: self, cinemas:)

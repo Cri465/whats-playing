@@ -60,14 +60,12 @@ class UserTest < ActiveSupport::TestCase
     assert User.new(home_latitude: 51.5, home_longitude: -0.12).located?
   end
 
-  test "followed_cinemas is unmuted follows, newest first" do
+  test "followed_cinemas is newest follow first" do
     user = create_user
     old = create_cinema(site_slug: "old")
     new = create_cinema(site_slug: "new")
-    muted = create_cinema(site_slug: "muted")
     user.user_cinemas.create!(cinema: old, created_at: 2.days.ago)
     user.user_cinemas.create!(cinema: new, created_at: 1.day.ago)
-    user.user_cinemas.create!(cinema: muted, muted: true)
     create_cinema(site_slug: "other")
     assert_equal [ new, old ], user.followed_cinemas.to_a
   end
@@ -98,23 +96,6 @@ class UserTest < ActiveSupport::TestCase
     assert_nothing_raised { user.unfollow(cinema) }
   end
 
-  test "mute and unmute flip muted" do
-    user = create_user
-    cinema = create_cinema(site_slug: "a")
-    follow = user.follow(cinema)
-    user.mute(cinema)
-    assert follow.reload.muted
-    user.unmute(cinema)
-    assert_not follow.reload.muted
-  end
-
-  test "mute raises when not following" do
-    user = create_user
-    cinema = create_cinema(site_slug: "a")
-    assert_raises(ActiveRecord::RecordNotFound) { user.mute(cinema) }
-    assert_raises(ActiveRecord::RecordNotFound) { user.unmute(cinema) }
-  end
-
   def queued_refreshes
     enqueued_jobs.select { |job| job["job_class"] == "Showings::RefreshCinemaJob" }.map do |job|
       [ job["arguments"].first["_aj_globalid"][/\d+\z/].to_i, job["queue_name"] ]
@@ -139,11 +120,10 @@ class UserTest < ActiveSupport::TestCase
     assert_equal expected, queued_refreshes
   end
 
-  test "refresh_stale_cinemas skips fresh and muted cinemas" do
+  test "refresh_stale_cinemas skips fresh cinemas" do
     user = create_user
-    stale, fresh, muted = %w[a b c].map { |slug| create_cinema(site_slug: slug) }
-    [ stale, fresh, muted ].each { |cinema| user.follow(cinema) }
-    user.mute(muted)
+    stale, fresh = %w[a b].map { |slug| create_cinema(site_slug: slug) }
+    [ stale, fresh ].each { |cinema| user.follow(cinema) }
     Cinema.update_all(refresh_attempted_at: nil)
     fresh.update!(refresh_attempted_at: Time.current)
     clear_enqueued_jobs

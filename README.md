@@ -61,9 +61,9 @@ bin/rails films:verify_all  # queue a TMDB lookup for every unverified film (nee
 `scrape:all` prints the chain, its status, the counts created, updated and
 skipped, and the error if it failed. Showings that haven't changed are left
 alone and not counted. A chain that fails does not stop the next.
-Imports fetch only active cinemas that a user follows and hasn't muted, over a
+Imports fetch only active cinemas that a user follows, over a
 14-day window (today to today + 13, London dates).
-`scrape:due` imports just the cinemas that are followed and unmuted, active,
+`scrape:due` imports just the cinemas that are followed, active,
 have a `site_slug`, and were never scraped or last scraped longer ago than their
 chain's `refresh_interval_hours`; it prints the same line per chain and skips
 chains with nothing due.
@@ -136,7 +136,7 @@ A chain with a cinebase gem:
    cinemas. Registration is automatic: `config/initializers/scrapers.rb`
    registers `Scrapers::CinebaseChain` for every `ChainGems` entry.
 5. Have someone follow the cinemas (`UserCinema`). Imports fetch only
-   followed, unmuted cinemas, so an unfollowed cinema is never scraped.
+   followed cinemas, so an unfollowed cinema is never scraped.
 
 A chain without a gem:
 
@@ -230,7 +230,7 @@ timeout, HTTP 429 or 5xx) is tried up to three times in all.
 
 **Triggers.**
 
-- Following a cinema queues it on `within_5_seconds` (not if muted).
+- Following a cinema queues it on `within_5_seconds`.
 - A user's first page load after 30 minutes away queues their stale followed
   cinemas: up to 10 on `within_5_seconds`, the rest on `within_5_minutes`.
 - Either way, a cinema scraped or attempted within its chain's

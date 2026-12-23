@@ -17,7 +17,7 @@ class User < ApplicationRecord
   end
 
   def followed_cinemas
-    cinemas.merge(UserCinema.where(muted: false)).reorder("user_cinemas.created_at desc")
+    cinemas.reorder("user_cinemas.created_at desc")
   end
 
   # Queues refreshes for the stale followed cinemas, newest follow first: the first
@@ -37,13 +37,5 @@ class User < ApplicationRecord
 
   def unfollow(cinema)
     user_cinemas.where(cinema:).destroy_all
-  end
-
-  def mute(cinema)
-    user_cinemas.find_by!(cinema:).update!(muted: true)
-  end
-
-  def unmute(cinema)
-    user_cinemas.find_by!(cinema:).update!(muted: false)
   end
 end

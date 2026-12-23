@@ -14,16 +14,16 @@ class Cinema < ApplicationRecord
   scope :active, -> { where(active: true) }
   scope :geocoded, -> { where.not(latitude: nil).where.not(longitude: nil) }
 
-  # Followed by at least one user who hasn't muted it.
+  # Followed by at least one user.
   scope :followed, -> {
-    where(UserCinema.where("user_cinemas.cinema_id = cinemas.id").where(muted: false).arel.exists)
+    where(UserCinema.where("user_cinemas.cinema_id = cinemas.id").arel.exists)
   }
 
   # Active, with a site slug, on an active chain.
   scope :scrapable, -> { active.where.not(site_slug: nil).joins(:chain).merge(Chain.active) }
 
-  # Due: followed by someone who hasn't muted it, and never scraped or scraped
-  # longer ago than its own chain's refresh interval.
+  # Due: followed, and never scraped or scraped longer ago than its own chain's
+  # refresh interval.
   scope :due_for_refresh, -> {
     scrapable
       .followed
@@ -69,7 +69,7 @@ class Cinema < ApplicationRecord
   end
 
   # Fetches this cinema's showings immediately. Only fetched if it is followed
-  # (unmuted) and scrapable; otherwise the run succeeds and imports nothing.
+  # and scrapable; otherwise the run succeeds and imports nothing.
   def refresh_now
     Showings::Importer.call(chain:, cinemas: [ self ])
   end

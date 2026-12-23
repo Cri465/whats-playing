@@ -26,8 +26,8 @@ class Showings::ImporterTest < ActiveSupport::TestCase
     @film = create_film(title: "Vertigo", year: 1958)
   end
 
-  def follow(cinema, muted: false)
-    UserCinema.create!(user: create_user, cinema: cinema, muted: muted)
+  def follow(cinema)
+    UserCinema.create!(user: create_user, cinema: cinema)
     cinema
   end
 
@@ -167,7 +167,6 @@ class Showings::ImporterTest < ActiveSupport::TestCase
     follow(create_cinema(chain: @chain, site_slug: nil))
     follow(create_cinema(site_slug: "elsewhere"))
     create_cinema(chain: @chain, site_slug: "unfollowed")
-    follow(create_cinema(chain: @chain, site_slug: "muted"), muted: true)
     scraper = FakeScraper.new([])
     Showings::Importer.call(chain: @chain, scraper: scraper)
     assert_equal [ @cinema ], scraper.cinemas

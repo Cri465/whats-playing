@@ -11,7 +11,6 @@ class Showings::RefreshChainJobTest < ActiveSupport::TestCase
     chain = create_chain
     one = followed(chain, "one")
     two = followed(chain, "two")
-    followed(chain, "muted", muted: true)
     create_cinema(chain: chain, site_slug: "unfollowed")
 
     calls = []
@@ -50,9 +49,9 @@ class Showings::RefreshChainJobTest < ActiveSupport::TestCase
 
   private
 
-  def followed(chain, slug, muted: false)
+  def followed(chain, slug)
     cinema = create_cinema(chain: chain, site_slug: slug)
-    UserCinema.create!(user: create_user, cinema: cinema, muted: muted)
+    UserCinema.create!(user: create_user, cinema: cinema)
     clear_enqueued_jobs # the follow's own refresh; these tests look only at the chain job's
     cinema
   end

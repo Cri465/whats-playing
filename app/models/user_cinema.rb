@@ -4,7 +4,7 @@ class UserCinema < ApplicationRecord
 
   validates :cinema_id, uniqueness: { scope: :user_id }
 
-  after_create_commit :queue_refresh, unless: :muted?
+  after_create_commit :queue_refresh
 
   private
 

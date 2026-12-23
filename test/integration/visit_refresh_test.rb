@@ -59,13 +59,6 @@ class VisitRefreshTest < ActionDispatch::IntegrationTest
     assert_empty refresh_jobs
   end
 
-  test "muted follows are not refreshed" do
-    UserCinema.where(user: @user).update_all(muted: true)
-    sign_in @user
-    get "/showings"
-    assert_empty refresh_jobs
-  end
-
   test "a failure is logged and the page still renders, trying again next load" do
     sign_in @user
     original = Showings::QueueRefresh.method(:call)

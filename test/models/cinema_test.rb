@@ -90,14 +90,11 @@ class CinemaTest < ActiveSupport::TestCase
     end
   end
 
-  test "followed includes cinemas with an unmuted follower and excludes unfollowed and muted-only ones" do
+  test "followed gives each cinema with a follower once, and no unfollowed ones" do
     followed = create_followed_cinema
-    mixed = create_followed_cinema(muted: true)
-    UserCinema.create!(user: create_user, cinema: mixed)
-    muted_only = create_followed_cinema(muted: true)
-    unfollowed = create_cinema(site_slug: "unfollowed")
-    assert_equal [ followed, mixed ].sort_by(&:id), Cinema.followed.to_a.sort_by(&:id)
-    assert_empty [ muted_only, unfollowed ] & Cinema.followed.to_a
+    UserCinema.create!(user: create_user, cinema: followed)
+    create_cinema(site_slug: "unfollowed")
+    assert_equal [ followed ], Cinema.followed.to_a
   end
 
   test "listings_url is limited to 2000 characters" do
@@ -133,17 +130,6 @@ class CinemaTest < ActiveSupport::TestCase
 
   test "due_for_refresh skips unfollowed cinemas" do
     assert_not_includes Cinema.due_for_refresh, create_cinema(site_slug: "a")
-  end
-
-  test "due_for_refresh skips cinemas only muted followers follow" do
-    cinema = create_followed_cinema(muted: true)
-    assert_not_includes Cinema.due_for_refresh, cinema
-  end
-
-  test "due_for_refresh includes a cinema one follower has muted and another hasn't" do
-    cinema = create_followed_cinema(muted: true)
-    UserCinema.create!(user: create_user, cinema: cinema)
-    assert_includes Cinema.due_for_refresh, cinema
   end
 
   test "due_for_refresh skips inactive cinemas, inactive chains and cinemas with no site_slug" do
@@ -327,9 +313,9 @@ class CinemaTest < ActiveSupport::TestCase
 
   private
 
-  def create_followed_cinema(muted: false, **attrs)
+  def create_followed_cinema(**attrs)
     cinema = create_cinema(**{ site_slug: "slug-#{next_builder_number}" }.merge(attrs))
-    UserCinema.create!(user: create_user, cinema: cinema, muted: muted)
+    UserCinema.create!(user: create_user, cinema: cinema)
     cinema
   end
 end

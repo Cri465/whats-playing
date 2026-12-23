@@ -3,10 +3,9 @@ require "test_helper"
 class UserCinemaTest < ActiveSupport::TestCase
   include ActiveJob::TestHelper
 
-  test "favourite and muted default to false" do
+  test "favourite defaults to false" do
     follow = UserCinema.create!(user: create_user, cinema: create_cinema)
     assert_equal false, follow.favourite
-    assert_equal false, follow.muted
   end
 
   test "a user follows a cinema once" do
@@ -66,12 +65,6 @@ class UserCinemaTest < ActiveSupport::TestCase
     cinema = create_cinema(site_slug: "a", last_scraped_at: 1.minute.ago)
     assert_no_enqueued_jobs do
       UserCinema.create!(user: create_user, cinema: cinema)
-    end
-  end
-
-  test "muted follows queue nothing" do
-    assert_no_enqueued_jobs do
-      UserCinema.create!(user: create_user, cinema: create_cinema(site_slug: "a"), muted: true)
     end
   end
 end
