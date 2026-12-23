@@ -47,6 +47,15 @@ class Places::ImportTest < ActiveSupport::TestCase
     assert_equal [ leeds.id, "Leeds City", [ "leeds city" ], 5 ], Place.find_by!(geonames_id: 1).then { |place| [ place.id, place.name, place.names, place.population ] }
   end
 
+  test "empty area or nation names change nothing" do
+    place = create_place
+    listing = "#{line(id: 1, name: "Leeds")}\n"
+    [ { areas: "", nations: NATIONS }, { areas: AREAS, nations: "" } ].each do |names|
+      assert_raises(Places::Import::NoPlaces) { Places::Import.call(files: Places::Download::Files.new(places: listing, **names)) }
+    end
+    assert_equal [ place ], Place.all.to_a
+  end
+
   test "a file with no places, or a broken line, changes nothing" do
     place = create_place
     assert_raises(Places::Import::NoPlaces) { import }

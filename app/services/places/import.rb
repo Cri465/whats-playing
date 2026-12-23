@@ -20,7 +20,7 @@ module Places
 
     def call
       rows = @files.places.each_line(chomp: true).filter_map { |line| place(line.split("\t", -1)) }
-      raise NoPlaces, "GeoNames listed no places" if rows.empty?
+      raise NoPlaces, "GeoNames listed no places, areas or nations" if [ rows, @areas, @nations ].any?(&:empty?)
 
       Place.transaction do
         rows.each_slice(WRITE_SIZE) { |slice| Place.upsert_all(slice, unique_by: :geonames_id) }
