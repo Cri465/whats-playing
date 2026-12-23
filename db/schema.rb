@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_23_210000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_220000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -100,6 +100,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_210000) do
     t.index ["normalized_title"], name: "index_films_on_normalized_title_trgm", opclass: :gin_trgm_ops, using: :gin
     t.index ["normalized_title"], name: "index_films_on_normalized_title_without_year", unique: true, where: "((year IS NULL) AND (tmdb_id IS NULL))"
     t.index ["tmdb_id"], name: "index_films_on_tmdb_id", unique: true
+  end
+
+  create_table "places", force: :cascade do |t|
+    t.integer "geonames_id", null: false
+    t.string "name", null: false
+    t.string "normalized_name", null: false
+    t.string "names", default: [], null: false, array: true
+    t.string "area"
+    t.string "nation", null: false
+    t.bigint "population", default: 0, null: false
+    t.decimal "latitude", precision: 9, scale: 6, null: false
+    t.decimal "longitude", precision: 9, scale: 6, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["geonames_id"], name: "index_places_on_geonames_id", unique: true
+    t.index ["names"], name: "index_places_on_names", using: :gin
+    t.index ["normalized_name"], name: "index_places_on_normalized_name_trgm", opclass: :gin_trgm_ops, using: :gin
   end
 
   create_table "releases", force: :cascade do |t|

@@ -29,6 +29,13 @@ module Builders
     User.create!({ email: "user-#{next_builder_number}@example.com", password: "password123" }.merge(attrs))
   end
 
+  def create_place(name: "Leeds", **attrs)
+    Place.create!({
+      geonames_id: Place.maximum(:geonames_id).to_i + 1, name: name,
+      nation: "England", latitude: 53.79648, longitude: -1.54785
+    }.merge(attrs))
+  end
+
   def create_showing(**attrs)
     Showing.create!({ starts_at: 2.days.from_now.change(usec: 0) }.merge(attrs)) do |showing|
       showing.release ||= create_release(film: create_film(title: "Film #{next_builder_number}"))
