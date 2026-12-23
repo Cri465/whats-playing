@@ -9,7 +9,7 @@ GIT
 
 GIT
   remote: https://github.com/Cri465/cineworld_uk.git
-  revision: bc9d64ac7a128aad6a1aa9dbda7e56d3b6c86595
+  revision: bed1e47c19bd5dd9e02abc1507b5b2cbd7e3a2a9
   branch: main
   specs:
     cineworld_uk (4.6.0.pre1)
@@ -18,7 +18,7 @@ GIT
 
 GIT
   remote: https://github.com/Cri465/everyman_uk.git
-  revision: 1a0a8a3926293bbc1c30762588fdcf90ae14c717
+  revision: f5be848731e056796f5806b56cd148e94716de37
   branch: main
   specs:
     everyman_uk (1.2.0.pre1)
@@ -26,7 +26,7 @@ GIT
 
 GIT
   remote: https://github.com/Cri465/odeon_uk.git
-  revision: 0aa656e6fcfde3f9cdda3eb1f04b86494e18ca74
+  revision: f13c97aae09df0a529c5a4ae4456aaf8445de0ef
   branch: main
   specs:
     odeon_uk (5.4.0.pre1)
@@ -34,7 +34,7 @@ GIT
 
 GIT
   remote: https://github.com/Cri465/showcase_uk.git
-  revision: 8cb4e87b02b0a9b2dd5a2be9edff635eb19882ae
+  revision: 093b7164e80d9fa9a3c735b7df9ea0ef7fcfdd00
   branch: main
   specs:
     showcase_uk (1.2.0.pre1)
@@ -42,7 +42,7 @@ GIT
 
 GIT
   remote: https://github.com/Cri465/vue_uk.git
-  revision: d0ba1ff27c70749128238a06a10c3327efdaf772
+  revision: 5bbf4c549398bad44edc115579dfb35b6cc88981
   branch: main
   specs:
     vue_uk (1.3.0.pre1)
