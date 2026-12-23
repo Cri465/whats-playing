@@ -64,6 +64,14 @@ class Showings::ImporterTest < ActiveSupport::TestCase
     assert_nil Showing.sole.film_starts_at
   end
 
+  test "saves whether the screen is premium, and updates it" do
+    import(row(premium_screen: true))
+    assert_equal true, Showing.sole.premium_screen
+
+    import(row)
+    assert_equal false, Showing.sole.premium_screen
+  end
+
   test "saves a showing with its release, run, formats, booking url and external id" do
     run = import(row(raw_title: "Vertigo - 4K restoration", formats: [ "4K restoration", "35mm" ], screen_name: "Screen 1",
                      booking_url: "https://example.com/b/1", external_id: "x1"))

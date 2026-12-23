@@ -5,6 +5,10 @@ module Scrapers
     FORMATS = {
       "imax" => "IMAX",
       "isense" => "iSense",
+      "dolby" => "Dolby",
+      "xl" => "XL",
+      "epic" => "EPIC",
+      "superscreen" => "Superscreen",
       "4dx" => "4DX",
       "screenx" => "ScreenX",
       "xplus" => "XPlus",
@@ -14,7 +18,8 @@ module Scrapers
       "autism-friendly" => "relaxed screening",
       "relaxed" => "relaxed screening",
       "baby" => "parent & baby",
-      "35mm" => "35mm"
+      "35mm" => "35mm",
+      "70mm" => "70mm"
     }.freeze
 
     def initialize(chain:, gem: chain.gem, performances: gem.namespace::Performance, cinemas: gem.namespace::Cinema)
@@ -53,7 +58,8 @@ module Scrapers
         formats: formats(performance),
         booking_url: performance.booking_url,
         external_id: performance.showtime_id,
-        film: film_data(performance)
+        film: film_data(performance),
+        premium_screen: performance.premium_screen?
       )
     end
 

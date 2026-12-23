@@ -102,7 +102,7 @@ module Showings
 
       showing = Showing.find_or_initialize_by(cinema: cinema, release: release, starts_at: row.starts_at, screen_name: row.screen_name.to_s)
       created = showing.new_record?
-      showing.update!(scrape_run: @run, formats: (tokens + row.formats).uniq, booking_url: row.booking_url, external_id: row.external_id, film_starts_at: row.film_starts_at, withdrawn_at: nil)
+      showing.update!(scrape_run: @run, formats: (tokens + row.formats).uniq, booking_url: row.booking_url, external_id: row.external_id, film_starts_at: row.film_starts_at, premium_screen: row.premium_screen, withdrawn_at: nil)
       @seen_ids << showing.id
       @run.increment!(created ? :showings_created : :showings_updated)
     end

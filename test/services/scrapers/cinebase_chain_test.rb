@@ -3,7 +3,7 @@ require "test_helper"
 class ScrapersCinebaseChainTest < ActiveSupport::TestCase
   Perf = Struct.new(:cinema_id, :title, :film_name, :film_year, :starting_at, :film_starting_at, :screen_name,
                     :booking_url, :showtime_id, :dimension, :variant, :film_id, :moviexchange_id,
-                    :release_date, :runtime_minutes, :certificate, :synopsis, keyword_init: true)
+                    :release_date, :runtime_minutes, :certificate, :synopsis, :premium_screen?, keyword_init: true)
 
   class FakePerformances
     attr_reader :calls
@@ -46,7 +46,7 @@ class ScrapersCinebaseChainTest < ActiveSupport::TestCase
                screen_name: "Screen 3", booking_url: "https://www.odeon.co.uk/book/1", showtime_id: "1",
                dimension: "2d", variant: [], film_id: "HO1", moviexchange_id: "mx-1",
                release_date: Date.new(2026, 12, 18), runtime_minutes: 150, certificate: "12A",
-               synopsis: "Green." }.merge(attrs))
+               synopsis: "Green.", premium_screen?: false }.merge(attrs))
   end
 
   def scraper(rows = {}, error: nil, chain: @chain, gem: @gem)
@@ -89,6 +89,11 @@ class ScrapersCinebaseChainTest < ActiveSupport::TestCase
     data = fetch({ "440" => [ perf(cinema_id: "0440") ] }).sole
 
     assert_equal "440", data.cinema_site_slug
+  end
+
+  test "carries whether the screen is premium" do
+    assert_equal true, fetch({ "440" => [ perf(premium_screen?: true) ] }).sole.premium_screen
+    assert_equal false, fetch({ "440" => [ perf(premium_screen?: false) ] }).sole.premium_screen
   end
 
   test "a missing screen name is blank" do
@@ -189,7 +194,9 @@ class ScrapersCinebaseChainTest < ActiveSupport::TestCase
     assert_equal [ "relaxed screening" ], formats.call("autism-friendly", "relaxed")
     assert_equal [ "4DX" ], formats.call("4dx")
     assert_equal [ "ScreenX", "XPlus", "35mm" ], formats.call("screenx", "xplus", "35mm")
-    assert_equal [], formats.call("arts")
+    assert_equal [ "Dolby", "XL", "EPIC", "Superscreen" ], formats.call("dolby", "xl", "epic", "superscreen")
+    assert_equal [ "70mm" ], formats.call("70mm")
+    assert_equal [], formats.call("arts", "infinity_vision")
   end
 
   test "calls the chain's token step once per fetch" do
