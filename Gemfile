@@ -43,16 +43,14 @@ gem "devise", "~> 5.0"
 # HTTP client for the TMDB API
 gem "faraday", "~> 2.0"
 
-# ODEON listings: the local checkout of andycroll/odeon_uk on branch screens-and-isense
-# (screen names, film start times, iSense), with curl-impersonate in its vendor/ folder
-gem "odeon_uk", path: "../../gems/odeon_uk"
-
-# Other chains: local checkouts of the gems' extra-fields branches
-gem "cinebase", path: "../../gems/cinebase"
-gem "vue_uk", path: "../../gems/vue_uk"
-gem "cineworld_uk", path: "../../gems/cineworld_uk"
-gem "everyman_uk", path: "../../gems/everyman_uk"
-gem "showcase_uk", path: "../../gems/showcase_uk"
+# Chain listings: private forks of Andy Croll's gems. See "Chains" in the README for
+# working on them locally.
+gem "odeon_uk", git: "https://github.com/Cri465/odeon_uk.git", branch: "main"
+gem "cinebase", git: "https://github.com/Cri465/cinebase.git", branch: "main"
+gem "vue_uk", git: "https://github.com/Cri465/vue_uk.git", branch: "main"
+gem "cineworld_uk", git: "https://github.com/Cri465/cineworld_uk.git", branch: "main"
+gem "everyman_uk", git: "https://github.com/Cri465/everyman_uk.git", branch: "main"
+gem "showcase_uk", git: "https://github.com/Cri465/showcase_uk.git", branch: "main"
 
 group :development, :test do
   # See https://guides.rubyonrails.org/debugging_rails_applications.html#debugging-with-the-debug-gem

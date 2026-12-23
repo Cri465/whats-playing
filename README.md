@@ -157,12 +157,22 @@ The sample chains use the `fixture` key; each gem chain uses its own slug
 
 ## Chains
 
-ODEON, Vue, Cineworld, Everyman and Showcase come from gems, each checked out
-under `../../gems/` (relative to this app): `odeon_uk`, `vue_uk`, `cineworld_uk`,
-`everyman_uk`, `showcase_uk`, plus the shared `cinebase`. The Gemfile points at
-them by path. ODEON's and Cineworld's gems need curl-impersonate in their own
-`vendor/`; they fetch their tokens through it. The other three need nothing
-extra.
+ODEON, Vue, Cineworld, Everyman and Showcase come from gems: `odeon_uk`, `vue_uk`,
+`cineworld_uk`, `everyman_uk`, `showcase_uk`, plus the shared `cinebase`. They are
+private forks of Andy Croll's gems under `github.com/Cri465`, so `bundle install`
+needs read access to those repos. ODEON's and Cineworld's gems fetch their tokens
+through curl-impersonate, which isn't in the repos: put it in the gem checkout's
+`vendor/curl-impersonate/bin/` or on the `PATH`. The other three need nothing extra.
+
+To work on a gem, point Bundler at a checkout of its `main` branch (saved in
+`.bundle/config`, which isn't committed):
+
+```sh
+bundle config set --local local.odeon_uk ~/projects/gems/odeon_uk
+```
+
+The app then runs the checkout's code. `Gemfile.lock` records its latest commit, so
+push the gem before pushing the app.
 
 Sync the cinemas (needs the network) with:
 
@@ -184,7 +194,7 @@ open `/showings?radius=60` to see all five cinemas. The demo user doesn't follow
 them.
 
 `scrape:all` and `scrape:due` import these chains for real through the gems, so
-they need the network, the gem checkouts and, for ODEON and Cineworld,
+they need the network and, for ODEON and Cineworld,
 curl-impersonate.
 
 ## Refreshes
