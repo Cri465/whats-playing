@@ -4,6 +4,7 @@ require "rails/test_help"
 require_relative "support/builders"
 require_relative "support/network_guard"
 require_relative "support/fake_tmdb"
+require_relative "support/fixture_scraper"
 
 module ActiveSupport
   class TestCase

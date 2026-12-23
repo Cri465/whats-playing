@@ -66,22 +66,20 @@ have a `site_slug`, and were never scraped or last scraped longer ago than their
 chain's `refresh_interval_hours`; it prints the same line per chain and skips
 chains with nothing due.
 
-Both take an optional comma-separated list of chain slugs (any `Chain`, the
-sample ones too) and import only those active chains; an unknown slug aborts
-before anything is imported. Quote the brackets, as in the commands above.
+Both take an optional comma-separated list of chain slugs and import only those
+active chains; an unknown slug aborts before anything is imported. Quote the brackets, as in the commands above.
 
 Skipped rows are the ones that can't be used, mostly a title that matches no
 film. Unmatched titles are kept as `FilmAlias` rows with no film, and the page
-shows how many there are. A row for a venue with no cinema row, like
-`unknown-venue` in the samples, is never asked for, so it isn't counted at all.
+shows how many there are. A venue with no cinema row is never asked for,
+so its rows aren't counted at all.
 
 ## Structure
 
 - `app/services/scrapers/`: fetch. A scraper turns a chain's listings into
   `ShowingData` and never touches the database. It must raise on failure, never
   return an empty list to mean "failed", because empty means "nothing is on".
-  `Registry` maps `Chain#scraper_key` to a class; `Fixture` reads the sample
-  files; `CinebaseChain` translates the chain gems' performances.
+  `Registry` maps `Chain#scraper_key` to a class; `CinebaseChain` translates the chain gems' performances.
 - `app/services/chain_gems.rb`, `chain_gem.rb`: the settings of each chain read
   through a gem (slug, name, film id scheme, token, how a cinema is named).
   `Scrapers::CinebaseChain` is the scraper registered for all five.
@@ -110,17 +108,7 @@ shows how many there are. A row for a venue with no cinema row, like
 - `app/controllers/showings_controller.rb` and `app/views/showings/`: the page.
 - `app/controllers/admin/`: the admin pages, so far the list of films awaiting
   a choice between TMDB candidates.
-- `db/scrape_fixtures/<chain-slug>.json`: the sample listings.
 - `lib/tasks/scrape.rake`, `lib/tasks/cinemas.rake`, `lib/tasks/films.rake`, `lib/tasks/refresh.rake`: the tasks above.
-
-### Sample listings
-
-Each file is `{ "showings": [ ... ] }`. A row has `cinema_site_slug`,
-`raw_title`, and either `starts_in_days` plus `time` (`"19:30"`, a day offset
-from today so the files never go stale) or an absolute `starts_at`. It may also
-have `screen_name`, `formats`, `booking_url` and `external_id`. The files
-include a decorated re-release title, a Q&A, 70mm, IMAX, a venue no cinema row
-has, and a film nobody has heard of, to show the matching and skipping.
 
 ## Adding a chain
 
@@ -150,8 +138,8 @@ A chain without a gem:
    scrapable.
 4. Have someone follow the cinemas (`UserCinema`), as above.
 
-The sample chains use the `fixture` key; each gem chain uses its own slug
-(`odeon`, `vue`, `cineworld`, `everyman`, `showcase`).
+Each gem chain's `scraper_key` is its own slug (`odeon`, `vue`, `cineworld`,
+`everyman`, `showcase`).
 
 ## Chains
 

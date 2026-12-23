@@ -20,4 +20,10 @@ class ScrapersRegistryTest < ActiveSupport::TestCase
     assert_includes error.message, "nope"
     assert_includes error.message, "fake"
   end
+
+  test "the app itself registers only the chains read through gems" do
+    app = Rails.root.join("app").to_s
+    from_app = @original.select { |_key, scraper| Object.const_source_location(scraper.name).first.start_with?(app) }
+    assert_equal ChainGems.all.map(&:slug).sort, from_app.keys.sort
+  end
 end

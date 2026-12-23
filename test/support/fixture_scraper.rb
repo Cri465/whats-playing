@@ -1,8 +1,10 @@
 module Scrapers
-  # Reads <root>/<chain-slug>.json instead of the web. Dates are offsets from
-  # today, so the files never go stale. A missing or malformed file raises.
+  # Reads <root>/<chain-slug>.json instead of the web. Each file is
+  # { "showings": [ ... ] }; a row is dated by "starts_in_days" from today and
+  # "time", so the files never go stale, or by an absolute "starts_at". A missing
+  # or malformed file raises.
   class Fixture < Base
-    def initialize(chain:, root: Rails.root.join("db/scrape_fixtures"))
+    def initialize(chain:, root: Rails.root.join("test/fixtures/scrapes"))
       super(chain: chain)
       @root = Pathname(root)
     end
@@ -39,3 +41,5 @@ module Scrapers
     end
   end
 end
+
+Scrapers::Registry.register("fixture", Scrapers::Fixture)
