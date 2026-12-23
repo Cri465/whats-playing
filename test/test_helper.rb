@@ -1,7 +1,6 @@
 ENV["RAILS_ENV"] ||= "test"
 require_relative "../config/environment"
 require "rails/test_help"
-require_relative "support/builders"
 require_relative "support/empty_database"
 require_relative "support/network_guard"
 require_relative "support/fake_tmdb"
@@ -19,7 +18,6 @@ module ActiveSupport
     fixtures :all
     self.fixture_table_names = %w[chains films users] | fixture_table_names
 
-    include Builders
     include TmdbHelpers
 
     # Never read the developer's real TMDB token from credentials.
