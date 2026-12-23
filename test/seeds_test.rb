@@ -20,6 +20,20 @@ class SeedsTest < ActiveSupport::TestCase
     assert_equal 0, Film.count
     assert_equal 1, User.count
     assert_equal 5, UserCinema.count
+    assert_equal 7, Place.count
+  end
+
+  test "a few real places can be searched for without the import" do
+    load SEEDS
+    assert_equal [ "Batley, Kirklees", "Belfast, Northern Ireland", "Kingston upon Hull, England", "Leeds, England", "Leeds, Kent", "London, England", "York, England" ],
+                 Place.all.map(&:label).sort
+    assert_includes Place.find_by!(name: "Kingston upon Hull").names, "hull"
+  end
+
+  test "places already imported are left alone" do
+    create_place(geonames_id: 2644688, name: "Leeds", population: 1)
+    load SEEDS
+    assert_equal 1, Place.find_by!(geonames_id: 2644688).population
   end
 
   test "the demo user follows the five cinemas near Hull" do

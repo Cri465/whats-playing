@@ -29,6 +29,22 @@ hull_cinemas = [
   cinema
 end
 
+# A few places to search for until `places:import` brings in the rest and takes
+# these over by GeoNames id.
+[
+  [ 2643743, "London", [], "Greater London", "England", 8_961_989, 51.50853, -0.12574 ],
+  [ 2644688, "Leeds", [], "City and Borough of Leeds", "England", 536_280, 53.79648, -1.54785 ],
+  [ 2655984, "Belfast", [], "City of Belfast", "Northern Ireland", 348_005, 54.59682, -5.92541 ],
+  [ 2645425, "Kingston upon Hull", [ "Hull" ], "City of Kingston upon Hull", "England", 314_018, 53.7446, -0.33525 ],
+  [ 2633352, "York", [], "City of York", "England", 156_135, 53.95763, -1.08271 ],
+  [ 2656168, "Batley", [], "Kirklees", "England", 39_013, 53.70291, -1.6337 ],
+  [ 2644689, "Leeds", [], "Kent", "England", 0, 51.24677, 0.60682 ]
+].each do |geonames_id, name, names, area, nation, population, latitude, longitude|
+  Place.find_or_create_by!(geonames_id: geonames_id) do |place|
+    place.assign_attributes(name:, names:, area:, nation:, population:, latitude:, longitude:)
+  end
+end
+
 # A demo login with a published password must never exist in production: the
 # Docker entrypoint seeds new databases there.
 unless Rails.env.production?
