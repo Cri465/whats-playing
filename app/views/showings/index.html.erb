@@ -1,9 +1,7 @@
 <h1>What's Playing</h1>
 
-<% if @user.located? %>
+<% if @following %>
   <%= form_with url: showings_path, method: :get do |form| %>
-    <%= form.label :radius, "Radius (miles)" %>
-    <%= form.number_field :radius, value: @query.radius %>
     <%= form.label :days, "Days" %>
     <%= form.number_field :days, value: @query.days %>
     <%= form.label :kind, "Kind" %>
@@ -12,10 +10,10 @@
   <% end %>
 <% end %>
 
-<% if !@user.located? %>
-  <p>You have no location set, so there is nothing to search around yet.</p>
+<% if !@following %>
+  <p>You aren't following any cinemas yet.</p>
 <% elsif @days.empty? %>
-  <p>Nothing is showing within <%= @query.radius %> miles in the next <%= @query.days %> days.</p>
+  <p>Nothing is showing at your cinemas in the next <%= @query.days %> days.</p>
 <% else %>
   <% @days.each do |day, showings| %>
     <section data-day="<%= day.iso8601 %>">
@@ -25,8 +23,7 @@
           <li>
             <%= showing.release.film.title %>
             <%= showing.starts_at.in_time_zone.strftime("%H:%M") %> ·
-            <% if (cinema_url = safe_booking_url(showing.cinema.listings_url)) %><%= link_to showing.cinema.name, cinema_url, rel: "noopener noreferrer" %><% else %><%= showing.cinema.name %><% end %><% if showing.screen_name.present? %> (<%= showing.screen_name %>)<% end %> ·
-            <%= number_with_precision(showing.distance_miles, precision: 1) %> mi
+            <% if (cinema_url = safe_booking_url(showing.cinema.listings_url)) %><%= link_to showing.cinema.name, cinema_url, rel: "noopener noreferrer" %><% else %><%= showing.cinema.name %><% end %><% if showing.screen_name.present? %> (<%= showing.screen_name %>)<% end %>
             <% badges_for(showing).each do |badge| %>[<span data-badge><%= badge %></span>]<% end %>
             <br><%= release_window(showing.release) %>
             <% if (url = safe_booking_url(showing.booking_url)) %><%= link_to "Book", url, rel: "noopener noreferrer" %><% end %>

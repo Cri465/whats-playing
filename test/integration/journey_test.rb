@@ -39,7 +39,7 @@ class JourneyTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_response :success
 
-    get "/showings", params: { radius: 5, days: 7 }
+    get "/showings", params: { days: 7 }
     assert_response :success
     assert_select "section[data-day]", minimum: 2
     assert_select "li", text: /Vertigo/ do

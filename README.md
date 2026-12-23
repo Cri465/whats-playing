@@ -2,7 +2,7 @@
 
 UK cinema chains only publish listings on their own sites, so finding
 re-releases, 70mm screenings, Q&As and short runs means checking each chain
-every week. What's Playing gathers listings for the cinemas near you and shows
+every week. What's Playing gathers listings for the cinemas you follow and shows
 them by day, with the special screenings badged and filterable.
 
 The sample chains run on listings read from files in `db/scrape_fixtures/`.
@@ -33,8 +33,8 @@ to create the development queue database.
 
 The demo login is `you@example.test` / `password123`. It lives at The Ritzy
 (Brixton) with a 10 mile radius and follows all eight cinemas. After signing in
-open `/showings?radius=5&days=7`: a week of listings grouped by day, with
-Vertigo badged as a re-release. The demo user is never created when
+open `/showings`: a week of listings grouped by day, with Vertigo badged as a
+re-release. The demo user is never created when
 `Rails.env` is production.
 
 The seeds can be run again at any time without duplicating anything.
@@ -107,8 +107,8 @@ shows how many there are. A row for a venue with no cinema row, like
 - `app/services/showings/importer.rb`: store. The only code that writes
   showings. Each run is recorded as a `ScrapeRun`, and a failed run rolls back
   its changes so good listings aren't lost.
-- `app/queries/showings_near_query.rb`: the search by distance, radius, days and
-  kind. The only place the distance SQL lives.
+- `app/queries/followed_showings_query.rb`: the showings at the cinemas a user
+  follows, by days and kind.
 - `app/controllers/showings_controller.rb` and `app/views/showings/`: the page.
 - `app/controllers/admin/`: the admin pages, so far the list of films awaiting
   a choice between TMDB candidates.
@@ -189,9 +189,7 @@ The seeds add the five chains and one cinema each near Hull, so seeding needs
 no network: ODEON Hull (`440`), Vue Hull (`10065`), Cineworld Hull (`40`),
 Everyman York (`X06TJ`) and Showcase Leeds (`X06JK`). Outside production they
 also create `hull@example.test` / `password123`, based at ODEON Hull with a 10
-mile radius and following all five. York and Leeds are outside that radius, so
-open `/showings?radius=60` to see all five cinemas. The demo user doesn't follow
-them.
+mile radius and following all five. The demo user doesn't follow them.
 
 `scrape:all` and `scrape:due` import these chains for real through the gems, so
 they need the network and, for ODEON and Cineworld,
@@ -264,7 +262,7 @@ film.next_showings                      # each cinema's next on any screen, soon
 film.next_premium_showings              # the same, premium screens only
 film.next_premium_showings(cinemas: user.followed_cinemas)
 Showing.premium.of_film(film).next_per_cinema   # the scopes underneath
-ShowingsNearQuery.new(latitude:, longitude:, film:, premium: true).results
+FollowedShowingsQuery.new(user:, film:, premium: true).results
 ```
 
 They only know what has been imported: followed cinemas, up to 14 days ahead.

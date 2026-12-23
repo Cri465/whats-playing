@@ -2,12 +2,14 @@ require "test_helper"
 
 class ShowingsPageTest < ActionDispatch::IntegrationTest
   setup do
-    @user = create_user(home_latitude: 51.5, home_longitude: -0.1, search_radius_miles: 5)
-    @cinema = create_cinema(name: "The Ritzy", latitude: 51.5, longitude: -0.1)
+    @user = create_user
+    @cinema = create_cinema(name: "The Ritzy")
     @start = 2.days.from_now.in_time_zone.change(hour: 19, min: 30)
   end
 
+  # At a cinema @user follows.
   def create_listing(title: "Vertigo", screen_name: "Screen 1", cinema: @cinema, starts_at: @start, release: {}, **attrs)
+    @user.follow(cinema)
     film = create_film(title: title)
     create_showing(cinema: cinema, starts_at: starts_at, screen_name: screen_name,
                    release: create_release(film: film, **release), **attrs)
@@ -20,7 +22,7 @@ class ShowingsPageTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_user_session_path
   end
 
-  test "showings are listed under their day with film, time, cinema, screen and distance" do
+  test "showings are listed under their day with film, time, cinema and screen" do
     create_listing
     sign_in @user
     get "/showings"
@@ -29,7 +31,6 @@ class ShowingsPageTest < ActionDispatch::IntegrationTest
       assert_select "li", text: /Vertigo/
       assert_select "li", text: /19:30/
       assert_select "li", text: /The Ritzy \(Screen 1\)/
-      assert_select "li", text: /0\.0 mi/
     end
   end
 
@@ -49,30 +50,31 @@ class ShowingsPageTest < ActionDispatch::IntegrationTest
     assert_select "section[data-day] li", text: /Vertigo/
   end
 
-  test "the user's own radius is the default" do
-    far = create_cinema(name: "Faraway", latitude: 51.6, longitude: -0.1)
-    create_listing(title: "Far Film", cinema: far)
+  test "only the cinemas you follow are listed" do
+    create_listing
+    elsewhere = create_showing(starts_at: @start, release: create_release(film: create_film(title: "Elsewhere")))
+    create_user.follow(elsewhere.cinema)
     sign_in @user
     get "/showings"
-    assert_select "li", text: /Far Film/, count: 0
-    @user.update!(search_radius_miles: 20)
-    get "/showings"
-    assert_select "li", text: /Far Film/
+    assert_select "li", text: /Vertigo/
+    assert_select "li", text: /Elsewhere/, count: 0
   end
 
-  test "a user with no location is told so and sees no list" do
+  test "a user who follows nothing is told so and sees no list or form" do
     create_listing
     sign_in create_user
     get "/showings"
     assert_response :success
-    assert_select "p", text: /no location/i
+    assert_select "p", text: "You aren't following any cinemas yet."
     assert_select "section[data-day]", count: 0
+    assert_select "form[action='/showings']", count: 0
   end
 
   test "no results says so" do
+    @user.follow(@cinema)
     sign_in @user
-    get "/showings"
-    assert_select "p", text: /Nothing is showing/
+    get "/showings", params: { days: 3 }
+    assert_select "p", text: "Nothing is showing at your cinemas in the next 3 days."
   end
 
   test "each showing has a badge for its kind and one per format" do
@@ -119,8 +121,8 @@ class ShowingsPageTest < ActionDispatch::IntegrationTest
   end
 
   test "a cinema with a listings url links its name; a non-http url is shown unlinked" do
-    create_listing(title: "Linked", cinema: create_cinema(name: "Linked Cinema", latitude: 51.5, longitude: -0.1, listings_url: "https://cinema.example.com/whats-on"))
-    create_listing(title: "Unsafe", cinema: create_cinema(name: "Unsafe Cinema", latitude: 51.5, longitude: -0.1, listings_url: "javascript:alert(1)"))
+    create_listing(title: "Linked", cinema: create_cinema(name: "Linked Cinema", listings_url: "https://cinema.example.com/whats-on"))
+    create_listing(title: "Unsafe", cinema: create_cinema(name: "Unsafe Cinema", listings_url: "javascript:alert(1)"))
     sign_in @user
     get "/showings"
     assert_select "a[href='https://cinema.example.com/whats-on'][rel='noopener noreferrer']", text: "Linked Cinema"
@@ -151,38 +153,19 @@ class ShowingsPageTest < ActionDispatch::IntegrationTest
   end
 
   test "the form shows the values in use and every kind" do
+    @user.follow(@cinema)
     sign_in @user
     get "/showings"
     assert_select "form[method=get][action='/showings']" do
-      assert_select "input[name=radius][value='5']"
+      assert_select "input[name=radius]", count: 0
       assert_select "input[name=days][value='7']"
       assert_select "select[name=kind] option", 6
       assert_select "select[name=kind] option:first-child", text: "Everything"
       assert_select "select[name=kind] option[value=re_release]", text: "Re-release"
     end
-    get "/showings", params: { radius: "8", days: "3", kind: "preview" }
-    assert_select "input[name=radius][value='8']"
+    get "/showings", params: { days: "3", kind: "preview" }
     assert_select "input[name=days][value='3']"
     assert_select "option[selected][value=preview]"
-  end
-
-  test "radius changes the list" do
-    far = create_cinema(name: "Faraway", latitude: 51.6, longitude: -0.1)
-    create_listing(title: "Far Film", cinema: far)
-    sign_in @user
-    get "/showings", params: { radius: "20" }
-    assert_select "li", text: /Far Film/
-    get "/showings", params: { radius: "2" }
-    assert_select "li", text: /Far Film/, count: 0
-  end
-
-  test "a blank radius uses the user's own" do
-    far = create_cinema(name: "Faraway", latitude: 51.6, longitude: -0.1)
-    create_listing(title: "Far Film", cinema: far)
-    sign_in @user
-    get "/showings", params: { radius: "" }
-    assert_select "input[name=radius][value='5']"
-    assert_select "li", text: /Far Film/, count: 0
   end
 
   test "days changes the list" do
@@ -207,11 +190,10 @@ class ShowingsPageTest < ActionDispatch::IntegrationTest
     create_listing(title: "Classic", release: { kind: "re_release" })
     create_listing(title: "Blockbuster", release: { kind: "wide" })
     sign_in @user
-    get "/showings", params: { radius: "abc", days: "99999", kind: "zzz" }
+    get "/showings", params: { days: "99999", kind: "zzz" }
     assert_response :success
     assert_select "li", text: /Classic/
     assert_select "li", text: /Blockbuster/
-    assert_select "input[name=radius][value='10']"
     assert_select "input[name=days][value='90']"
     assert_select "select[name=kind] option[selected][value='']"
   end
@@ -219,7 +201,7 @@ class ShowingsPageTest < ActionDispatch::IntegrationTest
   test "nested parameters give a normal page" do
     create_listing
     sign_in @user
-    get "/showings?radius[x]=1&days[x]=1&kind[x]=1"
+    get "/showings?days[x]=1&kind[x]=1"
     assert_response :success
     assert_select "li", text: /Vertigo/
   end
@@ -240,7 +222,7 @@ class ShowingsPageTest < ActionDispatch::IntegrationTest
     assert_select "[data-unmatched-count]", count: 0
   end
 
-  test "the page credits TMDB, located or not" do
+  test "the page credits TMDB, following or not" do
     credit = "This product uses the TMDB API but is not endorsed or certified by TMDB."
     sign_in @user
     get "/showings"
