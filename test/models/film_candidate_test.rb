@@ -1,8 +1,7 @@
 require "test_helper"
 
 class FilmCandidateTest < ActiveSupport::TestCase
-  include EmptyDatabase
-  def build(film: create_film(title: "Film #{SecureRandom.hex(3)}"), **attrs)
+  def build(film: films(:alien), **attrs)
     FilmCandidate.new({ film: film, tmdb_id: "1", title: "Dune" }.merge(attrs))
   end
 
@@ -16,7 +15,7 @@ class FilmCandidateTest < ActiveSupport::TestCase
   end
 
   test "tmdb_id is unique per film" do
-    film = create_film
+    film = films(:vertigo)
     build(film: film).save!
     assert_not build(film: film).valid?
     assert_raises(ActiveRecord::RecordNotUnique) { build(film: film).save!(validate: false) }
@@ -24,7 +23,7 @@ class FilmCandidateTest < ActiveSupport::TestCase
 
   test "the same tmdb_id on two films is fine" do
     build.save!
-    assert build(film: create_film(title: "Other")).valid?
+    assert build(film: films(:vertigo)).valid?
   end
 
   test "from_movie builds an unsaved candidate from a TMDB movie" do
@@ -37,9 +36,7 @@ class FilmCandidateTest < ActiveSupport::TestCase
   end
 
   test "awaiting_review lists unverified films with a pending candidate" do
-    pending = create_film(title: "Pending")
-    rejected = create_film(title: "Rejected")
-    verified = create_film(title: "Verified", tmdb_id: "5")
+    pending, rejected, verified = films(:alien, :vertigo, :hamlet)
     build(film: pending).save!
     build(film: rejected, status: "rejected").save!
     build(film: verified).save!

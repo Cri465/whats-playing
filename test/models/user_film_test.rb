@@ -1,10 +1,9 @@
 require "test_helper"
 
 class UserFilmTest < ActiveSupport::TestCase
-  include EmptyDatabase
   test "a user watchlists a film once" do
-    user = create_user
-    film = create_film
+    user = users(:jo)
+    film = films(:vertigo)
     UserFilm.create!(user: user, film: film)
     assert_not UserFilm.new(user: user, film: film).valid?
     assert_raises(ActiveRecord::RecordNotUnique) do
@@ -13,15 +12,15 @@ class UserFilmTest < ActiveSupport::TestCase
   end
 
   test "users reach their films through the watchlist" do
-    user = create_user
-    film = create_film
+    user = users(:jo)
+    film = films(:vertigo)
     UserFilm.create!(user: user, film: film)
     assert_equal [ film ], user.films.to_a
   end
 
   test "deleting a user deletes the watchlist row but not the film" do
-    user = create_user
-    film = create_film
+    user = users(:jo)
+    film = films(:vertigo)
     UserFilm.create!(user: user, film: film)
     assert_difference -> { UserFilm.count }, -1 do
       user.destroy!
@@ -30,8 +29,8 @@ class UserFilmTest < ActiveSupport::TestCase
   end
 
   test "deleting a film deletes the watchlist row but not the user" do
-    user = create_user
-    film = create_film
+    user = users(:jo)
+    film = films(:vertigo)
     UserFilm.create!(user: user, film: film)
     assert_difference -> { UserFilm.count }, -1 do
       film.destroy!
@@ -40,10 +39,10 @@ class UserFilmTest < ActiveSupport::TestCase
   end
 
   test "the database deletes watchlist rows when a user or film is deleted directly" do
-    row = UserFilm.create!(user: create_user, film: create_film)
+    row = UserFilm.create!(user: users(:jo), film: films(:vertigo))
     row.user.delete
     assert_not UserFilm.exists?(row.id)
-    row = UserFilm.create!(user: create_user, film: create_film(title: "Psycho", year: 1960))
+    row = UserFilm.create!(user: users(:ada), film: films(:alien))
     row.film.delete
     assert_not UserFilm.exists?(row.id)
   end

@@ -1,7 +1,6 @@
 require "test_helper"
 
 class FilmIdentifierTest < ActiveSupport::TestCase
-  include EmptyDatabase
   test "requires film, scheme and value" do
     identifier = FilmIdentifier.new
     assert_not identifier.valid?
@@ -11,7 +10,7 @@ class FilmIdentifierTest < ActiveSupport::TestCase
   end
 
   test "scheme must be a known scheme" do
-    film = create_film
+    film = films(:vertigo)
     assert FilmIdentifier.new(film: film, scheme: "odeon", value: "1").valid?
     assert FilmIdentifier.new(film: film, scheme: "moviexchange", value: "1").valid?
     identifier = FilmIdentifier.new(film: film, scheme: "imdb", value: "1")
@@ -20,15 +19,15 @@ class FilmIdentifierTest < ActiveSupport::TestCase
   end
 
   test "accepts the new schemes" do
-    film = create_film
+    film = films(:vertigo)
     %w[vue cineworld boxoffice].each do |scheme|
       assert FilmIdentifier.new(film: film, scheme: scheme, value: "1").valid?, scheme
     end
   end
 
   test "a scheme and value belong to one film" do
-    FilmIdentifier.create!(film: create_film, scheme: "odeon", value: "42")
-    other = create_film(title: "Other")
+    FilmIdentifier.create!(film: films(:vertigo), scheme: "odeon", value: "42")
+    other = films(:alien)
     identifier = FilmIdentifier.new(film: other, scheme: "odeon", value: "42")
     assert_not identifier.valid?
     assert_includes identifier.errors[:value], "has already been taken"
@@ -38,7 +37,7 @@ class FilmIdentifierTest < ActiveSupport::TestCase
   end
 
   test "the same value under another scheme is allowed" do
-    FilmIdentifier.create!(film: create_film, scheme: "odeon", value: "42")
-    assert FilmIdentifier.new(film: create_film(title: "Other"), scheme: "moviexchange", value: "42").valid?
+    FilmIdentifier.create!(film: films(:vertigo), scheme: "odeon", value: "42")
+    assert FilmIdentifier.new(film: films(:alien), scheme: "moviexchange", value: "42").valid?
   end
 end

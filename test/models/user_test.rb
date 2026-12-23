@@ -1,7 +1,6 @@
 require "test_helper"
 
 class UserTest < ActiveSupport::TestCase
-  include EmptyDatabase
   include ActiveJob::TestHelper
 
   test "email and password are required" do
@@ -12,48 +11,42 @@ class UserTest < ActiveSupport::TestCase
   end
 
   test "a duplicate email is invalid" do
-    create_user(email: "a@example.com")
-    assert_not User.new(email: "A@example.com", password: "password123").valid?
-  end
-
-  test "the builder makes a valid user" do
-    assert create_user.persisted?
+    assert_not User.new(email: "JO@example.com", password: "password123").valid?
   end
 
   test "admin defaults to false" do
-    assert_equal false, create_user.reload.admin
+    assert_equal false, User.create!(email: "new@example.com", password: "password123").reload.admin
   end
 
   test "followed_cinemas is newest follow first" do
-    user = create_user
-    old = create_cinema(site_slug: "old")
-    new = create_cinema(site_slug: "new")
+    user = users(:jo)
+    old = cinemas(:odeon_hull)
+    new = cinemas(:vue_hull)
     user.user_cinemas.create!(cinema: old, created_at: 2.days.ago)
     user.user_cinemas.create!(cinema: new, created_at: 1.day.ago)
-    create_cinema(site_slug: "other")
     assert_equal [ new, old ], user.followed_cinemas.to_a
   end
 
   test "follow creates a follow once" do
-    user = create_user
-    cinema = create_cinema(site_slug: "a")
+    user = users(:jo)
+    cinema = cinemas(:odeon_hull)
     first = user.follow(cinema)
     assert_kind_of UserCinema, first
     assert_equal first, user.follow(cinema)
-    assert_equal 1, user.user_cinemas.count
+    assert_equal [ cinema ], user.cinemas.to_a
   end
 
   test "follow queues the cinema's refresh" do
-    user = create_user
-    cinema = create_cinema(site_slug: "a")
+    user = users(:jo)
+    cinema = cinemas(:odeon_hull)
     assert_enqueued_jobs 1, only: Showings::RefreshCinemaJob do
       user.follow(cinema)
     end
   end
 
   test "unfollow removes the follow, and is harmless when not following" do
-    user = create_user
-    cinema = create_cinema(site_slug: "a")
+    user = users(:jo)
+    cinema = cinemas(:odeon_hull)
     user.follow(cinema)
     user.unfollow(cinema)
     assert_equal 0, user.user_cinemas.count
@@ -67,9 +60,9 @@ class UserTest < ActiveSupport::TestCase
   end
 
   test "refresh_stale_cinemas queues the newest 10 urgently and the rest within 5 minutes" do
-    user = create_user
+    user = users(:jo)
     cinemas = Array.new(12) do |i|
-      cinema = create_cinema(site_slug: "c#{i}")
+      cinema = chains(:vue).cinemas.create!(name: "Vue #{i}", site_slug: "c#{i}")
       UserCinema.create!(user:, cinema:, created_at: (12 - i).hours.ago)
       cinema
     end
@@ -85,8 +78,8 @@ class UserTest < ActiveSupport::TestCase
   end
 
   test "refresh_stale_cinemas skips fresh cinemas" do
-    user = create_user
-    stale, fresh = %w[a b].map { |slug| create_cinema(site_slug: slug) }
+    user = users(:jo)
+    stale, fresh = cinemas(:odeon_hull, :vue_hull)
     [ stale, fresh ].each { |cinema| user.follow(cinema) }
     Cinema.update_all(refresh_attempted_at: nil)
     fresh.update!(refresh_attempted_at: Time.current)

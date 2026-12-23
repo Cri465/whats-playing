@@ -1,71 +1,59 @@
 require "test_helper"
 
 class UserCinemaTest < ActiveSupport::TestCase
-  include EmptyDatabase
   include ActiveJob::TestHelper
 
   test "favourite defaults to false" do
-    follow = UserCinema.create!(user: create_user, cinema: create_cinema)
+    follow = UserCinema.create!(user: users(:jo), cinema: cinemas(:odeon_hull))
     assert_equal false, follow.favourite
   end
 
   test "a user follows a cinema once" do
-    user = create_user
-    cinema = create_cinema
-    UserCinema.create!(user: user, cinema: cinema)
-    assert_not UserCinema.new(user: user, cinema: cinema).valid?
-    assert_raises(ActiveRecord::RecordNotUnique) do
-      UserCinema.new(user: user, cinema: cinema).save!(validate: false)
-    end
+    again = { user: users(:sam), cinema: cinemas(:odeon_hull) }
+    assert_not UserCinema.new(again).valid?
+    assert_raises(ActiveRecord::RecordNotUnique) { UserCinema.new(again).save!(validate: false) }
   end
 
   test "users reach their cinemas through follows" do
-    user = create_user
-    cinema = create_cinema
-    UserCinema.create!(user: user, cinema: cinema)
-    assert_equal [ cinema ], user.cinemas.to_a
+    assert_equal [ cinemas(:odeon_hull) ], users(:sam).cinemas.to_a
   end
 
   test "deleting a user deletes the follow but not the cinema" do
-    user = create_user
-    cinema = create_cinema
-    UserCinema.create!(user: user, cinema: cinema)
     assert_difference -> { UserCinema.count }, -1 do
-      user.destroy!
+      users(:sam).destroy!
     end
-    assert Cinema.exists?(cinema.id)
+    assert Cinema.exists?(cinemas(:odeon_hull).id)
   end
 
   test "deleting a cinema deletes the follow but not the user" do
-    user = create_user
-    cinema = create_cinema
-    UserCinema.create!(user: user, cinema: cinema)
+    cinema = cinemas(:odeon_hull)
     assert_difference -> { UserCinema.count }, -1 do
       cinema.destroy!
     end
-    assert User.exists?(user.id)
+    assert User.exists?(users(:sam).id)
   end
 
   test "the database deletes follows when a user or cinema is deleted directly" do
-    follow = UserCinema.create!(user: create_user, cinema: create_cinema)
+    follow = user_cinemas(:sam_odeon_hull)
     follow.user.delete
     assert_not UserCinema.exists?(follow.id)
-    follow = UserCinema.create!(user: create_user, cinema: create_cinema)
+    follow = UserCinema.create!(user: users(:jo), cinema: cinemas(:vue_hull))
     follow.cinema.delete
     assert_not UserCinema.exists?(follow.id)
   end
 
   test "following a stale cinema queues an urgent refresh" do
-    cinema = create_cinema(site_slug: "a")
+    cinema = cinemas(:odeon_hull)
     assert_enqueued_with(job: Showings::RefreshCinemaJob, args: [ cinema ], queue: "within_5_seconds") do
-      UserCinema.create!(user: create_user, cinema: cinema)
+      UserCinema.create!(user: users(:jo), cinema: cinema)
     end
   end
 
   test "following a fresh cinema queues nothing" do
-    cinema = create_cinema(site_slug: "a", last_scraped_at: 1.minute.ago)
+    cinema = cinemas(:odeon_hull)
+    cinema.update!(last_scraped_at: 1.minute.ago)
     assert_no_enqueued_jobs do
-      UserCinema.create!(user: create_user, cinema: cinema)
+      UserCinema.create!(user: users(:jo), cinema: cinema)
     end
   end
 end

@@ -1,7 +1,6 @@
 require "test_helper"
 
 class ChainTest < ActiveSupport::TestCase
-  include EmptyDatabase
   include ActiveJob::TestHelper
 
   test "name, slug, scraper_key and base_url are required" do
@@ -13,14 +12,14 @@ class ChainTest < ActiveSupport::TestCase
   end
 
   test "a duplicate slug is invalid" do
-    existing = create_chain
+    existing = chains(:odeon)
     chain = Chain.new(slug: existing.slug)
     assert_not chain.valid?
     assert_includes chain.errors[:slug], "has already been taken"
   end
 
   test "the database also rejects a duplicate slug" do
-    existing = create_chain
+    existing = chains(:odeon)
     chain = Chain.new(name: "X", slug: existing.slug, scraper_key: "k", base_url: "https://x.example.com")
     assert_raises(ActiveRecord::RecordNotUnique) { chain.save!(validate: false) }
   end
@@ -43,19 +42,18 @@ class ChainTest < ActiveSupport::TestCase
   end
 
   test "active returns only active chains" do
-    active = create_chain
-    create_chain(active: false)
-    assert_equal [ active ], Chain.active.to_a
+    chains(:vue).update!(active: false)
+    assert_equal chains(:odeon, :curzon).to_set, Chain.active.to_set
   end
 
   test "refresh queues the chain job" do
-    chain = create_chain
+    chain = chains(:odeon)
     assert_enqueued_with(job: Showings::RefreshChainJob, args: [ chain.slug ], queue: "within_1_hour") { chain.refresh }
   end
 
   test "refresh_now imports the chain" do
-    chain = create_chain
-    cinema = create_cinema(chain: chain)
+    chain = chains(:odeon)
+    cinema = cinemas(:odeon_hull)
     calls = []
     original = Showings::Importer.method(:call)
     Showings::Importer.define_singleton_method(:call) { |**kwargs| calls << kwargs; :run }
@@ -69,12 +67,12 @@ class ChainTest < ActiveSupport::TestCase
   end
 
   test "gem is the chain's ChainGem" do
-    assert_equal ChainGems.fetch("odeon"), create_chain(slug: "odeon", scraper_key: "odeon").gem
-    assert_raises(KeyError) { create_chain(scraper_key: "fixture").gem }
+    assert_equal ChainGems.fetch("odeon"), chains(:odeon).gem
+    assert_raises(KeyError) { chains(:curzon).gem }
   end
 
   test "sync_cinemas syncs from its gem" do
-    chain = create_chain(slug: "odeon", scraper_key: "odeon")
+    chain = chains(:odeon)
     calls = []
     original = Cinemas::Sync.method(:call)
     Cinemas::Sync.define_singleton_method(:call) { |*args, **kwargs| calls << [ args, kwargs ]; :result }

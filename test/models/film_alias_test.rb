@@ -1,7 +1,6 @@
 require "test_helper"
 
 class FilmAliasTest < ActiveSupport::TestCase
-  include EmptyDatabase
   test "raw_title is required" do
     film_alias = FilmAlias.new
     assert_not film_alias.valid?
@@ -13,7 +12,7 @@ class FilmAliasTest < ActiveSupport::TestCase
   end
 
   test "the same raw_title is invalid within a chain" do
-    chain = create_chain
+    chain = chains(:odeon)
     FilmAlias.create!(raw_title: "Vertigo", source_chain: chain)
     film_alias = FilmAlias.new(raw_title: "Vertigo", source_chain: chain)
     assert_not film_alias.valid?
@@ -21,7 +20,7 @@ class FilmAliasTest < ActiveSupport::TestCase
   end
 
   test "the database rejects the same raw_title within a chain" do
-    chain = create_chain
+    chain = chains(:odeon)
     FilmAlias.create!(raw_title: "Vertigo", source_chain: chain)
     assert_raises(ActiveRecord::RecordNotUnique) do
       FilmAlias.new(raw_title: "Vertigo", source_chain: chain).save!(validate: false)
@@ -39,9 +38,9 @@ class FilmAliasTest < ActiveSupport::TestCase
   end
 
   test "the same raw_title is fine across chains and with no chain" do
-    FilmAlias.create!(raw_title: "Vertigo", source_chain: create_chain)
+    FilmAlias.create!(raw_title: "Vertigo", source_chain: chains(:odeon))
     FilmAlias.create!(raw_title: "Vertigo")
-    assert FilmAlias.new(raw_title: "Vertigo", source_chain: create_chain).valid?
+    assert FilmAlias.new(raw_title: "Vertigo", source_chain: chains(:vue)).valid?
   end
 
   test "confidence defaults to 0" do
@@ -55,14 +54,14 @@ class FilmAliasTest < ActiveSupport::TestCase
   end
 
   test "unmatched returns aliases with no film" do
-    matched = FilmAlias.create!(raw_title: "A", film: create_film)
+    matched = FilmAlias.create!(raw_title: "A", film: films(:vertigo))
     unmatched = FilmAlias.create!(raw_title: "B")
     assert_equal [ unmatched ], FilmAlias.unmatched.to_a
     assert_not_includes FilmAlias.unmatched, matched
   end
 
   test "deleting a film leaves its aliases unmatched" do
-    film = create_film
+    film = films(:vertigo)
     film_alias = FilmAlias.create!(raw_title: "A", film: film)
     film.destroy!
     assert_nil film_alias.reload.film_id
@@ -70,23 +69,23 @@ class FilmAliasTest < ActiveSupport::TestCase
   end
 
   test "deleting a film without callbacks leaves its aliases unmatched" do
-    film = create_film
+    film = films(:vertigo)
     film_alias = FilmAlias.create!(raw_title: "A", film: film)
     film.delete
     assert_nil film_alias.reload.film_id
   end
 
   test "deleting a chain deletes its aliases" do
-    chain = create_chain
-    FilmAlias.create!(raw_title: "A", source_chain: chain)
+    chain = chains(:odeon)
+    film_alias = FilmAlias.create!(raw_title: "A", source_chain: chain)
     chain.destroy!
-    assert_equal 0, FilmAlias.count
+    assert_not FilmAlias.exists?(film_alias.id)
   end
 
   test "deleting a chain without callbacks deletes its aliases" do
-    chain = create_chain
-    FilmAlias.create!(raw_title: "A", source_chain: chain)
+    chain = chains(:odeon)
+    film_alias = FilmAlias.create!(raw_title: "A", source_chain: chain)
     chain.delete
-    assert_equal 0, FilmAlias.count
+    assert_not FilmAlias.exists?(film_alias.id)
   end
 end
