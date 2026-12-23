@@ -2,6 +2,7 @@ require "test_helper"
 
 class SeedsTest < ActiveSupport::TestCase
   include EmptyDatabase
+
   SEEDS = Rails.root.join("db/seeds.rb")
 
   def with_env(name)
@@ -32,7 +33,7 @@ class SeedsTest < ActiveSupport::TestCase
   end
 
   test "places already imported are left alone" do
-    create_place(geonames_id: 2644688, name: "Leeds", population: 1)
+    Place.create!(geonames_id: 2644688, name: "Leeds", nation: "England", population: 1, latitude: 53.8, longitude: -1.5)
     load SEEDS
     assert_equal 1, Place.find_by!(geonames_id: 2644688).population
   end
