@@ -147,6 +147,52 @@ class Showings::ImporterTest < ActiveSupport::TestCase
     assert_equal [ first, run ], Showing.order(:starts_at).map(&:scrape_run)
   end
 
+  test "a showing listed twice in one fetch is saved and counted once" do
+    run = import(row, row)
+    assert_equal [ 1, 0, 0 ], [ run.showings_created, run.showings_updated, run.showings_skipped ]
+    assert_equal 1, Showing.count
+  end
+
+  test "a showing listed twice with different details keeps the last" do
+    run = import(row(booking_url: "https://example.com/1"), row(booking_url: "https://example.com/2"))
+    assert_equal [ 1, 1 ], [ run.showings_created, run.showings_updated ]
+    assert_equal "https://example.com/2", Showing.sole.booking_url
+  end
+
+  test "a title that matches nothing is tried again on its next row" do
+    data = Scrapers::FilmData.new(title: "Brand New Picture", year: 2026)
+    run = import(row(raw_title: "Brand New Picture", starts_at: day(1)),
+                 row(raw_title: "Brand New Picture 3D", starts_at: day(2), film: data),
+                 row(raw_title: "Brand New Picture", starts_at: day(3)))
+    assert_equal [ 2, 1 ], [ run.showings_created, run.showings_skipped ]
+    assert_equal [ day(2), day(3) ], Showing.order(:starts_at).pluck(:starts_at)
+    assert_equal "Brand New Picture", FilmAlias.find_by!(raw_title: "Brand New Picture").film.title
+  end
+
+  test "the same title with another film's ids goes to that film" do
+    other = create_film(title: "Alien", year: 1979)
+    other.identifiers.create!(scheme: "odeon", value: "HO2")
+    plain = row(starts_at: day(1))
+    ids = row(starts_at: day(2), film: Scrapers::FilmData.new(identifiers: { "odeon" => "HO2" }))
+    import(plain, ids)
+    assert_equal [ @film, other ], Showing.order(:starts_at).map { |showing| showing.release.film }
+  end
+
+  test "two titles of one film share its release" do
+    import(row(starts_at: day(1)), row(raw_title: "VERTIGO (1958)", starts_at: day(4)), row(starts_at: day(6)))
+    assert_equal [ day(1).to_date, day(6).to_date ], vertigo_window
+    assert_equal 3, Release.sole.showings.count
+  end
+
+  test "showings are stamped with the time of the import, and keep when they were created" do
+    import(row)
+    assert_equal [ NOW, NOW ], Showing.sole.then { |showing| [ showing.created_at, showing.updated_at ] }
+
+    travel_to NOW + 1.hour
+    import(row(booking_url: "https://example.com/new"))
+    assert_equal [ NOW, NOW + 1.hour ], Showing.sole.then { |showing| [ showing.created_at, showing.updated_at ] }
+  end
+
   test "importing twice with no screen name adds nothing" do
     [ "", nil ].each do |screen_name|
       import(row(screen_name: screen_name))
