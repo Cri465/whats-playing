@@ -15,27 +15,25 @@ class SeedsTest < ActiveSupport::TestCase
     assert_silent do
       2.times { load SEEDS }
     end
-    assert_equal 7, Chain.count
-    assert_equal 13, Cinema.count
-    assert_equal 6, Film.count
-    assert_equal 2, User.count
-    assert_equal 13, UserCinema.count
+    assert_equal 5, Chain.count
+    assert_equal 5, Cinema.count
+    assert_equal 0, Film.count
+    assert_equal 1, User.count
+    assert_equal 5, UserCinema.count
   end
 
-  test "the demo user follows every sample cinema" do
+  test "the demo user follows the five cinemas near Hull" do
     load SEEDS
     user = User.find_by!(email: "you@example.test")
     assert user.valid_password?("password123")
-    assert_equal 8, user.cinemas.count
-    assert_equal Cinema.joins(:chain).where(chains: { slug: %w[picturehouse curzon] }).pluck(:id).sort, user.cinemas.pluck(:id).sort
+    assert_equal %w[10065 40 440 X06JK X06TJ], user.cinemas.pluck(:site_slug).sort
   end
 
-  test "the demo user is an admin, even when it already existed, and the Hull user is not" do
+  test "the demo user is an admin, even when it already existed" do
     load SEEDS
     User.find_by!(email: "you@example.test").update!(admin: false)
     assert_silent { load SEEDS }
     assert User.find_by!(email: "you@example.test").admin?
-    assert_not User.find_by!(email: "hull@example.test").admin?
   end
 
   test "ODEON Hull is seeded under the ODEON chain" do
@@ -57,13 +55,6 @@ class SeedsTest < ActiveSupport::TestCase
     assert_equal "ODEON Hull (refined)", hull.name
   end
 
-  test "the Hull user follows the five cinemas near Hull" do
-    load SEEDS
-    user = User.find_by!(email: "hull@example.test")
-    assert user.valid_password?("password123")
-    assert_equal %w[10065 40 440 X06JK X06TJ], user.cinemas.pluck(:site_slug).sort
-  end
-
   test "the chains read through gems and their Hull-area cinemas are seeded" do
     load SEEDS
     assert_equal %w[odeon vue cineworld everyman showcase], Chain.where(slug: ChainGems.all.map(&:slug)).order(:id).pluck(:scraper_key)
@@ -83,37 +74,20 @@ class SeedsTest < ActiveSupport::TestCase
     assert_equal "https://www.showcasecinemas.co.uk/theaters/x06jk-showcase-cinema-de-lux-leeds", showcase.listings_url
   end
 
-  test "cinemas, chains and films have their details" do
+  test "chains have their site addresses" do
     load SEEDS
-    assert_equal %w[https://www.cineworld.co.uk https://www.curzon.com https://www.everymancinema.com https://www.odeon.co.uk
-                    https://www.picturehouses.com https://www.showcasecinemas.co.uk https://www.myvue.com],
+    assert_equal %w[https://www.cineworld.co.uk https://www.everymancinema.com https://www.odeon.co.uk
+                    https://www.showcasecinemas.co.uk https://www.myvue.com],
                  Chain.order(:slug).pluck(:base_url)
-    assert_equal %w[cineworld everyman fixture odeon showcase vue], Chain.distinct.order(:scraper_key).pluck(:scraper_key)
-    soho = Cinema.find_by!(site_slug: "soho")
-    assert_equal [ "Curzon Soho", "W1D 5DY" ], [ soho.name, soho.postcode ]
-    assert_equal [ BigDecimal("51.5129"), BigDecimal("-0.1316") ], [ soho.latitude, soho.longitude ]
-    dune = Film.find_by!(title: "Dune: Part Two")
-    assert_equal [ 2024, 166, "12A" ], [ dune.year, dune.runtime_minutes, dune.certificate ]
   end
 
-  test "sample cinemas get their listings url from the fixture scraper" do
-    load SEEDS
-    assert_equal "https://www.curzon.com/cinema/soho/whats-on", Cinema.find_by!(site_slug: "soho").listings_url
-    assert_equal 13, Cinema.where.not(listings_url: nil).count
-  end
-
-  test "an existing sample cinema without a listings url gets it filled" do
-    load SEEDS
-    Cinema.update_all(listings_url: nil)
-    assert_silent { load SEEDS }
-    assert_equal "https://www.curzon.com/cinema/soho/whats-on", Cinema.find_by!(site_slug: "soho").listings_url
-  end
-
-  test "no demo user is created in production" do
+  test "production gets the real chains and cinemas, and no demo user or made-up records" do
     with_env("production") { load SEEDS }
     assert_equal 0, User.count
     assert_equal 0, UserCinema.count
-    assert_equal 13, Cinema.count
+    assert_equal %w[cineworld everyman odeon showcase vue], Chain.order(:slug).pluck(:scraper_key)
+    assert_equal %w[10065 40 440 X06JK X06TJ], Cinema.pluck(:site_slug).sort
+    assert_equal 0, Film.count
     assert_equal "test", Rails.env
   end
 end

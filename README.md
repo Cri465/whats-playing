@@ -5,9 +5,8 @@ re-releases, 70mm screenings, Q&As and short runs means checking each chain
 every week. What's Playing gathers listings for the cinemas you follow and shows
 them by day, with the special screenings badged and filterable.
 
-The sample chains run on listings read from files in `db/scrape_fixtures/`.
-ODEON, Vue, Cineworld, Everyman and Showcase are real chains read through gems
-(see "Chains" below). Jobs run in Solid Queue
+ODEON, Vue, Cineworld, Everyman and Showcase are read through gems (see
+"Chains" below). Jobs run in Solid Queue
 (start the worker with `bin/jobs`), but the cinemas you follow are set through
 seeds or the console, not a screen.
 
@@ -21,8 +20,8 @@ contrib package). Then:
 
 ```sh
 bin/setup --skip-server   # bundle install, then db:prepare (creates and loads the schema)
-bin/rails db:seed         # 7 chains, 13 cinemas, 6 films, and two dev users
-bin/rails scrape:all      # imports the sample listings (and the real chains, see below)
+bin/rails db:seed         # 5 chains, 5 cinemas near Hull, and a dev user
+bin/rails scrape:all      # imports the followed cinemas (needs the network, see "Chains")
 bin/dev                   # starts the server on http://localhost:3000
 bin/jobs                  # in a second terminal: runs background jobs
 ```
@@ -31,11 +30,10 @@ Plain `bin/setup` does the same as the first line and then starts the server.
 An existing checkout runs `bin/rails db:prepare` once (not just `db:migrate`)
 to create the development queue database.
 
-The demo login is `you@example.test` / `password123`. It follows all
-eight sample cinemas. After signing in
-open `/showings`: a week of listings grouped by day, with Vertigo badged as a
-re-release. The demo user is never created when
-`Rails.env` is production.
+The demo login is `you@example.test` / `password123`. It follows five cinemas
+in and around Hull, so after an import `/showings` lists a week of their
+showings grouped by day. The demo user is never created when `Rails.env` is
+production.
 
 The seeds can be run again at any time without duplicating anything.
 `scrape:all` can too: showings are found by cinema, release, time and screen.
@@ -187,8 +185,8 @@ lists are deactivated, never deleted.
 
 The seeds add the five chains and one cinema each near Hull, so seeding needs
 no network: ODEON Hull (`440`), Vue Hull (`10065`), Cineworld Hull (`40`),
-Everyman York (`X06TJ`) and Showcase Leeds (`X06JK`). Outside production they
-also create `hull@example.test` / `password123`, following all five. The demo user doesn't follow them.
+Everyman York (`X06TJ`) and Showcase Leeds (`X06JK`). The demo user follows all
+five.
 
 `scrape:all` and `scrape:due` import these chains for real through the gems, so
 they need the network and, for ODEON and Cineworld,

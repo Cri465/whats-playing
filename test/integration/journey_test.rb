@@ -1,23 +1,18 @@
 require "test_helper"
 require "rake"
 
-# The "Done when" path: seed, scrape, sign in, see a week of listings.
+# The whole path: follow cinemas, scrape, sign in, see a week of listings.
 class JourneyTest < ActionDispatch::IntegrationTest
   setup do
     Rails.application.load_tasks unless Rake::Task.task_defined?("scrape:all")
-    # The seeds add the ODEON chain; the real scraper would reach the network.
-    @originals = ChainGems.all.to_h { |chain| [ chain.slug, Scrapers::Registry.scrapers[chain.slug] ] }
-    @originals.each_key { |slug| Scrapers::Registry.register(slug, EmptyChain) }
-    load Rails.root.join("db/seeds.rb")
-  end
-
-  teardown do
-    @originals.each { |slug, scraper| Scrapers::Registry.register(slug, scraper) }
-  end
-
-  class EmptyChain < Scrapers::Base
-    def fetch_showings(_cinemas, from:, to:) = []
-    def listings_url(_cinema) = nil
+    @user = create_user(email: "you@example.test")
+    { "picturehouse" => %w[the-ritzy clapham-picturehouse hackney-picturehouse crouch-end-picturehouse],
+      "curzon" => %w[soho bloomsbury mayfair aldgate] }.each do |slug, site_slugs|
+      chain = create_chain(slug: slug)
+      site_slugs.each { |site_slug| @user.follow(create_cinema(chain: chain, site_slug: site_slug)) }
+    end
+    { "Vertigo" => 1958, "The Thing" => 1982, "2001: A Space Odyssey" => 1968, "Stalker" => 1979,
+      "Dune: Part Two" => 2024, "Anora" => 2024 }.each { |title, year| create_film(title: title, year: year) }
   end
 
   def scrape_all
@@ -26,11 +21,10 @@ class JourneyTest < ActionDispatch::IntegrationTest
     capture_io { task.invoke }.first
   end
 
-  test "the seeded user sees a week of listings grouped by day, with a re-release" do
+  test "a follower sees a week of listings grouped by day, with a re-release" do
     output = scrape_all
     assert_match(/^picturehouse: succeeded/, output)
     assert_match(/^curzon: succeeded/, output)
-    assert_match(/^odeon: succeeded/, output)
 
     get "/users/sign_in"
     assert_select "form[action='/users/sign_in']"
