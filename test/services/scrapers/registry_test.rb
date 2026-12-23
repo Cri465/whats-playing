@@ -1,7 +1,6 @@
 require "test_helper"
 
 class ScrapersRegistryTest < ActiveSupport::TestCase
-  include EmptyDatabase
   class Fake < Scrapers::Base; end
 
   setup { @original = Scrapers::Registry.scrapers.dup }
@@ -9,7 +8,8 @@ class ScrapersRegistryTest < ActiveSupport::TestCase
 
   test "builds the registered class for the chain's scraper_key" do
     Scrapers::Registry.register("fake", Fake)
-    chain = create_chain(scraper_key: "fake")
+    chain = chains(:odeon)
+    chain.update!(scraper_key: "fake")
     scraper = Scrapers::Registry.for(chain)
     assert_instance_of Fake, scraper
     assert_equal chain, scraper.chain
@@ -17,7 +17,8 @@ class ScrapersRegistryTest < ActiveSupport::TestCase
 
   test "an unknown key raises, naming it and the known keys" do
     Scrapers::Registry.register("fake", Fake)
-    error = assert_raises(Scrapers::UnknownScraper) { Scrapers::Registry.for(create_chain(scraper_key: "nope")) }
+    chains(:odeon).update!(scraper_key: "nope")
+    error = assert_raises(Scrapers::UnknownScraper) { Scrapers::Registry.for(chains(:odeon)) }
     assert_includes error.message, "nope"
     assert_includes error.message, "fake"
   end

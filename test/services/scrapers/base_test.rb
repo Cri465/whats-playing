@@ -1,7 +1,6 @@
 require "test_helper"
 
 class ScrapersBaseTest < ActiveSupport::TestCase
-  include EmptyDatabase
   class Dummy < Scrapers::Base; end
 
   test "ShowingData defaults" do
@@ -18,17 +17,17 @@ class ScrapersBaseTest < ActiveSupport::TestCase
   end
 
   test "Base keeps its chain" do
-    chain = create_chain
+    chain = chains(:odeon)
     assert_equal chain, Dummy.new(chain: chain).chain
   end
 
   test "fetch_showings must be implemented, naming the subclass" do
-    error = assert_raises(NotImplementedError) { Dummy.new(chain: create_chain).fetch_showings([], from: Date.current, to: Date.current) }
+    error = assert_raises(NotImplementedError) { Dummy.new(chain: chains(:odeon)).fetch_showings([], from: Date.current, to: Date.current) }
     assert_includes error.message, "ScrapersBaseTest::Dummy"
   end
 
   test "listings_url must be implemented, naming the subclass" do
-    error = assert_raises(NotImplementedError) { Dummy.new(chain: create_chain).listings_url(create_cinema) }
+    error = assert_raises(NotImplementedError) { Dummy.new(chain: chains(:odeon)).listings_url(cinemas(:odeon_hull)) }
     assert_includes error.message, "ScrapersBaseTest::Dummy"
   end
 end

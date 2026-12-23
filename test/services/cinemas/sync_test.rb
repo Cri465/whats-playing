@@ -1,7 +1,6 @@
 require "test_helper"
 
 class Cinemas::SyncTest < ActiveSupport::TestCase
-  include EmptyDatabase
   FakeCinema = Struct.new(:id, :name, :adr, :latitude, :longitude, :url, keyword_init: true)
 
   class FakeSource
@@ -12,6 +11,9 @@ class Cinemas::SyncTest < ActiveSupport::TestCase
   class BrokenSource
     def all = raise("ODEON is down")
   end
+
+  # The chains being synced start out unknown, unless a test syncs them first.
+  setup { chains(:odeon, :vue).each(&:destroy!) }
 
   def hull(**overrides)
     FakeCinema.new(id: "440", name: "Hull",
@@ -61,8 +63,8 @@ class Cinemas::SyncTest < ActiveSupport::TestCase
   test "a cinema missing from the list is deactivated, not deleted, keeping its showings and followers" do
     sync(hull, leicester_square)
     cinema = Cinema.find_by!(site_slug: "120")
-    UserCinema.create!(user: create_user, cinema: cinema)
-    create_showing(cinema: cinema)
+    UserCinema.create!(user: users(:jo), cinema: cinema)
+    Showing.create!(release: releases(:vertigo_rerelease), cinema: cinema, starts_at: 1.day.from_now)
 
     assert_equal Cinemas::Sync::Result.new(created: 0, updated: 1, deactivated: 1), sync(hull)
     cinema.reload
@@ -81,12 +83,12 @@ class Cinemas::SyncTest < ActiveSupport::TestCase
   end
 
   test "other chains' cinemas are untouched" do
-    other = create_chain(slug: "curzon")
-    soho = other.cinemas.create!(name: "Soho", site_slug: "440")
+    soho = cinemas(:curzon_soho)
+    soho.update!(site_slug: "440")
     sync(hull, leicester_square)
     sync(leicester_square)
     assert soho.reload.active
-    assert_equal "Soho", soho.name
+    assert_equal "Curzon Soho", soho.name
   end
 
   test "names Vue cinemas by full name" do
@@ -129,11 +131,11 @@ class Cinemas::SyncTest < ActiveSupport::TestCase
 
   test "a failure while writing rolls back the chain and every cinema" do
     broken = hull(id: "441", latitude: 999)
-    assert_raises(ActiveRecord::RecordInvalid) do
-      Cinemas::Sync.call(odeon, source: FakeSource.new([ hull, broken ]), token: -> { })
+    assert_no_difference [ "Chain.count", "Cinema.count" ] do
+      assert_raises(ActiveRecord::RecordInvalid) do
+        Cinemas::Sync.call(odeon, source: FakeSource.new([ hull, broken ]), token: -> { })
+      end
     end
-    assert_equal 0, Chain.where(slug: "odeon").count
-    assert_equal 0, Cinema.count
   end
 
   test "an empty list raises and leaves the chain's cinemas active" do

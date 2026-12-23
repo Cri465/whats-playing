@@ -1,7 +1,6 @@
 require "test_helper"
 
 class ScrapersCinebaseChainTest < ActiveSupport::TestCase
-  include EmptyDatabase
   Perf = Struct.new(:cinema_id, :title, :film_name, :film_year, :starting_at, :film_starting_at, :screen_name,
                     :booking_url, :showtime_id, :dimension, :variant, :film_id, :moviexchange_id,
                     :release_date, :runtime_minutes, :certificate, :synopsis, :premium_screen?, keyword_init: true)
@@ -28,9 +27,9 @@ class ScrapersCinebaseChainTest < ActiveSupport::TestCase
   end
 
   setup do
-    @chain = create_chain(slug: "odeon", scraper_key: "odeon", base_url: "https://www.odeon.co.uk")
+    @chain = chains(:odeon)
     @gem = fake_gem("odeon", "odeon")
-    @hull = create_cinema(chain: @chain, site_slug: "440")
+    @hull = cinemas(:odeon_hull)
     @from = Date.new(2026, 12, 21)
     @to = Date.new(2026, 12, 22)
     @tokens = 0
@@ -102,7 +101,7 @@ class ScrapersCinebaseChainTest < ActiveSupport::TestCase
   end
 
   test "asks for each cinema from the day before to the last day" do
-    other = create_cinema(chain: @chain, site_slug: "441")
+    other = @chain.cinemas.create!(name: "ODEON Leeds", site_slug: "441")
     fetch({}, cinemas: [ @hull, other ])
 
     assert_equal [ [ "440", @from - 1, @to ], [ "441", @from - 1, @to ] ], @performances.calls
@@ -145,7 +144,7 @@ class ScrapersCinebaseChainTest < ActiveSupport::TestCase
   end
 
   test "ensures the token once per fetch" do
-    other = create_cinema(chain: @chain, site_slug: "441")
+    other = @chain.cinemas.create!(name: "ODEON Leeds", site_slug: "441")
     fetch({}, cinemas: [ @hull, other ])
 
     assert_equal 1, @tokens
@@ -171,8 +170,7 @@ class ScrapersCinebaseChainTest < ActiveSupport::TestCase
   end
 
   test "uses the chain's own film scheme first" do
-    vue = create_chain(slug: "vue", scraper_key: "vue", base_url: "https://www.myvue.com")
-    cinema = create_cinema(chain: vue, site_slug: "10032")
+    vue, cinema = chains(:vue), cinemas(:vue_leeds)
     data = scraper({ "10032" => [ perf(film_id: "v1") ] }, chain: vue, gem: fake_gem("vue", "vue"))
            .fetch_showings([ cinema ], from: @from, to: @to).sole
 
@@ -180,8 +178,8 @@ class ScrapersCinebaseChainTest < ActiveSupport::TestCase
   end
 
   test "Everyman and Showcase share the boxoffice scheme" do
-    everyman = create_chain(slug: "everyman", scraper_key: "everyman", base_url: "https://www.everymancinema.com")
-    cinema = create_cinema(chain: everyman, site_slug: "x1")
+    everyman = Chain.create!(name: "Everyman", slug: "everyman", scraper_key: "everyman", base_url: "https://www.everymancinema.com")
+    cinema = everyman.cinemas.create!(name: "Everyman York", site_slug: "x1")
     data = scraper({ "x1" => [ perf(film_id: "45156", moviexchange_id: nil) ] }, chain: everyman, gem: fake_gem("everyman", "boxoffice"))
            .fetch_showings([ cinema ], from: @from, to: @to).sole
 
@@ -201,23 +199,22 @@ class ScrapersCinebaseChainTest < ActiveSupport::TestCase
   end
 
   test "calls the chain's token step once per fetch" do
-    cineworld = create_chain(slug: "cineworld", scraper_key: "cineworld", base_url: "https://www.cineworld.co.uk")
-    cinemas = [ create_cinema(chain: cineworld, site_slug: "c1"), create_cinema(chain: cineworld, site_slug: "c2") ]
+    cineworld = Chain.create!(name: "Cineworld", slug: "cineworld", scraper_key: "cineworld", base_url: "https://www.cineworld.co.uk")
+    cinemas = %w[c1 c2].map { |site_slug| cineworld.cinemas.create!(name: "Cineworld #{site_slug}", site_slug: site_slug) }
     scraper({}, chain: cineworld, gem: fake_gem("cineworld", "cineworld")).fetch_showings(cinemas, from: @from, to: @to)
 
     assert_equal 1, @tokens
   end
 
   test "has no token step for Vue" do
-    vue = create_chain(slug: "vue", scraper_key: "vue", base_url: "https://www.myvue.com")
-    cinema = create_cinema(chain: vue, site_slug: "10032")
+    vue, cinema = chains(:vue), cinemas(:vue_leeds)
     scraper({}, chain: vue, gem: fake_gem("vue", "vue", token: false)).fetch_showings([ cinema ], from: @from, to: @to)
 
     assert_equal 0, @tokens
   end
 
   test "defaults its gem and gem classes from the chain's scraper key" do
-    vue = create_chain(slug: "vue", scraper_key: "vue", base_url: "https://www.myvue.com")
+    vue = chains(:vue)
     s = Scrapers::CinebaseChain.new(chain: vue)
 
     assert_equal ChainGems.fetch("vue"), s.instance_variable_get(:@gem)

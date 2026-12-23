@@ -2,6 +2,7 @@ require "test_helper"
 
 class Places::ImportTest < ActiveSupport::TestCase
   include EmptyDatabase
+
   AREAS = "GB.ENG.H3\tCity and Borough of Leeds\tLeeds\t1\nGB.ENG.G5\tKent\tKent\t2\n"
   NATIONS = "GB.ENG\tEngland\tEngland\t1\nGB.NIR\tNorthern Ireland\tNorthern Ireland\t2\n"
 
@@ -49,19 +50,19 @@ class Places::ImportTest < ActiveSupport::TestCase
   end
 
   test "empty area or nation names change nothing" do
-    place = create_place
+    import(line(id: 9, name: "York"))
     listing = "#{line(id: 1, name: "Leeds")}\n"
     [ { areas: "", nations: NATIONS }, { areas: AREAS, nations: "" } ].each do |names|
       assert_raises(Places::Import::NoPlaces) { Places::Import.call(files: Places::Download::Files.new(places: listing, **names)) }
     end
-    assert_equal [ place ], Place.all.to_a
+    assert_equal [ "York" ], Place.pluck(:name)
   end
 
   test "a file with no places, or a broken line, changes nothing" do
-    place = create_place
+    import(line(id: 9, name: "York"))
     assert_raises(Places::Import::NoPlaces) { import }
     assert_raises(Places::Import::NoPlaces) { import(line(id: 2, name: "Castle", kind: "S")) }
     assert_raises(StandardError) { import(line(id: 1, name: "Leeds"), line(id: 2, name: "York", latitude: "")) }
-    assert_equal [ place ], Place.all.to_a
+    assert_equal [ "York" ], Place.pluck(:name)
   end
 end

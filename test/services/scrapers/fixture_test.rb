@@ -3,17 +3,16 @@ require "tmpdir"
 require "socket"
 
 class ScrapersFixtureTest < ActiveSupport::TestCase
-  include EmptyDatabase
   setup do
     @root = Pathname(Dir.mktmpdir)
-    @chain = create_chain(slug: "demo", base_url: "https://demo.example.com")
-    @soho = create_cinema(chain: @chain, site_slug: "soho")
-    @mayfair = create_cinema(chain: @chain, site_slug: "mayfair")
+    @chain = chains(:curzon)
+    @soho = cinemas(:curzon_soho)
+    @mayfair = @chain.cinemas.create!(name: "Curzon Mayfair", site_slug: "mayfair")
   end
 
   teardown { FileUtils.remove_entry(@root) }
 
-  def write_fixture(rows, name: "demo")
+  def write_fixture(rows, name: "curzon")
     @root.join("#{name}.json").write(JSON.generate({ showings: rows }))
   end
 
@@ -83,12 +82,12 @@ class ScrapersFixtureTest < ActiveSupport::TestCase
   end
 
   test "bad JSON raises" do
-    @root.join("demo.json").write("{ nope")
+    @root.join("curzon.json").write("{ nope")
     assert_raises(JSON::ParserError) { fetch([ @soho ]) }
   end
 
   test "listings_url is built from base_url and site_slug" do
-    assert_equal "https://demo.example.com/cinema/soho/whats-on", scraper.listings_url(@soho)
+    assert_equal "https://www.curzon.com/cinema/soho/whats-on", scraper.listings_url(@soho)
   end
 
   test "fetching opens no sockets" do

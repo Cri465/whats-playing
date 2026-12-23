@@ -1,16 +1,17 @@
 require "test_helper"
 
 class Showings::PublishReportTest < ActiveSupport::TestCase
-  include EmptyDatabase
   setup do
     # A Monday, 12:00 London.
     travel_to Time.find_zone("London").local(2026, 6, 8, 12, 0)
-    @chain = create_chain
-    @cinema = create_cinema(chain: @chain, first_scraped_at: 20.days.ago)
+    @chain = chains(:vue)
+    @cinema = cinemas(:vue_hull)
+    @cinema.update!(first_scraped_at: 20.days.ago)
   end
 
   def showing_created_at(time, cinema: @cinema)
-    create_showing(cinema: cinema).tap { |showing| showing.update_columns(created_at: time) }
+    @minutes = (@minutes || 0) + 1 # so no two showings are the same
+    Showing.create!(cinema: cinema, release: releases(:vertigo_rerelease), starts_at: 2.days.from_now + @minutes.minutes, created_at: time)
   end
 
   def cell(rows, weekday, slot) = rows.find { |row| row[0] == weekday && row[1] == slot }
@@ -47,16 +48,17 @@ class Showings::PublishReportTest < ActiveSupport::TestCase
   end
 
   test "ignores other chains" do
-    showing_created_at(2.days.ago, cinema: create_cinema(first_scraped_at: 20.days.ago))
+    cinemas(:odeon_hull).update!(first_scraped_at: 20.days.ago)
+    showing_created_at(2.days.ago, cinema: cinemas(:odeon_hull))
     assert_equal 0, Showings::PublishReport.call(chain: @chain).sum { |row| row[2] }
   end
 
   test "marks slots that were fetched" do
     zone = Time.find_zone("London")
-    create_scrape_run(chain: @chain, status: "succeeded", started_at: zone.local(2026, 6, 3, 10, 0))
-    create_scrape_run(chain: @chain, status: "failed", started_at: zone.local(2026, 6, 4, 10, 0))
-    create_scrape_run(chain: @chain, status: "succeeded", started_at: zone.local(2026, 4, 1, 10, 0))
-    create_scrape_run(status: "succeeded", started_at: zone.local(2026, 6, 5, 10, 0))
+    ScrapeRun.create!(chain: @chain, status: "succeeded", started_at: zone.local(2026, 6, 3, 10, 0))
+    ScrapeRun.create!(chain: @chain, status: "failed", started_at: zone.local(2026, 6, 4, 10, 0))
+    ScrapeRun.create!(chain: @chain, status: "succeeded", started_at: zone.local(2026, 4, 1, 10, 0))
+    ScrapeRun.create!(chain: chains(:odeon), status: "succeeded", started_at: zone.local(2026, 6, 5, 10, 0))
     fetched = Showings::PublishReport.call(chain: @chain).select(&:last).map { |row| row.first(2) }
     assert_equal [ [ 3, 3 ] ], fetched
   end

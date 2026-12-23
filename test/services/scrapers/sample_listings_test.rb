@@ -1,14 +1,13 @@
 require "test_helper"
 
 class ScrapersSampleListingsTest < ActiveSupport::TestCase
-  include EmptyDatabase
   PICTUREHOUSE = %w[the-ritzy clapham-picturehouse hackney-picturehouse crouch-end-picturehouse].freeze
   CURZON = %w[soho bloomsbury mayfair aldgate].freeze
 
+  # Only the chain's and cinemas' slugs matter, so nothing needs saving.
   def load_listings(slug, site_slugs)
-    chain = create_chain(slug: slug)
-    cinemas = site_slugs.map { |site_slug| create_cinema(chain: chain, site_slug: site_slug) }
-    Scrapers::Fixture.new(chain: chain).fetch_showings(cinemas, from: Time.zone.today, to: Time.zone.today + 13)
+    cinemas = site_slugs.map { |site_slug| Cinema.new(site_slug: site_slug) }
+    Scrapers::Fixture.new(chain: Chain.new(slug: slug)).fetch_showings(cinemas, from: Time.zone.today, to: Time.zone.today + 13)
   end
 
   test "the Picturehouse sample file loads" do
