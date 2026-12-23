@@ -39,4 +39,46 @@ class PlaceTest < ActiveSupport::TestCase
     assert_not create_place.tap { |saved| saved.latitude = 91 }.valid?
     assert_not create_place.tap { |saved| saved.longitude = -181 }.valid?
   end
+
+  def found(text, **options) = Place.search(text, **options).map(&:label)
+
+  test "search finds a place by any of its names, however it is typed" do
+    create_place(name: "Kingston upon Hull", names: [ "Hull" ], area: "City of Kingston upon Hull")
+    create_place(name: "Cardiff", names: [ "Caerdydd" ], nation: "Wales")
+    create_place(name: "King's Lynn", area: "Norfolk")
+    [ "Hull", " HULL ", "kingston-upon-hull" ].each { |text| assert_equal [ "Kingston upon Hull, England" ], found(text), text }
+    assert_equal [ "Cardiff, Wales" ], found("Caerdydd")
+    assert_equal [ "King's Lynn, Norfolk" ], found("kings lynn")
+  end
+
+  test "search puts exact names first, then longer ones, each largest first" do
+    create_place(name: "Leedstown", area: "Cornwall", population: 1_000_000)
+    create_place(name: "Leeds", area: "Kent", population: 700)
+    create_place(name: "Leeds", area: "City and Borough of Leeds", population: 536_280)
+    create_place(name: "Leeds Village", area: "Kent", population: 5)
+    create_place(name: "New Leeds", area: "Aberdeenshire")
+    assert_equal [ "Leeds, England", "Leeds, Kent", "Leedstown, Cornwall", "Leeds Village, Kent" ], found("leeds")
+    assert_equal [ "Leeds, England", "Leeds, Kent", "Leedstown, Cornwall" ], found("leeds", limit: 3)
+  end
+
+  test "search gives at most 10" do
+    12.times { |i| create_place(name: "Newport", area: "Area #{i}") }
+    assert_equal 10, found("newport").size
+  end
+
+  test "search tries close spellings only when nothing else matches, largest first" do
+    create_place(name: "Birmingham", area: "West Midlands", population: 1_144_919)
+    create_place(name: "Birling", area: "Kent")
+    assert_equal [ "Birmingham, West Midlands" ], found("Birmingam")
+
+    create_place(name: "Birmingam", area: "Exactly")
+    assert_equal [ "Birmingam, Exactly" ], found("Birmingam")
+    assert_empty found("Zzyzx")
+  end
+
+  test "search copes with blank, odd and very long text" do
+    create_place
+    [ nil, "", "  ", "%", "_____", "\0", "'" ].each { |text| assert_empty found(text), text.inspect }
+    assert_empty found("x" * 100_000)
+  end
 end

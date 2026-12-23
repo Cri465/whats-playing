@@ -1,6 +1,9 @@
 # A UK town, city, village or district to search around, from GeoNames.
 class Place < ApplicationRecord
   APOSTROPHES = /['\u2019\u02BC`]/
+  LONGEST_SEARCH = 100
+  # Enough for "birmingam"; lower starts matching names that only share a few letters.
+  CLOSE_SPELLING = 0.4
 
   before_validation :set_searchable_names
 
@@ -8,6 +11,24 @@ class Place < ApplicationRecord
   validates :name, :nation, presence: true
   validates :latitude, numericality: { greater_than_or_equal_to: -90, less_than_or_equal_to: 90 }
   validates :longitude, numericality: { greater_than_or_equal_to: -180, less_than_or_equal_to: 180 }
+
+  scope :largest_first, -> { order(population: :desc, name: :asc, id: :asc) }
+  scope :named, ->(name) { where("places.names @> ARRAY[?]::varchar[]", name) }
+  scope :starting_with, ->(name) { where("places.normalized_name LIKE ?", "#{sanitize_sql_like(name)}%") }
+  scope :spelt_like, ->(name) {
+    where("places.normalized_name % ?", name).where("similarity(places.normalized_name, ?) >= ?", name, CLOSE_SPELLING)
+  }
+
+  # Places with that name, then ones whose name starts with it, or failing both,
+  # ones spelt like it. Each group has the largest first.
+  def self.search(text, limit: 10)
+    name = normalize_name(text.to_s.first(LONGEST_SEARCH))
+    return [] if name.empty?
+
+    exact = largest_first.named(name).limit(limit).to_a
+    longer = largest_first.starting_with(name).where.not(id: exact).limit(limit - exact.size).to_a
+    (exact + longer).presence || largest_first.spelt_like(name).limit(limit).to_a
+  end
 
   # The form names are compared in: no case, accents or punctuation.
   def self.normalize_name(text)
