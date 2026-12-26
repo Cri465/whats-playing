@@ -2,6 +2,7 @@
 class Place < ApplicationRecord
   APOSTROPHES = /['\u2019\u02BC`]/
   LONGEST_SEARCH = 100
+  SHORTEST_SUGGESTION = 2
   # Enough for "birmingam"; lower starts matching names that only share a few letters.
   CLOSE_SPELLING = 0.4
 
@@ -28,6 +29,16 @@ class Place < ApplicationRecord
     exact = largest_first.named(name).limit(limit).to_a
     longer = largest_first.starting_with(name).where.not(id: exact).limit(limit - exact.size).to_a
     (exact + longer).presence || largest_first.spelt_like(name).limit(limit).to_a
+  end
+
+  # Places to offer while a name is being typed: a word in the name starts that
+  # way, or one of its names is exactly that. Largest first.
+  def self.suggest(text, limit: 10)
+    name = normalize_name(text.to_s.first(LONGEST_SEARCH))
+    return [] if name.length < SHORTEST_SUGGESTION
+
+    later_word = where("places.normalized_name LIKE ?", "% #{sanitize_sql_like(name)}%")
+    starting_with(name).or(later_word).or(named(name)).largest_first.limit(limit).to_a
   end
 
   # The form names are compared in: no case, accents or punctuation.

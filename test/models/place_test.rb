@@ -78,6 +78,35 @@ class PlaceTest < ActiveSupport::TestCase
     assert_empty found("x" * 100_000)
   end
 
+  def suggested(text) = Place.suggest(text).map(&:label)
+
+  test "suggest finds a place by the start of any word in its name" do
+    [ "hu", "hul", "hull", "kingston", "Kingston-upon" ].each { |text| assert_equal [ "Kingston upon Hull, England" ], suggested(text), text }
+    assert_empty suggested("ull")
+  end
+
+  test "suggest finds another name only when it is typed in full" do
+    add_place("Cardiff", names: [ "Caerdydd" ], nation: "Wales")
+    assert_equal [ "Cardiff, Wales" ], suggested("caerdydd")
+    assert_empty suggested("caer")
+  end
+
+  test "suggest puts the largest first, even above exact names, and tries no close spellings" do
+    add_place("Leedstown", area: "Cornwall", population: 1_000_000)
+    assert_equal [ "Leedstown, Cornwall", "Leeds, England", "Leeds, Kent" ], suggested("leeds")
+    assert_empty suggested("leads")
+  end
+
+  test "suggest gives at most 10" do
+    12.times { |i| add_place("Newport", area: "Area #{i}") }
+    assert_equal 10, suggested("newport").size
+  end
+
+  test "suggest needs two characters, and copes with odd and very long text" do
+    add_place("H")
+    [ nil, "", "h", " h. ", "%", "__", "\0", "x" * 100_000 ].each { |text| assert_empty suggested(text), text.to_s.first(20).inspect }
+  end
+
   private
 
   def add_place(name, **attrs)
