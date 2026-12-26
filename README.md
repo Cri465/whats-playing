@@ -112,12 +112,15 @@ so its rows aren't counted at all.
   The only place the distance SQL is used.
 - `app/services/locations/search.rb`: what someone typed, as points to search
   around: places from the `places` table, postcodes from `app/services/postcodes/`.
+  `found.rb` is what it returns.
 - `app/services/places/`: downloads and imports the places.
 - `app/controllers/showings_controller.rb` and `app/views/showings/`: the
   listings page.
 - `app/controllers/cinemas_controller.rb`, `follows_controller.rb` and
   `app/views/cinemas/`: finding and following cinemas. The browser side is
-  `location_controller.js` and `map_controller.js`.
+  `location_controller.js`, `map_controller.js` and `suggestions_controller.js`.
+- `app/controllers/places_controller.rb` and `app/views/places/`: the places
+  suggested while typing.
 - `app/controllers/admin/`: the admin pages, so far the list of films awaiting
   a choice between TMDB candidates.
 - `lib/tasks/scrape.rake`, `lib/tasks/cinemas.rake`, `lib/tasks/films.rake`, `lib/tasks/places.rake`, `lib/tasks/refresh.rake`: the tasks above.
@@ -200,10 +203,15 @@ the ones you follow. Following is the only choice a user makes about a cinema.
 A location comes from the search box, the browser, or a click on the map:
 
 - **Places** (towns, cities, villages, districts) are searched in our own `places`
-  table: exact names first, then longer ones, then close spellings, each largest
-  first. `places:import` fills it from [GeoNames](https://www.geonames.org/) (CC BY
+  table. `places:import` fills it from [GeoNames](https://www.geonames.org/) (CC BY
   4.0, credited on the page). Run it once, then once or twice a year; a failed
   import changes nothing.
+  - **While typing**, from two letters, up to 10 places drop down, largest first:
+    any word of the name starts that way, or another name is exactly that.
+    Postcodes and close spellings aren't suggested.
+  - **On Enter**, exact names come first: the search goes to the largest, with the
+    others under "Or did you mean". With none, it tries longer names, then close
+    spellings: one goes straight there, several are listed under "Which one?".
 - **Postcodes**, whole or just the first half (`HU1`), are looked up on
   [postcodes.io](https://postcodes.io/), which needs no key. Place search still
   works when it's down.
@@ -215,7 +223,7 @@ The location stays in the page address. It is never saved, and is filtered from
 the logs.
 
 ```ruby
-Locations::Search.call("leeds")                      # up to 10 Locations; raises Postcodes::Error
+Locations::Search.call("leeds")                      # best (or nil) and others; raises Postcodes::Error
 NearbyCinemasQuery.new(latitude:, longitude:, radius: 10).results   # each with distance_miles
 user.follow(cinema)                                  # also queues its first refresh
 FollowedShowingsQuery.new(user:, days: 7).by_day
