@@ -176,14 +176,14 @@ export default class extends Controller {
     link.removeAttribute("aria-busy")
   }
 
-  // Scrolls just enough to show an opened panel, or if it's taller than the
-  // window, until its poster is at the top.
+  // Scrolls just enough to show a poster, ring included, with its opened panel. If
+  // they don't fit in the window together, puts the poster at the top.
   scrollTo(frame) {
-    const panel = frame.parentElement.getBoundingClientRect()
+    const top = this.linkFor(frame).getBoundingClientRect().top - RING
+    const { bottom } = frame.parentElement.getBoundingClientRect()
     let distance = 0
-    if (panel.height > window.innerHeight) distance = this.linkFor(frame).getBoundingClientRect().top - RING
-    else if (panel.top < 0) distance = panel.top
-    else if (panel.bottom > window.innerHeight) distance = panel.bottom - window.innerHeight
+    if (top < 0 || bottom - top > window.innerHeight) distance = top
+    else if (bottom > window.innerHeight) distance = bottom - window.innerHeight
     if (distance === 0) return
 
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches
