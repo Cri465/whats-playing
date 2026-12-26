@@ -286,7 +286,7 @@ input:is([type="search"], [type="number"], [type="email"], [type="password"]) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 8px 10px;
   padding: 0;
   list-style: none;
 }
@@ -301,7 +301,7 @@ input:is([type="search"], [type="number"], [type="email"], [type="password"]) {
 
 .wall-page__cinemas a {
   display: block;
-  padding: 10px;
+  padding: 10px 0;
   color: inherit;
 }
 
@@ -309,9 +309,8 @@ input:is([type="search"], [type="number"], [type="email"], [type="password"]) {
 .days ul,
 .filters ul {
   display: flex;
-  gap: 2px;
-  margin: -5px; /* With the padding, room for the focus ring. */
-  padding: 5px;
+  margin: -5px -5px 0; /* With the padding, room for the focus ring. */
+  padding: 5px 5px 10px; /* And beneath, for the scrollbar to stand clear. */
   list-style: none;
   white-space: nowrap;
   overflow-x: auto;
@@ -327,7 +326,7 @@ input:is([type="search"], [type="number"], [type="email"], [type="password"]) {
 .days__gap,
 .filters__filter {
   display: block;
-  padding: 10px 14px;
+  padding: 10px 12px; /* So a fortnight fits the widest page. */
   border-radius: 22px;
   color: inherit;
   font-weight: 600;
@@ -385,6 +384,7 @@ input:is([type="search"], [type="number"], [type="email"], [type="password"]) {
   overflow: hidden;
   border-radius: 10px;
   background: var(--tile);
+  container-type: inline-size;
 }
 
 .film-card__title {
@@ -392,10 +392,12 @@ input:is([type="search"], [type="number"], [type="email"], [type="password"]) {
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 8;
-  font-size: 1.3125rem;
+  font-size: clamp(1rem, 14.5cqi, 1.3125rem); /* Smaller on narrow tiles. */
   font-weight: 700;
   line-height: 1.12;
   overflow-wrap: anywhere;
+  hyphens: auto;
+  hyphenate-limit-chars: 12 4 4; /* Long words only. Chrome and Edge skip capitalised ones. */
 }
 
 .film-card__poster img {
@@ -624,6 +626,10 @@ input:is([type="search"], [type="number"], [type="email"], [type="password"]) {
   justify-content: center;
   gap: 0 4px;
   font-weight: 500;
+}
+
+.showtime .label {
+  text-align: center;
 }
 
 .showtime .label:not(.label--quiet) ~ .label:not(.label--quiet)::before,
