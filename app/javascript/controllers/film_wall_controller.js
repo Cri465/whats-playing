@@ -69,16 +69,18 @@ export default class extends Controller {
     const frame = this.frameFor(link)
     if (this.isOpen(frame)) return this.shut()
 
-    // Shutting a panel above moves this poster up, which not every browser makes up for.
+    const loaded = this.isLoaded(frame)
     const { top } = link.getBoundingClientRect()
     this.shut()
-    window.scrollBy(0, link.getBoundingClientRect().top - top)
     this.chosen = frame
-    if (this.isLoaded(frame)) this.open(frame)
-    else {
-      link.setAttribute("aria-busy", "true")
-      this.loadAlone(frame)
-    }
+    if (loaded) this.open(frame)
+    // Shutting a panel above moves this poster up, which not every browser makes up for.
+    window.scrollBy({ top: link.getBoundingClientRect().top - top, behavior: "instant" })
+    this.scrollWas = window.scrollY
+    if (loaded) return this.scrollTo(frame)
+
+    link.setAttribute("aria-busy", "true")
+    this.loadAlone(frame)
   }
 
   close() {
@@ -123,6 +125,8 @@ export default class extends Controller {
     // Added now, rather than unhidden, so screen readers announce it.
     if (!this.isLoaded(frame)) frame.after(this.problemTarget.content.cloneNode(true))
     this.open(frame)
+    // Someone who scrolled on while waiting is left where they are.
+    if (window.scrollY === this.scrollWas) this.scrollTo(frame)
   }
 
   // The reply wasn't a film's times: usually the sign-in page, which only a
@@ -142,6 +146,20 @@ export default class extends Controller {
     frame.parentElement.hidden = false
     link.setAttribute("aria-expanded", "true")
     link.removeAttribute("aria-busy")
+  }
+
+  // Scrolls just enough to show an opened panel, or if it's taller than the
+  // window, until its poster is at the top.
+  scrollTo(frame) {
+    const panel = frame.parentElement.getBoundingClientRect()
+    let distance = 0
+    if (panel.height > window.innerHeight) distance = this.linkFor(frame).getBoundingClientRect().top
+    else if (panel.top < 0) distance = panel.top
+    else if (panel.bottom > window.innerHeight) distance = panel.bottom - window.innerHeight
+    if (distance === 0) return
+
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    window.scrollBy({ top: distance, behavior: calm ? "instant" : "smooth" })
   }
 
   shut() {
