@@ -44,6 +44,11 @@ class LayoutTest < ActionDispatch::IntegrationTest
     assert_select "title", "What's Playing"
   end
 
+  test "pages say they're in English" do
+    get "/users/sign_in"
+    assert_select "html[lang=en]", count: 1
+  end
+
   test "the font comes from the app, with the main file preloaded" do
     get "/users/sign_in"
     assert_select "link[rel=preload][as=font][type='font/woff2'][crossorigin][href^='/assets/outfit-latin-']", count: 1
