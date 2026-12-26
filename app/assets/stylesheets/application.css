@@ -65,9 +65,15 @@
 .film-wall {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  grid-auto-flow: dense; /* Posters fill the row an open panel leaves short. */
   gap: 1rem;
   padding: 0;
   list-style: none;
+}
+
+/* A film's times, in a row of their own after their poster's. */
+.film-panel {
+  grid-column: 1 / -1;
 }
 
 .film-card__link {

@@ -67,6 +67,39 @@ class FilmsPageTest < ActionDispatch::IntegrationTest
     assert_select ".film-card__poster--tile", count: 0
   end
 
+  test "each poster is followed by a closed row to open its times in" do
+    show
+    show(@alien)
+    open_wall
+
+    assert_select "ul.film-wall[data-controller=film-wall] > li", count: 4
+    [ @vertigo, @alien ].each do |film|
+      assert_select "a.film-card__link[aria-controls=film_#{film.id}_times][data-film-wall-target=link][data-turbo-prefetch=false]"
+      assert_select "li#film_#{film.id} + li.film-panel[hidden]", count: 1 do
+        assert_select "button[type=button]", "Close"
+        assert_select "turbo-frame#film_#{film.id}_times[target=_top]:not([src])", count: 1, text: ""
+      end
+    end
+  end
+
+  test "a poster's row has the frame its times page answers with" do
+    show
+    open_wall
+    frame = css_select(".film-panel turbo-frame").first
+    get css_select("a.film-card__link").first["href"], headers: { "Turbo-Frame" => frame["id"] }
+
+    assert_select "turbo-frame##{frame["id"]} .showtime__time", "19:30"
+  end
+
+  test "without JavaScript a poster is a plain link and there's no Close on the film's own page" do
+    show
+    open_wall
+    assert_select "a.film-card__link[data-turbo-frame], a.film-card__link[target], a.film-card__link[aria-expanded]", count: 0
+
+    get css_select("a.film-card__link").first["href"]
+    assert_select "button", count: 0
+  end
+
   test "a film with no poster, or an unsafe path, has a tile with its title" do
     @alien.update_columns(poster_path: "https://evil.example.com/x.jpg")
     show
@@ -86,8 +119,7 @@ class FilmsPageTest < ActionDispatch::IntegrationTest
     open_wall
 
     assert_select "img", count: 8
-    assert_select "img[loading=lazy]", count: 2
-    assert_select "li.film-card:nth-of-type(-n+6) img[loading=lazy]", count: 0
+    assert_equal [ nil ] * 6 + [ "lazy" ] * 2, css_select("li.film-card img").map { |image| image["loading"] }
   end
 
   test "the caption gives the certificate, the one cinema, the London times and labels" do

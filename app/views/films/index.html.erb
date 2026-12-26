@@ -34,11 +34,13 @@
         <% end %>
       </p>
     <% else %>
-      <ul class="film-wall">
+      <ul class="film-wall" data-controller="film-wall" data-action="turbo:frame-missing->film-wall#missing turbo:before-cache@document->film-wall#leave">
         <% @listings.each_with_index do |listing, index| %>
           <% film = listing.film %>
+          <% times_id = "film_#{film.id}_times" %>
           <li class="film-card" id="film_<%= film.id %>">
-            <%= link_to film_path(film, day: @day, only: @only), class: "film-card__link" do %>
+            <%= link_to film_path(film, day: @day, only: @only), class: "film-card__link", aria: { controls: times_id },
+                        data: { film_wall_target: "link", action: "film-wall#choose", turbo_prefetch: false } do %>
               <span class="film-card__poster<%= " film-card__poster--tile" unless film.poster_url(342) %>">
                 <%= poster_tag(film, lazy: index >= 6) if film.poster_url(342) %>
                 <span class="film-card__title"><%= film.title %></span>
@@ -56,6 +58,10 @@
                 <% end %>
               </ul>
             <% end %>
+          </li>
+          <li class="film-panel" hidden>
+            <button type="button" class="film-panel__close" data-action="film-wall#close">Close</button>
+            <%= turbo_frame_tag times_id, target: "_top" %>
           </li>
         <% end %>
       </ul>
