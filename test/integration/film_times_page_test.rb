@@ -125,6 +125,29 @@ class FilmTimesPageTest < ActionDispatch::IntegrationTest
     assert_select "h2 a[href='https://cinema.example.com/hull'][rel='noopener noreferrer'][data-turbo-frame=_top]", "ODEON Hull"
   end
 
+  test "a time's link names the film, cinema, time and labels for screen readers" do
+    @film.update!(title: %q(<b>"Tom" & Jerry's</b>))
+    @odeon.update!(name: %q(O'Neill's "Plaza" & <i>Bar</i>))
+    show(booking_url: "https://tickets.example.com/1", formats: [ "audio described", "subtitled", %q(Q&A "live" <u>) ])
+    show(at: Time.zone.local(2027, 6, 1, 21), booking_url: "https://tickets.example.com/2")
+    open_times
+
+    names = css_select("a.showtime__time").map { |link| link["aria-label"] }
+    start = %q(Book <b>"Tom" & Jerry's</b> at O'Neill's "Plaza" & <i>Bar</i>)
+    assert_equal [ %(#{start}, 19:30, Audio described, Subtitled, Q&A "live" <u>), "#{start}, 21:00" ], names
+    assert_select "main b, main i, main u", count: 0
+    # The link has said them.
+    assert_select ".showtime .labels[aria-hidden=true]", count: 1
+  end
+
+  test "a time without a link isn't called a booking, and its labels are still read" do
+    show(formats: [ "subtitled" ])
+    open_times
+
+    assert_select "span.showtime__time:not([aria-label])", "19:30"
+    assert_select ".showtime .labels:not([aria-hidden]) .label", "Subtitled"
+  end
+
   test "http booking URLs are linked too" do
     show(booking_url: "http://tickets.example.com/2")
     open_times

@@ -35,16 +35,18 @@
                 <li class="showtime">
                   <% time = showing.starts_at.in_time_zone.strftime("%H:%M") %>
                   <% if (url = safe_booking_url(showing.booking_url)) %>
-                    <%= link_to time, url, class: "showtime__time", rel: "noopener noreferrer", data: { turbo_frame: "_top" } %>
+                    <%= link_to time, url, class: "showtime__time", rel: "noopener noreferrer", data: { turbo_frame: "_top" },
+                                aria: { label: booking_label(@film, cinema, showing, time) } %>
                   <% else %>
                     <span class="showtime__time"><%= time %></span>
                   <% end %>
                   <% if showing.formats.any? %>
-                    <ul class="labels">
+                    <%# A link's name has them already. %>
+                    <%= tag.ul class: "labels", aria: { hidden: (true if url) } do %>
                       <% showing.formats.each do |format| %>
                         <li class="<%= label_class(format) %>"><%= format_label(format) %></li>
                       <% end %>
-                    </ul>
+                    <% end %>
                   <% end %>
                 </li>
               <% end %>

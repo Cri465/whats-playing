@@ -1,5 +1,6 @@
 module FilmsHelper
-  FORMAT_LABELS = { "subtitled" => "Subtitled", "relaxed screening" => "Relaxed", "parent & baby" => "Parent & baby" }.freeze
+  FORMAT_LABELS = { "subtitled" => "Subtitled", "relaxed screening" => "Relaxed", "parent & baby" => "Parent & baby",
+                    "audio described" => "Audio described" }.freeze
   # In the order offered. nil is no filter.
   FILTER_LABELS = { nil => "All showings", "premium" => "Premium screens", "subtitled" => "Subtitled", "audio_described" => "Audio described" }.freeze
 
@@ -12,11 +13,18 @@ module FilmsHelper
   # Always the same one for a film, as a style for the element holding it.
   def tile_style(film) = "--tile: #{TILE_COLOURS[film.id % TILE_COLOURS.size]}"
 
-  # A showing format as shown to people. Formats not listed are shown as they are.
+  # A showing format as shown to people. Audio described is shortened to AD.
   def format_label(format)
-    return audio_described_label if format == "audio described"
+    format == "audio described" ? audio_described_label : format_name(format)
+  end
 
-    FORMAT_LABELS.fetch(format, format)
+  # A showing format in full. Those not listed are given as they are.
+  def format_name(format) = FORMAT_LABELS.fetch(format, format)
+
+  # What a time's link does, for screen readers. It includes the time as shown, so
+  # that voice control can find it.
+  def booking_label(film, cinema, showing, time)
+    [ "Book #{film.title} at #{cinema.name}", time, *showing.formats.map { |format| format_name(format) } ].join(", ")
   end
 
   # Most showings are audio described at some chains, so that one is kept quiet.
@@ -63,6 +71,6 @@ module FilmsHelper
   private
 
   def audio_described_label
-    safe_join([ tag.span("AD", aria: { hidden: true }), tag.span("Audio described", class: "visually-hidden") ])
+    safe_join([ tag.span("AD", aria: { hidden: true }), tag.span(format_name("audio described"), class: "visually-hidden") ])
   end
 end
