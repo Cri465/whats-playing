@@ -23,6 +23,15 @@ module FilmsHelper
   # The wall for a day and filter. Today is left out of the address.
   def wall_path(day:, only:) = root_path(day: (day unless day == Date.current), only: only)
 
+  # Why the wall is empty. With a filter there may be other showings, so it's named.
+  def nothing_showing(day, only)
+    today = day == Date.current
+    at = "at your cinemas #{"on " unless today}#{day_phrase(day)}."
+    return "No #{FILTER_LABELS[only].downcase.delete_suffix("s")} showings #{at}" if only
+
+    "#{today ? "Nothing more" : "Nothing"} is showing #{at}"
+  end
+
   # A film's poster, sized to suit the screen. Lazy ones load when scrolled near.
   # TMDB is not told which page it was for.
   def poster_tag(film, lazy:)

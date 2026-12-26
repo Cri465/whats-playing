@@ -177,11 +177,23 @@ class FilmsPageTest < ActionDispatch::IntegrationTest
   test "when nothing is left today it says so and offers tomorrow" do
     show
     travel_to Time.zone.local(2027, 6, 1, 23)
-    open_wall only: "premium"
+    open_wall
 
     assert_select ".wall-page__empty", /Nothing more is showing at your cinemas today\./
-    assert_select ".wall-page__empty a[href=?]", "/?day=2027-06-02&only=premium", "See tomorrow"
+    assert_select ".wall-page__empty a[href=?]", "/?day=2027-06-02", "See tomorrow"
     assert_select ".film-wall", count: 0
+  end
+
+  test "when only the filter matches nothing it names the filter, and keeps it for the next day" do
+    show
+    { "premium" => "premium screen", "subtitled" => "subtitled", "audio_described" => "audio described" }.each do |only, words|
+      open_wall only: only
+      assert_select ".wall-page__empty", /\A\s*No #{words} showings at your cinemas today\./
+      assert_select ".wall-page__empty a[href=?]", "/?day=2027-06-02&only=#{only}", "See tomorrow"
+
+      open_wall day: "2027-06-05", only: only
+      assert_select ".wall-page__empty", /\A\s*No #{words} showings at your cinemas on Saturday 5 June\./
+    end
   end
 
   test "an empty later day offers the day after it, but not past the last one" do

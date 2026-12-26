@@ -28,7 +28,7 @@
 
     <% if @listings.empty? %>
       <p class="wall-page__empty">
-        <% if @day == @today %>Nothing more is showing at your cinemas today.<% else %>Nothing is showing at your cinemas on <%= day_phrase(@day) %>.<% end %>
+        <%= nothing_showing(@day, @only) %>
         <% if @day < @today + FilmsController::DAYS_AHEAD %>
           <%= link_to @day == @today ? "See tomorrow" : "See the next day", wall_path(day: @day + 1, only: @only) %>
         <% end %>
