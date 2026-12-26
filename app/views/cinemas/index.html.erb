@@ -52,7 +52,7 @@
         <% if @followed_ids.include?(cinema.id) %>
           <%= button_to "Unfollow", cinema_follow_path(cinema), method: :delete %>
         <% else %>
-          <%= button_to "Follow", cinema_follow_path(cinema) %>
+          <%= button_to "Follow", cinema_follow_path(cinema), class: "button--main" %>
         <% end %>
       </li>
     <% end %>

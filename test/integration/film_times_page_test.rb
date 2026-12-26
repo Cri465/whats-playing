@@ -112,6 +112,7 @@ class FilmTimesPageTest < ActionDispatch::IntegrationTest
     assert_select ".showtime:first-of-type .label", count: 3
     assert_select ".showtime:first-of-type .label", text: "Subtitled"
     assert_select ".showtime:first-of-type .label .visually-hidden", text: "Audio described"
+    assert_select ".showtime .label--quiet", count: 1, text: /AD/
     assert_select ".showtime:last-of-type .label", count: 0
   end
 

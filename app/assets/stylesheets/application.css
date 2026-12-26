@@ -9,6 +9,197 @@
  * Consider organizing styles into separate files for maintainability.
  */
 
+/* The theme. */
+@font-face {
+  font-family: "Outfit";
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("outfit-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Outfit";
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("outfit-latin.woff2") format("woff2"); /* Preloaded by the layout. */
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* Until Outfit arrives: Arial at its width, so little moves when it does. */
+@font-face {
+  font-family: "Outfit stand-in";
+  font-weight: 100 500;
+  size-adjust: 91%;
+  src: local("Arial"), local("Roboto");
+}
+
+@font-face {
+  font-family: "Outfit stand-in";
+  font-weight: 600 900;
+  size-adjust: 88%;
+  src: local("Arial Bold"), local("Roboto Bold");
+}
+
+:root {
+  color-scheme: dark;
+  --page: #140f1c;
+  --box: #211a2d;
+  --box-line: #4a3f5e;
+  --field: #2a2238;
+  --field-line: #8d80a6;
+  --muted: #d6cee3;
+  --link: #ffd166;
+  --accent: #ff5d73;
+  --on-accent: #1a0a10;
+}
+
+*,
+::before,
+::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: #fff;
+  font: 1rem/1.5 "Outfit", "Outfit stand-in", system-ui, sans-serif;
+  overflow-wrap: break-word;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.1;
+}
+
+h1 {
+  margin: 0.5rem 0 1.5rem;
+  font-size: 2.25rem;
+}
+
+a {
+  color: var(--link);
+}
+
+:focus-visible {
+  outline: 3px solid var(--link);
+  outline-offset: 2px;
+}
+
+/* The page's width, for its header too. */
+.site-header,
+.page {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+.page {
+  padding-bottom: 48px;
+}
+
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 24px;
+  min-height: 72px;
+  padding-block: 8px;
+}
+
+.site-header a,
+.site-header button {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  font-weight: 400;
+  text-decoration: underline;
+}
+
+.site-header .site-header__name {
+  font-size: 1.375rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.site-header__links {
+  display: flex;
+  gap: 24px;
+}
+
+footer {
+  margin-top: 48px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+[data-flash] {
+  margin: 0 0 1rem;
+  padding: 12px 16px;
+  border: 1px solid var(--box-line);
+  border-radius: 10px;
+  background: var(--box);
+}
+
+/* Buttons are outlined, but a form's own and .button--main are filled. */
+button,
+[type="submit"] {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid rgb(255 255 255 / 0.6);
+  border-radius: 22px;
+  background: none;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+input[type="submit"],
+.button--main {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+}
+
+input:is([type="search"], [type="number"], [type="email"], [type="password"]) {
+  max-width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--field-line);
+  border-radius: 22px;
+  background: var(--field);
+  color: #fff;
+  font: inherit;
+}
+
+/* Room around the buttons in lists and in the search for cinemas. */
+.page .button_to {
+  margin: 4px 0 12px;
+}
+
+[data-controller="location"] > :is(label, input, button, div[data-controller="suggestions"]) {
+  display: inline-block;
+  margin: 4px 8px 4px 0;
+}
+
+::placeholder {
+  color: var(--muted);
+}
+
+[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
+}
+
 /* Places suggested under the search box, floating over the page. */
 [data-controller="suggestions"] {
   display: inline-block;
@@ -25,8 +216,8 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  background: Canvas;
-  border: 1px solid;
+  background: var(--field);
+  border: 1px solid var(--field-line);
 }
 
 [role="option"] {
@@ -36,8 +227,8 @@
 
 [role="option"]:hover,
 [role="option"][aria-selected="true"] {
-  background: Highlight;
-  color: HighlightText;
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 /* Read by screen readers, not seen. */
@@ -53,49 +244,153 @@
 
 /* A showing's or a film's labels, side by side. */
 .labels {
-  display: inline-flex;
+  display: flex;
   flex-wrap: wrap;
-  gap: 0.5em;
+  gap: 4px;
   margin: 0;
   padding: 0;
   list-style: none;
+  font-size: 0.8125rem;
+}
+
+.label--quiet {
+  order: 1; /* Last, wherever the chain put it. */
+}
+
+/* The page of posters. */
+.wall-page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.wall-page > * {
+  margin-block: 0;
+}
+
+.wall-page > h1 {
+  margin-top: 8px;
+}
+
+.wall-page__empty {
+  padding: 48px 0;
+  font-size: 1.125rem;
+}
+
+.wall-page__cinemas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.wall-page__cinema {
+  padding: 9px 14px;
+  border: 1px solid var(--box-line);
+  border-radius: 22px;
+  background: var(--box);
+  font-weight: 600;
+}
+
+.wall-page__cinemas a {
+  display: block;
+  padding: 10px;
+  color: inherit;
+}
+
+/* The days and the filters, each a row that scrolls sideways. */
+.days ul,
+.filters ul {
+  display: flex;
+  gap: 2px;
+  margin: -5px; /* With the padding, room for the focus ring. */
+  padding: 5px;
+  list-style: none;
+  white-space: nowrap;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--field-line) transparent;
+}
+
+.filters {
+  margin-top: -16px;
+}
+
+.days__day,
+.days__gap,
+.filters__filter {
+  display: block;
+  padding: 10px 14px;
+  border-radius: 22px;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* The chosen one, told by more than its colour. */
+.days__day[aria-current],
+.filters__filter[aria-current] {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+  text-decoration: underline 2px;
+  text-underline-offset: 4px;
 }
 
 /* The wall of posters. */
 .film-wall {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   grid-auto-flow: dense; /* Posters fill the row an open panel leaves short. */
-  gap: 1rem;
+  gap: 18px;
   padding: 0;
   list-style: none;
 }
 
-/* A film's times, in a row of their own after their poster's. */
-.film-panel {
-  grid-column: 1 / -1;
+.film-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
 }
 
 .film-card__link {
   display: block;
+  position: relative;
+  border-radius: 10px;
+  color: #fff;
+  text-decoration: none;
 }
 
-/* Clicked, and its times are on their way. */
-.film-card__link[aria-busy="true"] {
-  opacity: 0.6;
+/* The poster that was clicked. */
+.film-card__link:is([aria-expanded="true"], [aria-busy="true"]):not(:focus-visible) {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
 }
 
 /* A 2:3 box. The title fills it until the poster, if there is one, covers it. */
 .film-card__poster {
   position: relative;
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: flex-end;
   aspect-ratio: 2 / 3;
+  padding: 14px;
   overflow: hidden;
-  text-align: center;
+  border-radius: 10px;
+  background: var(--tile);
+}
+
+.film-card__title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 8;
+  font-size: 1.3125rem;
+  font-weight: 700;
+  line-height: 1.12;
   overflow-wrap: anywhere;
-  background: #2e3a59;
-  color: #fff;
 }
 
 .film-card__poster img {
@@ -106,40 +401,232 @@
   object-fit: cover;
 }
 
-.film-card__caption span {
+/* Clicked, and its times are on their way. */
+.film-card__link[aria-busy="true"] .film-card__poster {
+  opacity: 0.4;
+}
+
+.film-card__link[aria-busy="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 40px;
+  height: 40px;
+  margin: auto;
+  border: 4px solid #fff;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .film-card__link[aria-busy="true"]::after {
+    animation: none;
+  }
+}
+
+.film-card__caption {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.film-card__certificate::after {
+  content: ",";
+}
+
+.film-card__times {
   display: block;
 }
 
-/* The day row, which scrolls sideways, and the filters. */
-.days ul,
-.filters ul {
+.film-card .label {
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--field);
+}
+
+.film-card .label--quiet {
+  padding: 0;
+  background: none;
+  color: var(--muted);
+}
+
+/* A film's times, on its tile colour: a page's box, or on the wall a row of its
+   own after its poster's. There the panel is the box, to hold Close as well. */
+.film-times,
+.film-panel:not([hidden]) {
+  display: grid;
+  gap: 20px 28px;
+  padding: 24px;
+  border-radius: 16px;
+  background: var(--tile, var(--box));
+}
+
+.film-panel {
+  grid-column: 1 / -1;
+}
+
+.film-panel turbo-frame,
+.film-panel .film-times {
+  display: contents;
+}
+
+/* Close comes first for keyboards, but is seen after the film's details. */
+.film-panel__close {
+  order: 1;
+  justify-self: start;
+}
+
+.film-times__cinemas {
+  order: 2;
+}
+
+@media (min-width: 50rem) {
+  .film-times,
+  .film-panel:not([hidden]) {
+    grid-template: auto 1fr / minmax(0, 1fr) minmax(0, 3fr);
+  }
+
+  .film-panel__close {
+    grid-area: 2 / 1;
+    align-self: start;
+  }
+
+  .film-times__cinemas {
+    grid-area: 1 / 2 / span 2;
+  }
+}
+
+.film-panel__problem {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.film-panel__problem button {
+  padding: 0;
+  border: 0;
+  text-decoration: underline;
+}
+
+.film-times a {
+  color: inherit;
+}
+
+.film-times__about,
+.film-times__cinemas {
   display: flex;
-  gap: 0.5rem;
-  margin: 0 0 0.5rem;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.film-times__about {
+  gap: 8px;
+}
+
+.film-times__cinemas {
+  gap: 16px;
+}
+
+.film-times :is(h1, h2, h3, p) {
+  margin: 0;
+}
+
+.film-times .film-times__title {
+  font-size: 2.125rem;
+  line-height: 1.08;
+}
+
+.film-times__details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.3em;
+  font-size: 1.125rem;
+}
+
+.film-times__details > :not(:last-child)::after {
+  content: ",";
+}
+
+.film-times .film-times__name {
+  margin-bottom: 6px;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.film-times__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
   padding: 0;
   list-style: none;
-  white-space: nowrap;
 }
 
-.days ul {
-  overflow-x: auto;
-}
-
-.filters ul {
-  flex-wrap: wrap;
-}
-
-.days__day,
-.days__gap,
-.filters__filter {
-  display: block;
-  padding: 0.25em 0.75em;
+/* A time with its labels beneath. With a link, the whole box is the button. */
+.showtime {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 68px;
+  max-width: 11rem;
+  min-height: 44px;
+  padding: 4px 10px;
   border: 1px solid transparent;
+  border-radius: 8px;
+  line-height: 1.2;
 }
 
-/* The chosen one, told by more than its colour. */
-.days__day[aria-current],
-.filters__filter[aria-current] {
-  border-color: currentColor;
-  font-weight: bold;
+.showtime:has(a) {
+  border-color: rgb(255 255 255 / 0.45);
+  background: rgb(0 0 0 / 0.28);
+}
+
+.showtime:has(a:hover) {
+  border-color: #fff;
+}
+
+.showtime__time {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+}
+
+.showtime__time:any-link::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: 8px;
+}
+
+.showtime__time:focus-visible {
+  outline: none;
+}
+
+.showtime__time:focus-visible::after {
+  outline: 3px solid var(--link);
+  outline-offset: 2px;
+}
+
+.showtime .labels {
+  justify-content: center;
+  gap: 0 4px;
+  font-weight: 500;
+}
+
+.showtime .label:not(.label--quiet) ~ .label:not(.label--quiet)::before,
+.showtime .label--quiet:not(:only-child)::before {
+  content: "+ ";
+}
+
+.showtime .label--quiet {
+  font-weight: 400;
+  opacity: 0.85;
 }

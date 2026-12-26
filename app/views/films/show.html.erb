@@ -5,49 +5,53 @@
   <p><%= link_to "All films", root_path(day: @day, only: @only), class: "film-times-page__back" %></p>
 
   <%= turbo_frame_tag "film_#{params[:id].to_i}_times", target: "_top" do %>
-    <article class="film-times">
-      <% if @film %>
-        <%= content_tag heading, @film.title, class: "film-times__title" %>
-        <p class="film-times__details">
-          <% if @film.certificate.present? %><span class="film-times__certificate"><%= @film.certificate %></span><% end %>
-          <% if @film.runtime_minutes %><span class="film-times__length"><%= @film.runtime_minutes %> mins</span><% end %>
-          <% @showings.values.flatten.filter_map { |showing| ShowingsHelper::KIND_BADGES[showing.release.kind] }.uniq.each do |kind| %>
-            <span class="film-times__kind"><%= kind %></span>
-          <% end %>
-        </p>
-      <% end %>
-      <p class="film-times__day"><%= times_heading(@day, @only) %></p>
-
-      <% if @showings.empty? %>
-        <p class="film-times__empty">No more showings that day.</p>
-      <% end %>
-
-      <% @showings.each do |cinema, showings| %>
-        <section class="film-times__cinema">
-          <%= content_tag subheading do %>
-            <% if (url = safe_booking_url(cinema.listings_url)) %><%= link_to cinema.name, url, rel: "noopener noreferrer", data: { turbo_frame: "_top" } %><% else %><%= cinema.name %><% end %>
-          <% end %>
-          <ul class="film-times__list">
-            <% showings.each do |showing| %>
-              <li class="showtime">
-                <% time = showing.starts_at.in_time_zone.strftime("%H:%M") %>
-                <% if (url = safe_booking_url(showing.booking_url)) %>
-                  <%= link_to time, url, class: "showtime__time", rel: "noopener noreferrer", data: { turbo_frame: "_top" } %>
-                <% else %>
-                  <span class="showtime__time"><%= time %></span>
-                <% end %>
-                <% if showing.formats.any? %>
-                  <ul class="labels">
-                    <% showing.formats.each do |format| %>
-                      <li class="label"><%= format_label(format) %></li>
-                    <% end %>
-                  </ul>
-                <% end %>
-              </li>
+    <article class="film-times"<% if @film %> style="<%= tile_style(@film) %>"<% end %>>
+      <div class="film-times__about">
+        <% if @film %>
+          <%= content_tag heading, @film.title, class: "film-times__title" %>
+          <p class="film-times__details">
+            <% if @film.certificate.present? %><span class="film-times__certificate"><%= @film.certificate %></span><% end %>
+            <% if @film.runtime_minutes %><span class="film-times__length"><%= @film.runtime_minutes %> mins</span><% end %>
+            <% @showings.values.flatten.filter_map { |showing| ShowingsHelper::KIND_BADGES[showing.release.kind] }.uniq.each do |kind| %>
+              <span class="film-times__kind"><%= kind %></span>
             <% end %>
-          </ul>
-        </section>
-      <% end %>
+          </p>
+        <% end %>
+        <p class="film-times__day"><%= times_heading(@day, @only) %></p>
+      </div>
+
+      <div class="film-times__cinemas">
+        <% if @showings.empty? %>
+          <p class="film-times__empty">No more showings that day.</p>
+        <% end %>
+
+        <% @showings.each do |cinema, showings| %>
+          <section class="film-times__cinema">
+            <%= content_tag subheading, class: "film-times__name" do %>
+              <% if (url = safe_booking_url(cinema.listings_url)) %><%= link_to cinema.name, url, rel: "noopener noreferrer", data: { turbo_frame: "_top" } %><% else %><%= cinema.name %><% end %>
+            <% end %>
+            <ul class="film-times__list">
+              <% showings.each do |showing| %>
+                <li class="showtime">
+                  <% time = showing.starts_at.in_time_zone.strftime("%H:%M") %>
+                  <% if (url = safe_booking_url(showing.booking_url)) %>
+                    <%= link_to time, url, class: "showtime__time", rel: "noopener noreferrer", data: { turbo_frame: "_top" } %>
+                  <% else %>
+                    <span class="showtime__time"><%= time %></span>
+                  <% end %>
+                  <% if showing.formats.any? %>
+                    <ul class="labels">
+                      <% showing.formats.each do |format| %>
+                        <li class="<%= label_class(format) %>"><%= format_label(format) %></li>
+                      <% end %>
+                    </ul>
+                  <% end %>
+                </li>
+              <% end %>
+            </ul>
+          </section>
+        <% end %>
+      </div>
     </article>
   <% end %>
 </main>

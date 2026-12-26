@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html>
   <head>
-    <title><%= content_for(:title) || "Whats Playing" %></title>
+    <title><%= content_for(:title) || "What's Playing" %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="application-name" content="Whats Playing">
+    <meta name="application-name" content="What's Playing">
     <meta name="mobile-web-app-capable" content="yes">
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
@@ -18,15 +18,31 @@
     <link rel="icon" href="/icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/icon.png">
 
+    <%= preload_link_tag "outfit-latin.woff2" %>
     <%# Includes all stylesheet files in app/assets/stylesheets %>
     <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
     <%= javascript_importmap_tags %>
   </head>
 
   <body>
-    <% flash.each do |type, message| %>
-      <p data-flash="<%= type %>"><%= message %></p>
-    <% end %>
-    <%= yield %>
+    <header class="site-header">
+      <%= link_to "What's Playing", root_path, class: "site-header__name" %>
+      <nav class="site-header__links" aria-label="Site">
+        <% if user_signed_in? %>
+          <%= link_to "Films", root_path %>
+          <%= link_to "Find cinemas", cinemas_path %>
+          <%= button_to "Sign out", destroy_user_session_path, method: :delete %>
+        <% else %>
+          <%= link_to "Sign in", new_user_session_path %>
+        <% end %>
+      </nav>
+    </header>
+
+    <div class="page">
+      <% flash.each do |type, message| %>
+        <p data-flash="<%= type %>"><%= message %></p>
+      <% end %>
+      <%= yield %>
+    </div>
   </body>
 </html>

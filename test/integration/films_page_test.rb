@@ -49,7 +49,7 @@ class FilmsPageTest < ActionDispatch::IntegrationTest
     assert_equal [ "Vertigo", "Alien" ], titles
     assert_select "main h1", "What's on today"
     assert_select "main ul.film-wall > li.film-card", count: 2
-    assert_select ".wall-page__cinemas", /ODEON Hull, Vue Hull/
+    assert_equal [ "ODEON Hull", "Vue Hull" ], css_select("ul.wall-page__cinemas[aria-label='Your cinemas'] .wall-page__cinema").map(&:text)
     assert_select ".wall-page__cinemas a[href='/cinemas']", "Change cinemas"
   end
 
@@ -117,7 +117,22 @@ class FilmsPageTest < ActionDispatch::IntegrationTest
     assert_select "a.film-card__link[data-turbo-frame], a.film-card__link[target], a.film-card__link[aria-expanded]", count: 0
 
     get css_select("a.film-card__link").first["href"]
-    assert_select "button", count: 0
+    assert_select "main button", count: 0
+  end
+
+  test "a film has the same tile colour under its poster, in its row and on its own page" do
+    show
+    show(@alien)
+    open_wall
+
+    [ @vertigo, @alien ].each do |film|
+      style = "--tile: #{FilmsHelper::TILE_COLOURS[film.id % 14]}"
+      assert_select "li#film_#{film.id}[style='#{style}'] + li.film-panel[style='#{style}']", count: 1
+    end
+
+    get css_select("a.film-card__link").last["href"]
+    film = Film.find_by!(title: css_select("h1").text)
+    assert_select "article.film-times[style='--tile: #{FilmsHelper::TILE_COLOURS[film.id % 14]}']"
   end
 
   test "a film with no poster, or an unsafe path, has a tile with its title" do
@@ -155,6 +170,7 @@ class FilmsPageTest < ActionDispatch::IntegrationTest
     assert_select ".film-card .label", text: "Subtitled"
     assert_select ".film-card .label", text: "iSense"
     assert_select ".film-card .label .visually-hidden", "Audio described"
+    assert_select ".film-card .label--quiet", count: 1, text: /AD/
   end
 
   test "the caption counts several cinemas, gives one time once and leaves out what isn't there" do

@@ -4,10 +4,8 @@
   <% if @cinema_names.empty? %>
     <p class="wall-page__following-none">You aren't following any cinemas yet. <%= link_to "Find cinemas", cinemas_path %></p>
   <% else %>
-    <p class="wall-page__cinemas">Your cinemas: <%= @cinema_names.join(", ") %>. <%= link_to "Change cinemas", cinemas_path %></p>
-
     <nav class="days" aria-label="Days">
-      <ul>
+      <ul data-controller="current-in-view">
         <% @days.each_with_index do |day, index| %>
           <% after_gap = index > 0 && day != @days[index - 1] + 1 %>
           <% if after_gap %>
@@ -19,12 +17,19 @@
     </nav>
 
     <nav class="filters" aria-label="Filter showings">
-      <ul>
+      <ul data-controller="current-in-view">
         <% FilmsHelper::FILTER_LABELS.each do |only, label| %>
           <li><%= link_to label, wall_path(day: @day, only: only), class: "filters__filter", aria: { current: ("true" if only == @only) } %></li>
         <% end %>
       </ul>
     </nav>
+
+    <ul class="wall-page__cinemas" aria-label="Your cinemas">
+      <% @cinema_names.each do |name| %>
+        <li class="wall-page__cinema"><%= name %></li>
+      <% end %>
+      <li><%= link_to "Change cinemas", cinemas_path %></li>
+    </ul>
 
     <% if @listings.empty? %>
       <p class="wall-page__empty">
@@ -38,7 +43,7 @@
         <% @listings.each_with_index do |listing, index| %>
           <% film = listing.film %>
           <% times_id = "film_#{film.id}_times" %>
-          <li class="film-card" id="film_<%= film.id %>">
+          <li class="film-card" id="film_<%= film.id %>" style="<%= tile_style(film) %>">
             <%= link_to film_path(film, day: @day, only: @only), class: "film-card__link", aria: { controls: times_id },
                         data: { film_wall_target: "link", action: "film-wall#choose", turbo_prefetch: false } do %>
               <span class="film-card__poster<%= " film-card__poster--tile" unless film.poster_url(342) %>">
@@ -54,12 +59,12 @@
             <% if listing.formats.any? %>
               <ul class="labels">
                 <% listing.formats.each do |format| %>
-                  <li class="label"><%= format_label(format) %></li>
+                  <li class="<%= label_class(format) %>"><%= format_label(format) %></li>
                 <% end %>
               </ul>
             <% end %>
           </li>
-          <li class="film-panel" hidden>
+          <li class="film-panel" style="<%= tile_style(film) %>" hidden>
             <button type="button" class="film-panel__close" data-action="film-wall#close">Close</button>
             <%= turbo_frame_tag times_id, target: "_top" %>
           </li>

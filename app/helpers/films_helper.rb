@@ -6,12 +6,21 @@ module FilmsHelper
   # Said after the day the times are for.
   FILTER_NOTES = { "premium" => "premium screens only", "subtitled" => "subtitled only", "audio_described" => "audio described only" }.freeze
 
+  # What a film's tile and times are coloured. White on each is at least 4.5:1.
+  TILE_COLOURS = %w[#1f3d36 #7a2e12 #8a5a00 #a3262a #1d5c3a #3b2a6b #26282c #5a1f3d #125a73 #4a3b18 #2a4d8f #0f5f58 #4d5a14 #5c3a24].freeze
+
+  # Always the same one for a film, as a style for the element holding it.
+  def tile_style(film) = "--tile: #{TILE_COLOURS[film.id % TILE_COLOURS.size]}"
+
   # A showing format as shown to people. Formats not listed are shown as they are.
   def format_label(format)
     return audio_described_label if format == "audio described"
 
     FORMAT_LABELS.fetch(format, format)
   end
+
+  # Most showings are audio described at some chains, so that one is kept quiet.
+  def label_class(format) = class_names("label", "label--quiet": format == "audio described")
 
   # "today", or the day as "Wednesday 2 June".
   def day_phrase(day) = day == Date.current ? "today" : day.strftime("%A %-d %B")
