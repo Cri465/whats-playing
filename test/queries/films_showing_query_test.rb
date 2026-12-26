@@ -1,0 +1,166 @@
+require "test_helper"
+
+class FilmsShowingQueryTest < ActiveSupport::TestCase
+  NOW = Time.zone.local(2027, 3, 1, 12)
+  DAY = Date.new(2027, 3, 2)
+
+  setup do
+    travel_to NOW
+    # The fixture showing's time depends on when the fixtures were loaded.
+    Showing.delete_all
+    @hull, @leeds, @soho = cinemas(:vue_hull, :vue_leeds, :curzon_soho)
+    @alien, @hamlet, @vertigo = films(:alien, :hamlet, :vertigo)
+  end
+
+  def query(cinemas: Cinema.where(id: [ @hull, @leeds, @soho ]), day: DAY, only: nil)
+    FilmsShowingQuery.new(cinemas: cinemas, day: day, only: only)
+  end
+
+  def release(film) = film.releases.first || film.releases.create!(kind: "re_release", starts_on: DAY)
+
+  def show(film = @alien, cinema: @hull, at: Time.zone.local(2027, 3, 2, 18), **attrs)
+    Showing.create!(release: release(film), cinema: cinema, starts_at: at, **attrs)
+  end
+
+  def listed(**options) = query(**options).films.map(&:film)
+
+  def queries(&)
+    found = []
+    record = ->(*, payload) { found << payload[:sql] unless payload[:name] == "SCHEMA" }
+    ActiveSupport::Notifications.subscribed(record, "sql.active_record", &)
+    found.size
+  end
+
+  test "lists a film with its cinema names, first and last times and formats" do
+    show(cinema: @leeds, at: Time.zone.local(2027, 3, 2, 21), formats: [ "IMAX", "subtitled" ])
+    show(cinema: @hull, at: Time.zone.local(2027, 3, 2, 10), formats: [ "subtitled" ])
+    show(cinema: @hull, at: Time.zone.local(2027, 3, 2, 14), formats: [ "3D", "IMAX" ])
+    show(cinema: @soho, at: Time.zone.local(2027, 3, 2, 15))
+
+    listing = query.films.sole
+
+    assert_equal @alien, listing.film
+    assert_equal [ "Curzon Soho", "Vue Hull", "Vue Leeds" ], listing.cinema_names
+    assert_equal Time.zone.local(2027, 3, 2, 10), listing.first_at
+    assert_equal Time.zone.local(2027, 3, 2, 21), listing.last_at
+    assert_instance_of ActiveSupport::TimeWithZone, listing.first_at
+    assert_instance_of ActiveSupport::TimeWithZone, listing.last_at
+    assert_equal [ "3D", "IMAX", "subtitled" ], listing.formats
+  end
+
+  test "a film with no formats has an empty list" do
+    show
+
+    assert_equal [], query.films.sole.formats
+  end
+
+  test "gives only the cinemas given" do
+    show(cinema: @hull)
+    show(@hamlet, cinema: @leeds)
+
+    assert_equal [ @alien ], listed(cinemas: Cinema.where(id: @hull))
+  end
+
+  test "takes a user's followed cinemas, and nothing followed gives nothing" do
+    show
+    users(:jo).follow(@hull)
+
+    assert_equal [ @alien ], listed(cinemas: users(:jo).followed_cinemas)
+    assert_empty listed(cinemas: users(:ada).followed_cinemas)
+  end
+
+  test "gives only the London day" do
+    show(@vertigo, at: Time.zone.local(2027, 3, 1, 23, 59))
+    show(@alien, at: Time.zone.local(2027, 3, 2, 23, 59))
+    show(@hamlet, at: Time.zone.local(2027, 3, 3, 0, 0))
+
+    assert_equal [ @alien ], listed
+  end
+
+  # The day the clocks go forward is 23 hours long, and the day they go back 25.
+  test "gets the days the clocks change right" do
+    { Date.new(2027, 3, 28) => [ Time.utc(2027, 3, 28, 0, 0), Time.utc(2027, 3, 28, 22, 59) ],
+      Date.new(2027, 10, 31) => [ Time.utc(2027, 10, 30, 23, 0), Time.utc(2027, 10, 31, 23, 59) ] }.each do |day, (first, last)|
+      Showing.delete_all
+      show(at: first)
+      show(at: last)
+      show(@hamlet, at: first - 1.minute)
+      show(@vertigo, at: last + 1.minute)
+
+      listing = query(day: day).films.sole
+
+      assert_equal [ @alien, first, last ], [ listing.film, listing.first_at, listing.last_at ], day.to_s
+    end
+  end
+
+  test "leaves out showings that have started, whatever the day" do
+    show(@vertigo, at: NOW - 1.minute)
+    show(@hamlet, at: NOW)
+    show(@alien, at: NOW + 1.minute)
+
+    assert_equal [ @alien ], listed(day: NOW.to_date)
+    assert_empty listed(day: NOW.to_date - 1)
+  end
+
+  test "leaves out withdrawn showings, and inactive cinemas and chains" do
+    show(@alien)
+    show(@vertigo, withdrawn_at: NOW)
+    show(@hamlet, cinema: @leeds)
+    show(@hamlet, cinema: @soho)
+    @leeds.update!(active: false)
+    @soho.chain.update!(active: false)
+
+    assert_equal [ @alien ], listed
+  end
+
+  test "two releases of one film are one listing" do
+    show(at: Time.zone.local(2027, 3, 2, 10))
+    preview = @alien.releases.create!(kind: "preview", starts_on: DAY)
+    Showing.create!(release: preview, cinema: @hull, starts_at: Time.zone.local(2027, 3, 2, 20))
+
+    listing = query.films.sole
+
+    assert_equal Time.zone.local(2027, 3, 2, 10), listing.first_at
+    assert_equal Time.zone.local(2027, 3, 2, 20), listing.last_at
+  end
+
+  test "most showings first, then by title" do
+    show(@vertigo)
+    show(@hamlet, at: Time.zone.local(2027, 3, 2, 12))
+    show(@hamlet, at: Time.zone.local(2027, 3, 2, 14))
+    show(@alien)
+
+    assert_equal [ @hamlet, @alien, @vertigo ], listed
+  end
+
+  test "only: keeps the showings that match the filter" do
+    show(@alien, premium_screen: true)
+    show(@hamlet, formats: [ "subtitled" ])
+    show(@vertigo, formats: [ "audio described" ])
+    show(@vertigo, at: Time.zone.local(2027, 3, 2, 20))
+
+    assert_equal [ "premium", "subtitled", "audio_described" ], FilmsShowingQuery::FILTERS
+    assert_equal [ @alien ], listed(only: "premium")
+    assert_equal [ @hamlet ], listed(only: "subtitled")
+    assert_equal [ @vertigo ], listed(only: "audio_described")
+    assert_equal Time.zone.local(2027, 3, 2, 18), query(only: "audio_described").films.sole.last_at
+  end
+
+  test "an unknown filter counts as none" do
+    show(@alien)
+    show(@hamlet, premium_screen: true)
+
+    [ nil, "", "nonsense", [ "premium" ], { "a" => 1 } ].each do |only|
+      assert_equal [ @alien, @hamlet ], listed(only: only), only.inspect
+    end
+  end
+
+  test "more showings take no more queries" do
+    show(@alien)
+    before = queries { query.films }
+    50.times { |i| show([ @alien, @hamlet, @vertigo ][i % 3], cinema: [ @hull, @leeds, @soho ][i % 3], at: Time.zone.local(2027, 3, 2, 10) + i.minutes) }
+
+    assert_equal before, queries { query.films }
+    assert_equal 2, before
+  end
+end
