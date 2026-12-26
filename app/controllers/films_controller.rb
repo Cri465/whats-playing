@@ -21,6 +21,9 @@ class FilmsController < ApplicationController
   # One film's times. The part inside its frame is what the wall loads, so a film
   # that has gone says so there rather than failing.
   def show
+    # The session lives in its cookie. A reply loading ahead that sent it again could
+    # arrive after signing out, and sign the person back in.
+    request.session_options[:skip] = true if turbo_frame_request?
     @film = Film.find_by(id: params[:id])
     @showings = @film ? films_showing.times(@film) : {}
   end

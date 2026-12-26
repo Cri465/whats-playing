@@ -263,4 +263,14 @@ class FilmTimesPageTest < ActionDispatch::IntegrationTest
 
     assert_equal one, queries { get "/films/#{@film.id}" }
   end
+
+  test "a times reply for the wall leaves the session cookie alone, so a late one can't undo signing out" do
+    sign_in @user
+    get root_path
+    assert cookies["_whats_playing_session"].present?
+
+    get film_path(@film), headers: { "Turbo-Frame" => "film_#{@film.id}_times" }
+    assert_response :success
+    assert_nil response.headers["Set-Cookie"]
+  end
 end
