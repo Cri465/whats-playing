@@ -42,7 +42,7 @@ class CinemasPageTest < ActionDispatch::IntegrationTest
           "[aria-controls=place-suggestions][aria-expanded=false]" \
           "[data-location-target=text][data-suggestions-target=input]" \
           "[data-action~='input->suggestions#input'][data-action~='blur->suggestions#close'][data-action~='keydown.esc->suggestions#escape']"
-        assert_select "ul#place-suggestions[role=listbox][hidden][data-suggestions-target=list]" \
+        assert_select "ul#place-suggestions[role=listbox][aria-label=Places][hidden][data-suggestions-target=list]" \
           "[data-action~='mousedown->suggestions#keepFocus'][data-action~='click->suggestions#choose']:empty"
       end
       assert_select "[data-location-target]", 5
