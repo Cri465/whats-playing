@@ -34,7 +34,8 @@
   cursor: pointer;
 }
 
-[role="option"]:hover {
+[role="option"]:hover,
+[role="option"][aria-selected="true"] {
   background: Highlight;
   color: HighlightText;
 }

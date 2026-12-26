@@ -49,6 +49,13 @@ class CinemasPageTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "suggestions can be chosen with the keyboard" do
+    get "/cinemas"
+    assert_select "input[role=combobox]" \
+      "[data-action~='keydown.down->suggestions#next'][data-action~='keydown.up->suggestions#previous']" \
+      "[data-action~='keydown.enter->suggestions#enter']"
+  end
+
   test "the map starts at the chosen point, if there is one" do
     get "/cinemas"
     assert_select "head link[rel=stylesheet][href*=leaflet]"

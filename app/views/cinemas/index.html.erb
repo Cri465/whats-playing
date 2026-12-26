@@ -13,7 +13,8 @@
     <%= form.search_field :q, value: @text, placeholder: "Search for location", autocomplete: "off", role: "combobox",
           aria: { autocomplete: "list", controls: "place-suggestions", expanded: false },
           data: { location_target: "text", suggestions_target: "input",
-            action: "input->suggestions#input blur->suggestions#close keydown.esc->suggestions#escape" } %>
+            action: "input->suggestions#input blur->suggestions#close keydown.esc->suggestions#escape " \
+              "keydown.down->suggestions#next keydown.up->suggestions#previous keydown.enter->suggestions#enter" } %>
     <ul id="place-suggestions" role="listbox" hidden data-suggestions-target="list" data-action="mousedown->suggestions#keepFocus click->suggestions#choose"></ul>
   <% end %>
   <%= form.label :radius, "Radius (miles)" %>
