@@ -1,5 +1,8 @@
 class Film < ApplicationRecord
   FIRST_YEAR = 1888
+  POSTER_WIDTHS = [ 185, 342, 500 ]
+  # A bare file name, so TMDB's text can't point the image anywhere else.
+  POSTER_PATH = %r{\A/[\w.-]+\z}
 
   normalizes :tmdb_id, with: ->(value) { value.strip.presence }
 
@@ -28,6 +31,10 @@ class Film < ApplicationRecord
   validates :tmdb_id, uniqueness: true, allow_nil: true
 
   def verified? = tmdb_id.present?
+
+  def poster_url(width)
+    "https://image.tmdb.org/t/p/w#{width}#{poster_path}" if poster_path&.match?(POSTER_PATH)
+  end
 
   def verify = Films::VerifyJob.perform_later(self)
 

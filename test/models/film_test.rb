@@ -228,6 +228,17 @@ class FilmTest < ActiveSupport::TestCase
     assert_empty film.next_premium_showings
   end
 
+  test "poster_url is TMDB's image at the asked width" do
+    film = Film.new(poster_path: "/1E5baAaEse26fej7uHcjOgEE2t2.jpg")
+    assert_equal "https://image.tmdb.org/t/p/w342/1E5baAaEse26fej7uHcjOgEE2t2.jpg", film.poster_url(342)
+  end
+
+  test "poster_url is nil without a usable poster path" do
+    [ nil, "x.jpg", "/a/../b.jpg", "//evil.example/a.jpg" ].each do |path|
+      assert_nil Film.new(poster_path: path).poster_url(185), path.inspect
+    end
+  end
+
   private
 
   def release_of(film) = film.releases.create!(kind: "wide", starts_on: Date.new(2026, 6, 1))

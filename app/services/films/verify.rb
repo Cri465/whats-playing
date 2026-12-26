@@ -25,6 +25,7 @@ module Films
           runtime_minutes: @movie.runtime || film.runtime_minutes,
           certificate: @movie.certificate || film.certificate,
           synopsis: @movie.overview || film.synopsis,
+          poster_path: @movie.poster_path || film.poster_path,
           tmdb_checked_at: Time.current
         )
         badge_re_releases(film)

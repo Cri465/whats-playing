@@ -53,6 +53,19 @@ class Films::VerifyTest < ActiveSupport::TestCase
       [ film.year, film.runtime_minutes, film.certificate, film.synopsis, film.tmdb_id ]
   end
 
+  test "saves TMDB's poster" do
+    film = films(:vertigo)
+    Films::Verify.call(film, tmdb_movie(id: 426, title: "Vertigo", year: 1958, poster_path: "/vertigo.jpg"))
+    assert_equal "/vertigo.jpg", film.reload.poster_path
+  end
+
+  test "keeps our poster where TMDB has none" do
+    film = films(:vertigo)
+    film.update!(poster_path: "/ours.jpg")
+    Films::Verify.call(film, tmdb_movie(id: 426, title: "Vertigo", year: 1958, poster_path: nil))
+    assert_equal "/ours.jpg", film.reload.poster_path
+  end
+
   test "merges into the film that already holds the tmdb id" do
     verified = Film.create!(title: "Elf", year: 2003, tmdb_id: "10719")
     film = Film.create!(title: "Elf", year: nil)
