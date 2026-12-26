@@ -2,6 +2,8 @@ import { Controller } from "@hotwired/stimulus"
 
 // How many films' times are loaded ahead at once.
 const AT_ONCE = 2
+// Pixels kept above a poster scrolled to the top, for the ring around it.
+const RING = 5
 
 // Opens a film's times in a row under its poster, one film at a time. Without it
 // a poster is a plain link to the film's own page. Times for posters on screen are
@@ -121,7 +123,22 @@ export default class extends Controller {
     this.loading.add(frame)
     frame.src = this.linkFor(frame).href
     await frame.loaded
-    // Given up on.
+    this.finish(frame)
+  }
+
+  // Turbo never settles a frame whose reply is cut off part way, so that's
+  // noticed here.
+  async replied({ target, detail }) {
+    try {
+      await detail.fetchResponse.responseHTML
+    } catch (error) {
+      // An abort is one given up on, which may be loading again.
+      if (error.name !== "AbortError") this.finish(target)
+    }
+  }
+
+  finish(frame) {
+    // Given up on, or already finished.
     if (!this.loading.delete(frame)) return
 
     // Without its address a failed frame is as it was, so a click tries again.
@@ -129,11 +146,13 @@ export default class extends Controller {
     this.loadAhead()
     if (frame !== this.chosen) return
 
+    // Read before the row opens, as a browser may scroll to make up for that.
+    const stayed = window.scrollY === this.scrollWas
     // Added now, rather than unhidden, so screen readers announce it.
     if (!this.isLoaded(frame)) frame.after(this.problemTarget.content.cloneNode(true))
     this.open(frame)
     // Someone who scrolled on while waiting is left where they are.
-    if (window.scrollY === this.scrollWas) this.scrollTo(frame)
+    if (stayed) this.scrollTo(frame)
   }
 
   // The reply was a page without a film's times, such as the sign-in page or an
@@ -162,7 +181,7 @@ export default class extends Controller {
   scrollTo(frame) {
     const panel = frame.parentElement.getBoundingClientRect()
     let distance = 0
-    if (panel.height > window.innerHeight) distance = this.linkFor(frame).getBoundingClientRect().top
+    if (panel.height > window.innerHeight) distance = this.linkFor(frame).getBoundingClientRect().top - RING
     else if (panel.top < 0) distance = panel.top
     else if (panel.bottom > window.innerHeight) distance = panel.bottom - window.innerHeight
     if (distance === 0) return
