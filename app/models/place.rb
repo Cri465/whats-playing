@@ -20,21 +20,27 @@ class Place < ApplicationRecord
     where("places.normalized_name % ?", name).where("similarity(places.normalized_name, ?) >= ?", name, CLOSE_SPELLING)
   }
 
-  # Places with that name, then ones whose name starts with it, or failing both,
-  # ones spelt like it. Each group has the largest first.
-  def self.search(text, limit: 10)
-    name = normalize_name(text.to_s.first(LONGEST_SEARCH))
+  # Places with exactly that name, largest first.
+  def self.exactly_named(text, limit: 10)
+    name = searched_name(text)
     return [] if name.empty?
 
-    exact = largest_first.named(name).limit(limit).to_a
-    longer = largest_first.starting_with(name).where.not(id: exact).limit(limit - exact.size).to_a
-    (exact + longer).presence || largest_first.spelt_like(name).limit(limit).to_a
+    largest_first.named(name).limit(limit).to_a
+  end
+
+  # Places whose name starts that way, or failing that, ones spelt like it.
+  # Largest first.
+  def self.loosely_named(text, limit: 10)
+    name = searched_name(text)
+    return [] if name.empty?
+
+    largest_first.starting_with(name).limit(limit).to_a.presence || largest_first.spelt_like(name).limit(limit).to_a
   end
 
   # Places to offer while a name is being typed: a word in the name starts that
   # way, or one of its names is exactly that. Largest first.
   def self.suggest(text, limit: 10)
-    name = normalize_name(text.to_s.first(LONGEST_SEARCH))
+    name = searched_name(text)
     return [] if name.length < SHORTEST_SUGGESTION
 
     later_word = where("places.normalized_name LIKE ?", "% #{sanitize_sql_like(name)}%")
@@ -45,6 +51,10 @@ class Place < ApplicationRecord
   def self.normalize_name(text)
     text.to_s.downcase.unicode_normalize(:nfkd).gsub(/\p{Mn}/, "").gsub(APOSTROPHES, "").gsub(/[^\p{L}\p{N}]+/, " ").strip
   end
+
+  # Typed text as a name to look for, cut short so a huge one costs nothing.
+  def self.searched_name(text) = normalize_name(text.to_s.first(LONGEST_SEARCH))
+  private_class_method :searched_name
 
   # The normalized names to find a place by, its own first.
   def self.searchable_names(name, other_names) = [ name, *other_names ].map { |text| normalize_name(text) }.compact_blank.uniq

@@ -48,17 +48,28 @@ class CinemasPageTest < ActionDispatch::IntegrationTest
     assert_select "[data-cinema]", text: /Vue Hull.*0\.2 mi/m
     assert_select "[data-cinema]", text: /ODEON Hull.*0\.7 mi/m
     assert_select "input[name=q][value=hull]"
+    assert_select "[data-locations]", count: 0
   end
 
-  test "several matches are offered as links that keep the radius" do
+  test "the best match is used, and the others are offered as links that keep the radius" do
     get "/cinemas", params: { q: "leeds", radius: "80" }
-    assert_empty listed
-    links = css_select("[data-locations] a")
-    assert_equal [ "Leeds, England", "Leeds, Kent" ], links.map(&:text)
-
-    get links.first["href"]
     assert_select "h2", text: "Cinemas within 80 miles of Leeds, England"
     assert_equal [ "Vue Leeds", "ODEON Hull", "Vue Hull" ], listed
+    assert_select "h2", text: "Or did you mean"
+    links = css_select("[data-locations] a")
+    assert_equal [ "Leeds, Kent" ], links.map(&:text)
+
+    get links.first["href"]
+    assert_select "h2", text: "Cinemas within 80 miles of Leeds, Kent"
+    assert_select "input[name=radius][value='80']"
+  end
+
+  test "several guesses are offered as links, with no cinemas listed" do
+    get "/cinemas", params: { q: "leed" }
+    assert_empty listed
+    assert_select "h2", text: "Which one?"
+    assert_equal [ "Leeds, England", "Leeds, Kent" ], css_select("[data-locations] a").map(&:text)
+    assert_select "[data-message]", count: 0
   end
 
   test "a chosen point is kept when only the radius changes, and new search text replaces it" do

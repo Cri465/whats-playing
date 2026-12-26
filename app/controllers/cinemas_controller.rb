@@ -6,8 +6,9 @@ class CinemasController < ApplicationController
   def index
     @text = text_param(:q)
     @radius = NearbyCinemasQuery.radius(params[:radius])
-    @locations = locations
-    @location = @locations.first if @locations.one?
+    found = locate
+    @location = found.best
+    @others = found.others
     @cinemas = NearbyCinemasQuery.new(latitude: @location.latitude, longitude: @location.longitude, radius: @radius).results if @location
     @followed_ids = current_user.followed_cinemas.ids
     @message = message
@@ -21,22 +22,23 @@ class CinemasController < ApplicationController
   private
 
   # Search text wins over a point left from the last search.
-  def locations
+  def locate
     return Locations::Search.call(@text) if @text.present?
-    return [] if params[:lat].blank? && params[:lng].blank?
+    return Locations::Found.new(best: nil, others: []) if params[:lat].blank? && params[:lng].blank?
 
-    [ Location.new(label: text_param(:place).presence || "the chosen point", latitude: params[:lat], longitude: params[:lng]) ]
+    point = Location.new(label: text_param(:place).presence || "the chosen point", latitude: params[:lat], longitude: params[:lng])
+    Locations::Found.new(best: point, others: [])
   end
 
   def message
-    if @text.present? && @locations.empty? then "No UK place or postcode matches that."
+    if @text.present? && !@location && @others.empty? then "No UK place or postcode matches that."
     elsif @cinemas&.empty? then "There are no cinemas within #{helpers.pluralize(@radius, "mile")}."
     end
   end
 
   def refuse(message)
     @message = message
-    @locations = []
+    @others = []
     @location = @cinemas = nil
   end
 

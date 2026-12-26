@@ -24,10 +24,10 @@
   <p data-message><%= @message %></p>
 <% end %>
 
-<% if @locations.many? %>
-  <h2>Which one?</h2>
+<% if @others.any? %>
+  <h2><%= @location ? "Or did you mean" : "Which one?" %></h2>
   <ul data-locations>
-    <% @locations.each do |location| %>
+    <% @others.each do |location| %>
       <li><%= link_to location.label, cinemas_path(lat: location.latitude, lng: location.longitude, place: location.label, radius: @radius) %></li>
     <% end %>
   </ul>

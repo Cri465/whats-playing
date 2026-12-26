@@ -39,43 +39,52 @@ class PlaceTest < ActiveSupport::TestCase
     assert_not places(:leeds).tap { |saved| saved.longitude = -181 }.valid?
   end
 
-  def found(text, **options) = Place.search(text, **options).map(&:label)
+  def exactly(text, **options) = Place.exactly_named(text, **options).map(&:label)
 
-  test "search finds a place by any of its names, however it is typed" do
+  def loosely(text, **options) = Place.loosely_named(text, **options).map(&:label)
+
+  test "an exact search finds a place by any of its names, however it is typed" do
     add_place("Cardiff", names: [ "Caerdydd" ], nation: "Wales")
     add_place("King's Lynn", area: "Norfolk")
-    [ "Hull", " HULL ", "kingston-upon-hull" ].each { |text| assert_equal [ "Kingston upon Hull, England" ], found(text), text }
-    assert_equal [ "Cardiff, Wales" ], found("Caerdydd")
-    assert_equal [ "King's Lynn, Norfolk" ], found("kings lynn")
+    [ "Hull", " HULL ", "kingston-upon-hull" ].each { |text| assert_equal [ "Kingston upon Hull, England" ], exactly(text), text }
+    assert_equal [ "Cardiff, Wales" ], exactly("Caerdydd")
+    assert_equal [ "King's Lynn, Norfolk" ], exactly("kings lynn")
   end
 
-  test "search puts exact names first, then longer ones, each largest first" do
+  test "exact and loose searches put the largest first" do
     places(:leeds_kent).update!(population: 600_000) # more than the other Leeds, which has the lower id
     add_place("Leedstown", area: "Cornwall", population: 1_000_000)
     add_place("Leeds Village", area: "Kent", population: 5)
     add_place("New Leeds", area: "Aberdeenshire")
-    assert_equal [ "Leeds, Kent", "Leeds, England", "Leedstown, Cornwall", "Leeds Village, Kent" ], found("leeds")
-    assert_equal [ "Leeds, Kent", "Leeds, England", "Leedstown, Cornwall" ], found("leeds", limit: 3)
+    assert_equal [ "Leeds, Kent", "Leeds, England" ], exactly("leeds")
+    assert_equal [ "Leeds, Kent" ], exactly("leeds", limit: 1)
+    assert_equal [ "Leedstown, Cornwall", "Leeds, Kent", "Leeds, England", "Leeds Village, Kent" ], loosely("leeds")
+    assert_equal [ "Leedstown, Cornwall", "Leeds, Kent", "Leeds, England" ], loosely("leeds", limit: 3)
   end
 
-  test "search gives at most 10" do
+  test "exact and loose searches give at most 10" do
     12.times { |i| add_place("Newport", area: "Area #{i}") }
-    assert_equal 10, found("newport").size
+    assert_equal 10, exactly("newport").size
+    assert_equal 10, loosely("newport").size
   end
 
-  test "search tries close spellings only when nothing else matches, largest first" do
+  test "a loose search tries close spellings only when no name starts that way" do
     add_place("Birmingham", area: "West Midlands", population: 1_144_919)
     add_place("Birling", area: "Kent")
-    assert_equal [ "Birmingham, West Midlands" ], found("Birmingam")
+    assert_equal [ "Birmingham, West Midlands" ], loosely("Birmingam")
+    assert_empty exactly("Birmingam")
 
     add_place("Birmingam", area: "Exactly")
-    assert_equal [ "Birmingam, Exactly" ], found("Birmingam")
-    assert_empty found("Zzyzx")
+    assert_equal [ "Birmingam, Exactly" ], loosely("Birmingam")
+    assert_equal [ "Birmingam, Exactly" ], exactly("Birmingam")
+    assert_empty loosely("Zzyzx")
   end
 
-  test "search copes with blank, odd and very long text" do
-    [ nil, "", "  ", "%", "_____", "\0", "'" ].each { |text| assert_empty found(text), text.inspect }
-    assert_empty found("x" * 100_000)
+  test "exact and loose searches cope with blank, odd and very long text" do
+    [ nil, "", "  ", "%", "_____", "\0", "'", "x" * 100_000 ].each do |text|
+      assert_empty exactly(text), text.to_s.first(20).inspect
+      assert_empty loosely(text), text.to_s.first(20).inspect
+    end
   end
 
   def suggested(text) = Place.suggest(text).map(&:label)

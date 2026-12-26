@@ -3,9 +3,16 @@ module Locations
   # postcode. Raises Postcodes::Error when a postcode can't be looked up.
   class Search
     def self.call(text)
-      return [ Postcodes::Client.new.find(text) ].compact if Postcodes.postcode?(text)
+      return Found.new(best: Postcodes::Client.new.find(text), others: []) if Postcodes.postcode?(text)
 
-      Place.search(text).map { |place| Location.new(label: place.label, latitude: place.latitude, longitude: place.longitude) }
+      places = Place.exactly_named(text)
+      exact = places.any?
+      places = Place.loosely_named(text) unless exact
+      locations = places.map { |place| Location.of(place) }
+      # Several loose matches are all guesses, so none is picked.
+      return Found.new(best: nil, others: locations) if !exact && locations.many?
+
+      Found.new(best: locations.first, others: locations.drop(1))
     end
   end
 end
