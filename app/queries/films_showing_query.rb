@@ -39,6 +39,12 @@ class FilmsShowingQuery
       .group_by(&:cinema)
   end
 
+  # Every London day from today with a showing, in order, whatever day is.
+  def days
+    london_date = Arel.sql(Showing.sanitize_sql([ "(showings.starts_at AT TIME ZONE 'UTC' AT TIME ZONE ?)::date", Time.zone.tzinfo.name ]))
+    matching.group(london_date).order(london_date).pluck(london_date)
+  end
+
   private
 
   def on_the_day

@@ -215,4 +215,59 @@ class FilmsShowingQueryTest < ActiveSupport::TestCase
     assert_equal before, queries(&read)
     assert_equal 3, before
   end
+
+  test "days gives every London day from today with a showing, in order, whatever the day asked for" do
+    show(at: Time.zone.local(2027, 9, 1, 18))
+    show(at: Time.zone.local(2027, 3, 2, 23, 59))
+    show(@hamlet, at: Time.zone.local(2027, 3, 2, 10))
+    show(at: Time.zone.local(2027, 3, 3, 0, 0))
+    show(at: NOW + 1.hour)
+
+    expected = [ Date.new(2027, 3, 1), Date.new(2027, 3, 2), Date.new(2027, 3, 3), Date.new(2027, 9, 1) ]
+
+    assert_equal expected, query.days
+    assert_equal expected, query(day: Date.new(2030, 1, 1)).days
+  end
+
+  test "days gets the days the clocks change right" do
+    [ Time.utc(2027, 3, 28, 22, 59), Time.utc(2027, 3, 28, 23, 0),
+      Time.utc(2027, 10, 30, 23, 0), Time.utc(2027, 10, 31, 23, 59), Time.utc(2027, 11, 1, 0, 0) ].each { |at| show(at: at) }
+
+    assert_equal [ [ 3, 28 ], [ 3, 29 ], [ 10, 31 ], [ 11, 1 ] ].map { |month, day| Date.new(2027, month, day) }, query.days
+  end
+
+  test "days leaves out showings that can't be seen" do
+    at = ->(day) { Time.zone.local(2027, 3, day, 18) }
+    show(at: NOW - 1.minute)
+    show(at: at.(2))
+    show(at: at.(3), withdrawn_at: NOW)
+    show(cinema: @leeds, at: at.(4))
+    show(cinema: @soho, at: at.(5))
+    show(cinema: cinemas(:odeon_hull), at: at.(6))
+    @leeds.update!(active: false)
+    @soho.chain.update!(active: false)
+
+    assert_equal [ Date.new(2027, 3, 2) ], query.days
+    assert_empty query(cinemas: Cinema.none).days
+  end
+
+  test "days keeps only the showings that match the filter" do
+    show(at: Time.zone.local(2027, 3, 2, 18), premium_screen: true)
+    show(at: Time.zone.local(2027, 3, 3, 18), formats: [ "subtitled" ])
+    show(at: Time.zone.local(2027, 3, 4, 18), formats: [ "audio described" ])
+
+    { "premium" => 2, "subtitled" => 3, "audio_described" => 4 }.each do |only, day|
+      assert_equal [ Date.new(2027, 3, day) ], query(only: only).days, only
+    end
+    assert_equal 3, query(only: "nonsense").days.size
+  end
+
+  test "days takes one query, however many showings there are" do
+    show
+    before = queries { query.days }
+    50.times { |i| show(at: Time.zone.local(2027, 3, 2, 10) + i.days) }
+
+    assert_equal before, queries { query.days }
+    assert_equal 1, before
+  end
 end
