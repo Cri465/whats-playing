@@ -57,6 +57,16 @@ class FilmTimesPageTest < ActionDispatch::IntegrationTest
     assert_equal %w[Limited Preview Special], css_select(".film-times__kind").map(&:text).sort
   end
 
+  test "says which day the times are for, as a page and inside the frame" do
+    [ {}, { "Turbo-Frame" => "film_#{@film.id}_times" } ].each do |headers|
+      open_times headers: headers
+      assert_select "turbo-frame .film-times__day", "Times for today"
+
+      open_times headers: headers, day: "2027-06-02"
+      assert_select "turbo-frame .film-times__day", "Times for Wednesday 2 June"
+    end
+  end
+
   test "leaves out what isn't known" do
     @release.update!(kind: "wide")
     show
