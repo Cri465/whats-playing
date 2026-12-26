@@ -5,9 +5,17 @@
 
 <p><%= link_to "What's on at your cinemas", showings_path %></p>
 
-<%= form_with url: cinemas_path, method: :get, data: { controller: "location", action: "map:pick->location#pick" } do |form| %>
+<%= form_with url: cinemas_path, method: :get, data: { controller: "location", action: "map:pick->location#pick suggestions:pick->location#pick" } do |form| %>
   <%= form.label :q, "Search for location" %>
-  <%= form.search_field :q, value: @text, placeholder: "Search for location", data: { location_target: "text" } %>
+  <%# Submit is captured, because Turbo stops it before it gets to the window. %>
+  <%= tag.div data: { controller: "suggestions", suggestions_url_value: places_path,
+        action: "submit@window->suggestions#close:capture turbo:before-cache@window->suggestions#close" } do %>
+    <%= form.search_field :q, value: @text, placeholder: "Search for location", autocomplete: "off", role: "combobox",
+          aria: { autocomplete: "list", controls: "place-suggestions", expanded: false },
+          data: { location_target: "text", suggestions_target: "input",
+            action: "input->suggestions#input blur->suggestions#close keydown.esc->suggestions#escape" } %>
+    <ul id="place-suggestions" role="listbox" hidden data-suggestions-target="list" data-action="mousedown->suggestions#keepFocus click->suggestions#choose"></ul>
+  <% end %>
   <%= form.label :radius, "Radius (miles)" %>
   <%= form.number_field :radius, value: @radius, min: 1, max: 500 %>
   <%= form.hidden_field :lat, value: @location&.latitude, data: { location_target: "latitude" } %>

@@ -8,3 +8,33 @@
  *
  * Consider organizing styles into separate files for maintainability.
  */
+
+/* Places suggested under the search box, floating over the page. */
+[data-controller="suggestions"] {
+  display: inline-block;
+  position: relative;
+}
+
+[role="listbox"] {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 1001; /* Above the map's controls. */
+  width: max-content;
+  min-width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: Canvas;
+  border: 1px solid;
+}
+
+[role="option"] {
+  padding: 0.25em 0.5em;
+  cursor: pointer;
+}
+
+[role="option"]:hover {
+  background: Highlight;
+  color: HighlightText;
+}

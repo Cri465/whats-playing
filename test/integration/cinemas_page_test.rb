@@ -33,6 +33,22 @@ class CinemasPageTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "places are suggested under the search box" do
+    get "/cinemas"
+    assert_select "form[data-controller=location][data-action~='suggestions:pick->location#pick']" do
+      assert_select "[data-controller=suggestions][data-suggestions-url-value='/places']" \
+        "[data-action~='submit@window->suggestions#close:capture'][data-action~='turbo:before-cache@window->suggestions#close']" do
+        assert_select "input[name=q][type=search][autocomplete=off][role=combobox][aria-autocomplete=list]" \
+          "[aria-controls=place-suggestions][aria-expanded=false]" \
+          "[data-location-target=text][data-suggestions-target=input]" \
+          "[data-action~='input->suggestions#input'][data-action~='blur->suggestions#close'][data-action~='keydown.esc->suggestions#escape']"
+        assert_select "ul#place-suggestions[role=listbox][hidden][data-suggestions-target=list]" \
+          "[data-action~='mousedown->suggestions#keepFocus'][data-action~='click->suggestions#choose']:empty"
+      end
+      assert_select "[data-location-target]", 5
+    end
+  end
+
   test "the map starts at the chosen point, if there is one" do
     get "/cinemas"
     assert_select "head link[rel=stylesheet][href*=leaflet]"

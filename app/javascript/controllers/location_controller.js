@@ -15,8 +15,9 @@ export default class extends Controller {
     )
   }
 
-  pick({ detail: { latitude, longitude } }) {
-    this.search(latitude, longitude, "the chosen point")
+  // A point from the map has no name; a suggested place does.
+  pick({ detail: { latitude, longitude, place = "the chosen point" } }) {
+    this.search(latitude, longitude, place)
   }
 
   search(latitude, longitude, place) {
