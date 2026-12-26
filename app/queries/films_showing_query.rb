@@ -31,6 +31,14 @@ class FilmsShowingQuery
     end
   end
 
+  # The film's showings by cinema, cinemas by name and showings by time.
+  def times(film)
+    on_the_day.of_film(film)
+      .order("cinemas.name", "cinemas.id", :starts_at, :id)
+      .preload(:cinema, :release)
+      .group_by(&:cinema)
+  end
+
   private
 
   def on_the_day

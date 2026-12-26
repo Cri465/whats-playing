@@ -163,4 +163,56 @@ class FilmsShowingQueryTest < ActiveSupport::TestCase
     assert_equal before, queries { query.films }
     assert_equal 2, before
   end
+
+  test "times gives one film's showings by cinema, cinemas by name and showings by time" do
+    preview = @alien.releases.create!(kind: "preview", starts_on: DAY)
+    late = show(cinema: @hull, at: Time.zone.local(2027, 3, 2, 20))
+    early = Showing.create!(release: preview, cinema: @hull, starts_at: Time.zone.local(2027, 3, 2, 10))
+    leeds = show(cinema: @leeds)
+    soho = show(cinema: @soho)
+    show(@hamlet)
+
+    times = query.times(@alien)
+
+    assert_equal [ @soho, @hull, @leeds ], times.keys
+    assert_equal [ [ soho ], [ early, late ], [ leeds ] ], times.values
+    assert times.values.flatten.all? { |showing| showing.association(:release).loaded? }
+  end
+
+  test "times keeps to the day, the cinemas and showings that can still be seen" do
+    seen = show
+    show(at: Time.zone.local(2027, 3, 3, 0, 0))
+    show(at: Time.zone.local(2027, 3, 2, 19), withdrawn_at: NOW)
+    show(cinema: @leeds)
+    show(cinema: @soho)
+    @leeds.update!(active: false)
+    @soho.chain.update!(active: false)
+    show(cinema: cinemas(:odeon_hull))
+
+    assert_equal({ @hull => [ seen ] }, query.times(@alien))
+
+    travel_to seen.starts_at
+    assert_empty query.times(@alien)
+  end
+
+  test "times keeps only the showings that match the filter" do
+    premium = show(at: Time.zone.local(2027, 3, 2, 10), premium_screen: true)
+    subtitled = show(at: Time.zone.local(2027, 3, 2, 11), formats: [ "subtitled" ])
+    described = show(at: Time.zone.local(2027, 3, 2, 12), formats: [ "IMAX", "audio described" ])
+
+    { "premium" => premium, "subtitled" => subtitled, "audio_described" => described }.each do |only, showing|
+      assert_equal({ @hull => [ showing ] }, query(only: only).times(@alien), only)
+    end
+    assert_equal 3, query(only: "nonsense").times(@alien)[@hull].size
+  end
+
+  test "more showings take no more queries for times" do
+    show
+    read = -> { query.times(@alien).each { |cinema, showings| [ cinema.name, showings.map { |showing| showing.release.kind } ] } }
+    before = queries(&read)
+    50.times { |i| show(cinema: [ @hull, @leeds, @soho ][i % 3], at: Time.zone.local(2027, 3, 2, 10) + i.minutes) }
+
+    assert_equal before, queries(&read)
+    assert_equal 3, before
+  end
 end
