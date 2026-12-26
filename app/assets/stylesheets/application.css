@@ -200,19 +200,24 @@ input:is([type="search"], [type="number"], [type="email"], [type="password"]) {
   accent-color: var(--accent);
 }
 
-/* Places suggested under the search box, floating over the page. */
+/* Places suggested under the search box, floating over the page. Placed within the
+   form and not the box, a list starts at the box and can't pass the form's edge. */
+[data-controller="location"] {
+  position: relative;
+}
+
 [data-controller="suggestions"] {
   display: inline-block;
-  position: relative;
+}
+
+[data-controller="suggestions"] input {
+  width: 15rem;
 }
 
 [role="listbox"] {
   position: absolute;
-  top: 100%;
-  left: 0;
   z-index: 1001; /* Above the map's controls. */
-  width: max-content;
-  min-width: 100%;
+  min-width: 15rem;
   margin: 0;
   padding: 0;
   list-style: none;
