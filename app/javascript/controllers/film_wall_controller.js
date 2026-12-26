@@ -1,7 +1,11 @@
 import { Controller } from "@hotwired/stimulus"
 
+// How many films' times are loaded ahead at once.
+const AT_ONCE = 2
+
 // Opens a film's times in a row under its poster, one film at a time. Without it
-// a poster is a plain link to the film's own page.
+// a poster is a plain link to the film's own page. Times for posters on screen are
+// loaded ahead of the click, once the page has finished loading.
 export default class extends Controller {
   static targets = ["link"]
 
@@ -9,6 +13,14 @@ export default class extends Controller {
     // Frames waiting for a reply, and the one whose poster was clicked last.
     this.loading = new Set()
     this.chosen = null
+    // Frames to load ahead, in the order their posters came on screen.
+    this.queue = []
+  }
+
+  connect() {
+    // A preview is about to be replaced, and Turbo loads nothing in it.
+    if (document.documentElement.hasAttribute("data-turbo-preview")) return
+    if (document.readyState === "complete") this.watch()
   }
 
   disconnect() {
@@ -17,6 +29,26 @@ export default class extends Controller {
 
   linkTargetConnected(link) {
     link.setAttribute("aria-expanded", "false")
+  }
+
+  // Also called when the window has loaded.
+  watch() {
+    if (this.observer || navigator.connection?.saveData) return
+
+    this.observer = new IntersectionObserver((entries) => this.seen(entries))
+    this.linkTargets.forEach((link) => this.observer.observe(link))
+  }
+
+  seen(entries) {
+    entries.filter((entry) => entry.isIntersecting).forEach(({ target }) => {
+      this.observer.unobserve(target)
+      this.queue.push(this.frameFor(target))
+    })
+    this.loadAhead()
+  }
+
+  loadAhead() {
+    while (this.loading.size < AT_ONCE && this.queue.length > 0) this.load(this.queue.shift())
   }
 
   choose(event) {
@@ -34,7 +66,7 @@ export default class extends Controller {
     window.scrollBy(0, link.getBoundingClientRect().top - top)
     this.chosen = frame
     if (this.isLoaded(frame)) this.open(frame)
-    else this.load(frame)
+    else this.load(frame) // At once, ahead of any queued.
   }
 
   close() {
@@ -44,7 +76,7 @@ export default class extends Controller {
   }
 
   async load(frame) {
-    if (this.loading.has(frame)) return
+    if (this.loading.has(frame) || this.isLoaded(frame)) return
 
     this.loading.add(frame)
     frame.src = this.linkFor(frame).href
@@ -54,6 +86,7 @@ export default class extends Controller {
 
     // Without its address a failed frame is as it was, so a click tries again.
     if (!this.isLoaded(frame)) frame.removeAttribute("src")
+    this.loadAhead()
     if (frame !== this.chosen) return
 
     if (this.isLoaded(frame)) this.open(frame)
@@ -84,6 +117,9 @@ export default class extends Controller {
   // Turbo keeps a copy of the page for going back to, which should have nothing
   // open or half loaded.
   leave() {
+    this.observer?.disconnect()
+    this.observer = null
+    this.queue = []
     this.shut()
     this.loading.forEach((frame) => frame.removeAttribute("src"))
     this.loading.clear()

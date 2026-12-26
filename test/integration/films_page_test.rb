@@ -82,6 +82,14 @@ class FilmsPageTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "loading times ahead waits for the whole page to load" do
+    show
+    open_wall
+
+    assert_select "ul.film-wall[data-action~='load@window->film-wall#watch']", count: 1
+    assert_select ".film-panel turbo-frame[src]", count: 0
+  end
+
   test "a poster's row has the frame its times page answers with" do
     show
     open_wall

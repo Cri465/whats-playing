@@ -34,7 +34,7 @@
         <% end %>
       </p>
     <% else %>
-      <ul class="film-wall" data-controller="film-wall" data-action="turbo:frame-missing->film-wall#missing turbo:before-cache@document->film-wall#leave">
+      <ul class="film-wall" data-controller="film-wall" data-action="load@window->film-wall#watch turbo:frame-missing->film-wall#missing turbo:before-cache@document->film-wall#leave">
         <% @listings.each_with_index do |listing, index| %>
           <% film = listing.film %>
           <% times_id = "film_#{film.id}_times" %>
