@@ -2,7 +2,7 @@ require "test_helper"
 
 class FilmsPageTest < ActionDispatch::IntegrationTest
   NOW = Time.zone.local(2027, 6, 1, 12) # British Summer Time, an hour ahead of UTC
-  CREDIT = "This product uses the TMDB API but is not endorsed or certified by TMDB."
+  CREDIT = "This website uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB."
 
   setup do
     travel_to NOW
@@ -142,7 +142,7 @@ class FilmsPageTest < ActionDispatch::IntegrationTest
     open_wall
 
     assert_select "a.film-card__link .film-card__poster--tile .film-card__title", count: 2
-    assert_select "img", count: 0
+    assert_select ".film-wall img", count: 0
     assert_no_match "evil.example.com", response.body
   end
 
@@ -153,7 +153,7 @@ class FilmsPageTest < ActionDispatch::IntegrationTest
     end
     open_wall
 
-    assert_select "img", count: 8
+    assert_select ".film-wall img", count: 8
     assert_equal [ nil ] * 6 + [ "lazy" ] * 2, css_select("li.film-card img").map { |image| image["loading"] }
   end
 
@@ -274,13 +274,29 @@ class FilmsPageTest < ActionDispatch::IntegrationTest
     assert_select ".wall-page__empty a", count: 0
   end
 
-  test "credits TMDB, following or not" do
-    open_wall
-    assert_select "footer", text: /#{Regexp.escape(CREDIT)}/
-    sign_out @user
-    @user = users(:jo)
-    open_wall
-    assert_select "footer", text: /#{Regexp.escape(CREDIT)}/
+  test "credits TMDB with its logo, following or not" do
+    [ @user, users(:jo) ].each do |user|
+      @user = user
+      open_wall
+      assert_select "footer", count: 1, text: CREDIT do
+        assert_select "img[src^='/assets/tmdb-'][alt=TMDB]", count: 1
+      end
+      sign_out user
+    end
+  end
+
+  test "a film's own page credits TMDB too, but not inside the row on the wall" do
+    show
+    sign_in @user
+    get "/films/#{@vertigo.id}"
+    assert_select "footer", count: 1, text: CREDIT do
+      assert_select "img[src^='/assets/tmdb-'][alt=TMDB]", count: 1
+    end
+    assert_select "turbo-frame footer", count: 0
+
+    get "/films/#{@vertigo.id}", headers: { "Turbo-Frame" => "film_#{@vertigo.id}_times" }
+    assert_select "turbo-frame .showtime"
+    assert_select "turbo-frame footer", count: 0
   end
 
   # The text of each square in the day row, gaps included.
