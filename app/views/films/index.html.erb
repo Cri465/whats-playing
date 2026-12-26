@@ -64,6 +64,9 @@
             <%= turbo_frame_tag times_id, target: "_top" %>
           </li>
         <% end %>
+        <template data-film-wall-target="problem">
+          <p class="film-panel__problem" role="alert">Couldn't load the times. <button type="button" data-action="film-wall#retry">Try again</button>.</p>
+        </template>
       </ul>
     <% end %>
   <% end %>

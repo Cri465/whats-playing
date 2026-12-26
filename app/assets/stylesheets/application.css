@@ -80,6 +80,11 @@
   display: block;
 }
 
+/* Clicked, and its times are on their way. */
+.film-card__link[aria-busy="true"] {
+  opacity: 0.6;
+}
+
 /* A 2:3 box. The title fills it until the poster, if there is one, covers it. */
 .film-card__poster {
   position: relative;

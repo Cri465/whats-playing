@@ -7,7 +7,7 @@ const AT_ONCE = 2
 // a poster is a plain link to the film's own page. Times for posters on screen are
 // loaded ahead of the click, once the page has finished loading.
 export default class extends Controller {
-  static targets = ["link"]
+  static targets = ["link", "problem"]
 
   initialize() {
     // Frames waiting for a reply, and the one whose poster was clicked last.
@@ -48,7 +48,11 @@ export default class extends Controller {
   loadAhead() {
     if (this.loading.has(this.chosen)) return
 
-    while (this.loading.size < AT_ONCE && this.queue.length > 0) this.load(this.queue.shift())
+    while (this.loading.size < AT_ONCE && this.queue.length > 0) {
+      const frame = this.queue.shift()
+      // One that failed for a click waits to be tried again.
+      if (frame !== this.chosen) this.load(frame)
+    }
   }
 
   choose(event) {
@@ -58,7 +62,10 @@ export default class extends Controller {
     if (this.isPreview) return
 
     event.preventDefault()
-    const link = event.currentTarget
+    this.toggle(event.currentTarget)
+  }
+
+  toggle(link) {
     const frame = this.frameFor(link)
     if (this.isOpen(frame)) return this.shut()
 
@@ -68,13 +75,23 @@ export default class extends Controller {
     window.scrollBy(0, link.getBoundingClientRect().top - top)
     this.chosen = frame
     if (this.isLoaded(frame)) this.open(frame)
-    else this.loadAlone(frame)
+    else {
+      link.setAttribute("aria-busy", "true")
+      this.loadAlone(frame)
+    }
   }
 
   close() {
     const link = this.linkFor(this.chosen)
     this.shut()
     link.focus()
+  }
+
+  // The same as closing the row and clicking its poster again.
+  retry() {
+    const link = this.linkFor(this.chosen)
+    this.close()
+    this.toggle(link)
   }
 
   // For a click: at once, with any others put back in the queue until it's
@@ -103,8 +120,9 @@ export default class extends Controller {
     this.loadAhead()
     if (frame !== this.chosen) return
 
-    if (this.isLoaded(frame)) this.open(frame)
-    else this.shut()
+    // Added now, rather than unhidden, so screen readers announce it.
+    if (!this.isLoaded(frame)) frame.after(this.problemTarget.content.cloneNode(true))
+    this.open(frame)
   }
 
   // The reply wasn't a film's times: usually the sign-in page, which only a
@@ -113,19 +131,28 @@ export default class extends Controller {
     event.preventDefault()
     this.queue = []
     const { response, visit } = event.detail
-    if (event.target === this.chosen) visit(response)
+    if (event.target !== this.chosen) return
+
+    this.shut()
+    visit(response)
   }
 
   open(frame) {
+    const link = this.linkFor(frame)
     frame.parentElement.hidden = false
-    this.linkFor(frame).setAttribute("aria-expanded", "true")
+    link.setAttribute("aria-expanded", "true")
+    link.removeAttribute("aria-busy")
   }
 
   shut() {
     if (!this.chosen) return
 
-    this.chosen.parentElement.hidden = true
-    this.linkFor(this.chosen).setAttribute("aria-expanded", "false")
+    const link = this.linkFor(this.chosen)
+    const panel = this.chosen.parentElement
+    panel.hidden = true
+    panel.querySelector("[role=alert]")?.remove()
+    link.setAttribute("aria-expanded", "false")
+    link.removeAttribute("aria-busy")
     this.chosen = null
   }
 

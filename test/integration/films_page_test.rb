@@ -90,6 +90,18 @@ class FilmsPageTest < ActionDispatch::IntegrationTest
     assert_select ".film-panel turbo-frame[src]", count: 0
   end
 
+  test "the wall holds one message for times that can't be loaded, not shown until needed" do
+    show
+    show(@alien)
+    open_wall
+
+    assert_select "ul.film-wall > template[data-film-wall-target=problem]", count: 1 do
+      assert_select "p.film-panel__problem[role=alert]", /\ACouldn't load the times\.\s+Try again\.\z/
+      assert_select "button[type=button][data-action='film-wall#retry']", "Try again"
+    end
+    assert_select ".film-panel [role=alert], .film-card__link[aria-busy]", count: 0
+  end
+
   test "a poster's row has the frame its times page answers with" do
     show
     open_wall
