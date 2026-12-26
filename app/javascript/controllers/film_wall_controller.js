@@ -18,9 +18,7 @@ export default class extends Controller {
   }
 
   connect() {
-    // A preview is about to be replaced, and Turbo loads nothing in it.
-    if (document.documentElement.hasAttribute("data-turbo-preview")) return
-    if (document.readyState === "complete") this.watch()
+    if (document.readyState === "complete" && !this.isPreview) this.watch()
   }
 
   disconnect() {
@@ -56,6 +54,8 @@ export default class extends Controller {
   choose(event) {
     // Leave these to the browser: a new tab, a new window or a download.
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+    // Nothing loads in a preview, so there a poster is still a plain link.
+    if (this.isPreview) return
 
     event.preventDefault()
     const link = event.currentTarget
@@ -142,6 +142,11 @@ export default class extends Controller {
   giveUp(frame) {
     this.loading.delete(frame)
     frame.removeAttribute("src")
+  }
+
+  // Turbo shows its copy of a page until the page itself arrives.
+  get isPreview() {
+    return document.documentElement.hasAttribute("data-turbo-preview")
   }
 
   isOpen(frame) {
