@@ -14,6 +14,7 @@ module Scrapers
       "xplus" => "XPlus",
       "subtitled" => "subtitled",
       "subbed" => "subtitled",
+      "audio_described" => "audio described",
       "autism_friendly" => "relaxed screening",
       "autism-friendly" => "relaxed screening",
       "relaxed" => "relaxed screening",

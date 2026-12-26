@@ -127,8 +127,12 @@ class ScrapersCinebaseChainTest < ActiveSupport::TestCase
     assert_equal %w[late], ids
   end
 
-  test "unknown variants such as audio described and kids are not formats" do
-    row = perf(variant: %w[audio_described kids senior arts subtitled autism_friendly baby])
+  test "audio described is a format" do
+    assert_equal [ "audio described" ], fetch({ "440" => [ perf(variant: %w[audio_described]) ] }).sole.formats
+  end
+
+  test "unknown variants such as kids, senior and arts are not formats" do
+    row = perf(variant: %w[kids senior arts subtitled autism_friendly baby])
 
     assert_equal [ "subtitled", "relaxed screening", "parent & baby" ], fetch({ "440" => [ row ] }).sole.formats
   end
