@@ -3,12 +3,11 @@
 UK cinema chains only publish listings on their own sites, so finding
 re-releases, 70mm screenings, Q&As and short runs means checking each chain
 every week. What's Playing gathers listings for the cinemas you follow and shows
-them by day, with the special screenings badged and filterable.
+the films on each day as a wall of posters, with the special screenings badged.
 
 ODEON, Vue, Cineworld, Everyman and Showcase are read through gems (see
 "Chains" below). Jobs run in Solid Queue
-(start the worker with `bin/jobs`). The pages are plain prototypes until the
-interface is designed.
+(start the worker with `bin/jobs`).
 
 Ruby 4.0.10, Rails 8.1, PostgreSQL, Devise.
 
@@ -33,8 +32,8 @@ An existing checkout runs `bin/rails db:prepare` once (not just `db:migrate`)
 to create the development queue database.
 
 The demo login is `you@example.test` / `password123`. It follows five cinemas
-in and around Hull, so after an import `/showings` lists a week of their
-showings grouped by day. The demo user is never created when `Rails.env` is
+in and around Hull, so after an import `/` shows the films on at them today.
+The demo user is never created when `Rails.env` is
 production.
 
 The seeds can be run again at any time without duplicating anything.
@@ -63,8 +62,9 @@ bin/rails films:refresh_all # queue a TMDB details refresh for every verified fi
 `scrape:all` prints the chain, its status, the counts created, updated and
 skipped, and the error if it failed. Showings that haven't changed are left
 alone and not counted. A chain that fails does not stop the next.
-Imports fetch only active cinemas that a user follows, over a
-14-day window (today to today + 13, London dates).
+Imports fetch only active cinemas that a user follows, a year ahead (today to
+today + 364, London dates), so early pre-sales are picked up. ODEON and Cineworld
+are asked only for the days they list.
 `scrape:due` imports just the cinemas that are followed, active,
 have a `site_slug`, and were never scraped or last scraped longer ago than their
 chain's `refresh_interval_hours`; it prints the same line per chain and skips
@@ -74,9 +74,26 @@ Both take an optional comma-separated list of chain slugs and import only those
 active chains; an unknown slug aborts before anything is imported. Quote the brackets, as in the commands above.
 
 Skipped rows are the ones that can't be used, mostly a title that matches no
-film. Unmatched titles are kept as `FilmAlias` rows with no film, and the page
-shows how many there are. A venue with no cinema row is never asked for,
+film. Unmatched titles are kept as `FilmAlias` rows with no film, and the films
+page tells admins how many there are. A venue with no cinema row is never asked for,
 so its rows aren't counted at all.
+
+## The films page
+
+`/` (signed in) is a wall of posters for the films on at your cinemas on one day,
+those with the most showings first. Only showings not yet started are listed.
+
+- **Days.** The row always has today and the next 13 days, then only the later
+  days with something on, up to a year ahead, with "…" marking skipped days.
+- **Filters.** "Premium screens" (see below), "Subtitled" and "Audio described".
+  A filter narrows the wall, the later days and each film's times. Day and filter
+  are kept in the address (`?day=2027-03-05&only=subtitled`).
+- **Times.** Clicking a poster opens the film's times in a row under it. Once the
+  page has loaded, the times for posters on screen are fetched before any click,
+  two at a time, unless the browser asks to save data. Without JavaScript a poster
+  links to the film's own page, `/films/:id`.
+- **Posters.** Only TMDB's poster path is stored (`films.poster_path`). Browsers
+  load the images straight from TMDB, and a film without one gets a coloured tile.
 
 ## Structure
 
@@ -91,7 +108,8 @@ so its rows aren't counted at all.
   list into that chain's cinemas (run by `cinemas:sync`).
 - `app/services/films/`: interpret. `TitleNormalizer` cleans a raw title,
   `Matcher` finds the film for it, and `KindInference` decides whether a
-  showing is a re-release, preview, special and so on.
+  showing is a re-release, preview, special and so on. `RefreshDetails` copies
+  TMDB's current details onto a film.
 - `app/jobs/films/`: `VerifyJob` looks a film up on TMDB; `RetryUnverifiedJob`
   queues it again daily for films still unverified. `RefreshDetailsJob` asks
   about a verified film again; `RefreshDueJob` queues it daily for those due.
@@ -108,6 +126,8 @@ so its rows aren't counted at all.
 - `app/services/showings/importer.rb`: store. The only code that writes
   showings. Each run is recorded as a `ScrapeRun`, and a failed run rolls back
   its changes so good listings aren't lost.
+- `app/queries/films_showing_query.rb`: the films on at some cinemas on a day,
+  a film's times, and the days with something on.
 - `app/queries/followed_showings_query.rb`: the showings at the cinemas a user
   follows, by days and kind.
 - `app/queries/nearby_cinemas_query.rb`: the cinemas within a radius of a point.
@@ -117,7 +137,10 @@ so its rows aren't counted at all.
   `found.rb` is what it returns.
 - `app/services/places/`: downloads and imports the places.
 - `app/controllers/films_controller.rb` and `app/views/films/`: the wall of
-  films on a day, and each film's times.
+  films on a day, and each film's times, with `app/helpers/films_helper.rb`. The
+  browser side is `film_wall_controller.js` (opening and loading times) and
+  `current_in_view_controller.js` (scrolls the day and filter rows to the
+  current choice).
 - `app/controllers/cinemas_controller.rb`, `follows_controller.rb` and
   `app/views/cinemas/`: finding and following cinemas. The browser side is
   `location_controller.js`, `map_controller.js` and `suggestions_controller.js`.
@@ -199,8 +222,8 @@ curl-impersonate.
 
 ## Finding and following cinemas
 
-`/cinemas` finds cinemas around a location, and `/showings` lists what's on at
-the ones you follow. Following is the only choice a user makes about a cinema.
+`/cinemas` finds cinemas around a location, and `/` shows what's on at the ones
+you follow. Following is the only choice a user makes about a cinema.
 
 A location comes from the search box, the browser, or a click on the map:
 
@@ -333,18 +356,23 @@ Every day at 4am `Films::RetryUnverifiedJob` queues a lookup again for each
 unverified film that hasn't been checked in the last 24 hours and isn't waiting
 on a choice between candidates (it does nothing without a token).
 
+**Terms.** The TMDB logo and credit at the foot of the films pages
+(`app/views/films/_tmdb_credit.html.erb`) must stay. Nothing of theirs may be kept
+longer than 6 months. Commercial use needs a paid agreement with TMDB.
+
 TMDB's details change, so every day at 4:30am `Films::RefreshDueJob` queues
 `Films::RefreshDetailsJob` for each verified film not checked in the last 30 days
 (nothing without a token). It saves the title, year, runtime, certificate,
 synopsis and poster, keeping ours where TMDB has none, and never merges films.
-`bin/rails films:refresh_all` queues it for every verified film at once.
+`bin/rails films:refresh_all` queues it for every verified film at once: run it
+once after deploying the films page, so existing films get posters. The daily job
+doesn't refresh the candidates stored for films awaiting review.
 
 ## "Until at least"
 
 A release's `ends_on` is the last showing we know about so far, not an end date:
-chains publish only a week or two ahead, and a film can be held over. The page
-therefore never says a film "ends". It says "Showing 21 December until at least
-23 December", or just "Showing 21 December" for a one-day release.
+chains mostly publish only a week or two ahead, and a film can be held over. So
+never say a film "ends" on that date. No page shows a release's dates at present.
 
 When a run no longer sees a showing at a cinema it covered, the showing is
 withdrawn, and the release's dates shrink to the showings that are still live.
