@@ -82,6 +82,15 @@ class FilmsPageTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "the wall hears replies, refusals and Turbo saving the page" do
+    show
+    open_wall
+
+    { "turbo:before-fetch-response" => "replied", "turbo:frame-missing" => "missing", "turbo:before-cache@document" => "leave" }.each do |event, action|
+      assert_select "ul.film-wall[data-action~='#{event}->film-wall##{action}']", count: 1
+    end
+  end
+
   test "loading times ahead waits for the whole page to load" do
     show
     open_wall
