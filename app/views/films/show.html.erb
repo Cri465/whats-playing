@@ -16,7 +16,7 @@
           <% end %>
         </p>
       <% end %>
-      <p class="film-times__day">Times for <%= day_phrase(@day) %></p>
+      <p class="film-times__day"><%= times_heading(@day, @only) %></p>
 
       <% if @showings.empty? %>
         <p class="film-times__empty">No more showings that day.</p>

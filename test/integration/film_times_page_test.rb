@@ -67,6 +67,18 @@ class FilmTimesPageTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "names the filter in use, as a page and inside the frame" do
+    { "premium" => "premium screens only", "subtitled" => "subtitled only", "audio_described" => "audio described only" }.each do |only, words|
+      [ {}, { "Turbo-Frame" => "film_#{@film.id}_times" } ].each do |headers|
+        open_times headers: headers, only: only
+        assert_select "turbo-frame .film-times__day", "Times for today, #{words}"
+
+        open_times headers: headers, day: "2027-06-02", only: only
+        assert_select "turbo-frame .film-times__day", "Times for Wednesday 2 June, #{words}"
+      end
+    end
+  end
+
   test "leaves out what isn't known" do
     @release.update!(kind: "wide")
     show

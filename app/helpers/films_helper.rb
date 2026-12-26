@@ -3,6 +3,9 @@ module FilmsHelper
   # In the order offered. nil is no filter.
   FILTER_LABELS = { nil => "All showings", "premium" => "Premium screens", "subtitled" => "Subtitled", "audio_described" => "Audio described" }.freeze
 
+  # Said after the day the times are for.
+  FILTER_NOTES = { "premium" => "premium screens only", "subtitled" => "subtitled only", "audio_described" => "audio described only" }.freeze
+
   # A showing format as shown to people. Formats not listed are shown as they are.
   def format_label(format)
     return audio_described_label if format == "audio described"
@@ -12,6 +15,9 @@ module FilmsHelper
 
   # "today", or the day as "Wednesday 2 June".
   def day_phrase(day) = day == Date.current ? "today" : day.strftime("%A %-d %B")
+
+  # What a film's times cover: the day, and the filter if there's one.
+  def times_heading(day, only) = [ "Times for #{day_phrase(day)}", FILTER_NOTES[only] ].compact.join(", ")
 
   # A square in the day row. The month is added on the 1st and after a gap.
   def day_label(day, after_gap:)
