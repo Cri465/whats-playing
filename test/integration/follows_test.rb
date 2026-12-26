@@ -27,14 +27,15 @@ class FollowsTest < ActionDispatch::IntegrationTest
 
   test "unfollowing takes the cinema off the listings page" do
     @user.follow(@cinema)
-    Showing.create!(cinema: @cinema, release: releases(:vertigo_rerelease), starts_at: 1.day.from_now)
-    get "/showings"
-    assert_select "li", text: /Vertigo/
+    travel_to Time.zone.local(2027, 6, 1, 12)
+    Showing.create!(cinema: @cinema, release: releases(:vertigo_rerelease), starts_at: 1.hour.from_now)
+    get "/"
+    assert_select ".film-card__title", "Vertigo"
 
     delete cinema_follow_path(@cinema), headers: { "Referer" => RESULTS }
     assert_redirected_to RESULTS
-    get "/showings"
-    assert_select "li", text: /Vertigo/, count: 0
+    get "/"
+    assert_select ".film-card__title", count: 0
   end
 
   test "following twice, and unfollowing what isn't followed, do no harm" do

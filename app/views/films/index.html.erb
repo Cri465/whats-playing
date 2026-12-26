@@ -61,6 +61,10 @@
       </ul>
     <% end %>
   <% end %>
+
+  <% if @unmatched_count.to_i > 0 %>
+    <p class="wall-page__unmatched"><span data-unmatched-count><%= @unmatched_count %></span> scraped <%= "title".pluralize(@unmatched_count) %> could not be matched to a film yet.</p>
+  <% end %>
 </main>
 
 <footer>

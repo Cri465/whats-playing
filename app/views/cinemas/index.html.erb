@@ -3,7 +3,7 @@
 
 <h1>Find cinemas</h1>
 
-<p><%= link_to "What's on at your cinemas", showings_path %></p>
+<p><%= link_to "What's on at your cinemas", root_path %></p>
 
 <%= form_with url: cinemas_path, method: :get, data: { controller: "location", action: "map:pick->location#pick suggestions:pick->location#pick" } do |form| %>
   <%= form.label :q, "Search for location" %>

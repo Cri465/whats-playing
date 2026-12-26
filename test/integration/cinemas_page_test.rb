@@ -151,14 +151,14 @@ class CinemasPageTest < ActionDispatch::IntegrationTest
 
   test "the page and the listings link to each other, and the data is credited" do
     get "/cinemas"
-    assert_select "a[href='/showings']"
+    assert_select "a[href='/']", "What's on at your cinemas"
     assert_select "footer a[href='https://www.geonames.org/']", text: "GeoNames"
     assert_select "footer a[href='https://creativecommons.org/licenses/by/4.0/']"
-    get "/showings"
+    get "/"
     assert_select "p", text: "You aren't following any cinemas yet. Find cinemas"
     @user.follow(cinemas(:vue_leeds))
-    get "/showings"
-    assert_select "a[href='/cinemas']", text: "Find cinemas"
+    get "/"
+    assert_select "a[href='/cinemas']", text: "Change cinemas"
   end
 
   test "what was searched for, and where, stays out of the logs" do

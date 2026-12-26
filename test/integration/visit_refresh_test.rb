@@ -23,7 +23,7 @@ class VisitRefreshTest < ActionDispatch::IntegrationTest
 
   test "first page load of a visit queues stale cinemas" do
     sign_in @user
-    get "/showings"
+    get "/"
     urgent = refresh_jobs.select { |job| job["queue_name"] == "within_5_seconds" }
     background = refresh_jobs.select { |job| job["queue_name"] == "within_5_minutes" }
     assert_equal 10, urgent.size
@@ -35,26 +35,26 @@ class VisitRefreshTest < ActionDispatch::IntegrationTest
 
   test "later loads in the visit queue nothing" do
     sign_in @user
-    get "/showings"
+    get "/"
     clear_enqueued_jobs
     Cinema.update_all(refresh_attempted_at: nil)
-    get "/showings"
+    get "/"
     assert_empty refresh_jobs
   end
 
   test "a new visit after 30 minutes checks again" do
     sign_in @user
-    get "/showings"
+    get "/"
     clear_enqueued_jobs
     travel 31.minutes do
       Cinema.update_all(refresh_attempted_at: nil)
-      get "/showings"
+      get "/"
       assert_equal 12, refresh_jobs.size
     end
   end
 
   test "signed-out requests queue nothing" do
-    get "/showings"
+    get "/"
     assert_empty refresh_jobs
   end
 
@@ -63,7 +63,7 @@ class VisitRefreshTest < ActionDispatch::IntegrationTest
     original = Showings::QueueRefresh.method(:call)
     Showings::QueueRefresh.define_singleton_method(:call) { |*, **| raise "boom" }
     begin
-      get "/showings"
+      get "/"
       assert_response :success
       assert_nil session[:refreshed_at]
     ensure

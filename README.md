@@ -116,8 +116,8 @@ so its rows aren't counted at all.
   around: places from the `places` table, postcodes from `app/services/postcodes/`.
   `found.rb` is what it returns.
 - `app/services/places/`: downloads and imports the places.
-- `app/controllers/showings_controller.rb` and `app/views/showings/`: the
-  listings page.
+- `app/controllers/films_controller.rb` and `app/views/films/`: the wall of
+  films on a day, and each film's times.
 - `app/controllers/cinemas_controller.rb`, `follows_controller.rb` and
   `app/views/cinemas/`: finding and following cinemas. The browser side is
   `location_controller.js`, `map_controller.js` and `suggestions_controller.js`.

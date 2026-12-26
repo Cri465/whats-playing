@@ -48,6 +48,15 @@ class FilmTimesPageTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "limited, preview and special kinds are named too, each once" do
+    %w[limited preview special preview].each do |kind|
+      show(release: @film.releases.create!(kind: kind, starts_on: Date.new(2027, 6, 1)), screen_name: SecureRandom.hex(4))
+    end
+    open_times
+
+    assert_equal %w[Limited Preview Special], css_select(".film-times__kind").map(&:text).sort
+  end
+
   test "leaves out what isn't known" do
     @release.update!(kind: "wide")
     show
@@ -91,6 +100,13 @@ class FilmTimesPageTest < ActionDispatch::IntegrationTest
 
     assert_select "a.showtime__time[href='https://tickets.example.com/1'][rel='noopener noreferrer'][data-turbo-frame=_top]", "19:30"
     assert_select "h2 a[href='https://cinema.example.com/hull'][rel='noopener noreferrer'][data-turbo-frame=_top]", "ODEON Hull"
+  end
+
+  test "http booking URLs are linked too" do
+    show(booking_url: "http://tickets.example.com/2")
+    open_times
+
+    assert_select "a.showtime__time[href='http://tickets.example.com/2']", "19:30"
   end
 
   test "unsafe, malformed or missing booking and cinema URLs get no link" do

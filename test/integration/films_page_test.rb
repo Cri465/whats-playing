@@ -295,6 +295,32 @@ class FilmsPageTest < ActionDispatch::IntegrationTest
     assert_select "nav.days, nav.filters", count: 0
   end
 
+  test "admins are told how many titles are unmatched, following or not" do
+    FilmAlias.create!(raw_title: "Mystery One")
+    FilmAlias.create!(raw_title: "Mystery Two")
+    FilmAlias.create!(raw_title: "Matched", film: @vertigo)
+    @user = users(:ada)
+    open_wall
+    assert_select "[data-unmatched-count]", "2"
+
+    @user.follow(@odeon)
+    open_wall
+    assert_select "[data-unmatched-count]", "2"
+  end
+
+  test "others aren't told about unmatched titles" do
+    FilmAlias.create!(raw_title: "Mystery One")
+    open_wall
+    assert_select "[data-unmatched-count]", count: 0
+  end
+
+  test "admins see no unmatched count at zero" do
+    FilmAlias.create!(raw_title: "Matched", film: @vertigo)
+    @user = users(:ada)
+    open_wall
+    assert_select "[data-unmatched-count]", count: 0
+  end
+
   test "more showings take no more queries" do
     show
     open_wall # the visit's refresh

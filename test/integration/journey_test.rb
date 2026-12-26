@@ -1,9 +1,10 @@
 require "test_helper"
 require "rake"
 
-# The whole path: follow cinemas, scrape, sign in, see a week of listings.
+# The whole path: follow cinemas, scrape, sign in, see what is on and when.
 class JourneyTest < ActionDispatch::IntegrationTest
   setup do
+    travel_to Time.zone.local(2027, 6, 1, 12) # the sample listings are dated from today
     Rails.application.load_tasks unless Rake::Task.task_defined?("scrape:all")
     @user = users(:jo)
     # Leaves the chains whose sample listings are files.
@@ -23,7 +24,7 @@ class JourneyTest < ActionDispatch::IntegrationTest
     capture_io { task.invoke }.first
   end
 
-  test "a follower sees a week of listings grouped by day, with a re-release" do
+  test "a follower sees the films on a day, and a re-release's times" do
     output = scrape_all
     assert_match(/^picturehouse: succeeded/, output)
     assert_match(/^curzon: succeeded/, output)
@@ -35,13 +36,23 @@ class JourneyTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_response :success
 
-    get "/showings", params: { days: 7 }
+    assert_select ".film-card__title", count: 0 # nothing sampled for today
+
+    get "/", params: { day: "2027-06-03" }
     assert_response :success
-    assert_select "section[data-day]", minimum: 2
-    assert_select "li", text: /Vertigo/ do
-      assert_select "[data-badge]", text: "Re-release"
-    end
-    assert_select "[data-unmatched-count]", text: "1"
+    assert_select ".film-card__title", "Vertigo"
+    assert_select "[data-unmatched-count]", count: 0
+
+    get css_select("a.film-card__link").find { |link| link.text.strip == "Vertigo" }["href"]
+    assert_response :success
+    assert_select "h1", "Vertigo"
+    assert_select ".film-times__kind", "Re-release"
+    assert_select ".film-times__cinema h2", "The Ritzy"
+    assert_select ".showtime__time", "19:30"
+
+    @user.update!(admin: true)
+    get "/"
+    assert_select "[data-unmatched-count]", "1"
   end
 
   test "scraping again leaves the number of showings unchanged" do

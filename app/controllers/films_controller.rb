@@ -9,6 +9,7 @@ class FilmsController < ApplicationController
   before_action :read_choices
 
   def index
+    @unmatched_count = FilmAlias.unmatched.count if current_user.admin?
     @cinema_names = current_user.followed_cinemas.reorder(:name, :id).pluck(:name)
     return @listings = [] if @cinema_names.empty?
 
