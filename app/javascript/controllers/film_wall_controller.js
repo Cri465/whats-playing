@@ -15,6 +15,7 @@ export default class extends Controller {
     this.chosen = null
     // Frames to load ahead, in the order their posters came on screen.
     this.queue = []
+    this.refused = false
   }
 
   connect() {
@@ -31,10 +32,16 @@ export default class extends Controller {
 
   // Also called when the window has loaded.
   watch() {
-    if (this.observer || navigator.connection?.saveData) return
+    if (this.observer || this.refused || navigator.connection?.saveData) return
 
     this.observer = new IntersectionObserver((entries) => this.seen(entries))
     this.linkTargets.forEach((link) => this.observer.observe(link))
+  }
+
+  stopWatching() {
+    this.observer?.disconnect()
+    this.observer = null
+    this.queue = []
   }
 
   seen(entries) {
@@ -96,14 +103,14 @@ export default class extends Controller {
     this.toggle(link)
   }
 
-  // For a click: at once, with any others put back in the queue until it's
-  // answered. Signing in returns to the last film refused, which must be this one.
+  // For a click: at once, with any being loaded ahead put back in the queue until
+  // it's answered. Signing in returns to the last film refused, which must be this one.
   loadAlone(frame) {
     this.loading.forEach((other) => {
       if (other === frame) return
 
       this.giveUp(other)
-      this.queue.unshift(other)
+      if (this.observer) this.queue.unshift(other)
     })
     this.load(frame)
   }
@@ -129,11 +136,13 @@ export default class extends Controller {
     if (window.scrollY === this.scrollWas) this.scrollTo(frame)
   }
 
-  // The reply wasn't a film's times: usually the sign-in page, which only a
-  // click may lead to. Any others would be refused too.
+  // The reply was a page without a film's times, such as the sign-in page or an
+  // error. Only a click may lead to it. Others would likely get the same, so
+  // nothing more is loaded ahead.
   missing(event) {
     event.preventDefault()
-    this.queue = []
+    this.refused = true
+    this.stopWatching()
     const { response, visit } = event.detail
     if (event.target !== this.chosen) return
 
@@ -177,9 +186,7 @@ export default class extends Controller {
   // Turbo keeps a copy of the page for going back to, which should have nothing
   // open or half loaded.
   leave() {
-    this.observer?.disconnect()
-    this.observer = null
-    this.queue = []
+    this.stopWatching()
     this.shut()
     this.loading.forEach((frame) => this.giveUp(frame))
   }
