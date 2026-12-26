@@ -58,7 +58,7 @@ class PlaceTest < ActiveSupport::TestCase
     add_place("New Leeds", area: "Aberdeenshire")
     assert_equal [ "Leeds, Kent", "Leeds, England" ], exactly("leeds")
     assert_equal [ "Leeds, Kent" ], exactly("leeds", limit: 1)
-    assert_equal [ "Leedstown, Cornwall", "Leeds, Kent", "Leeds, England", "Leeds Village, Kent" ], loosely("leeds")
+    assert_equal [ "Leedstown, Cornwall", "Leeds, Kent", "Leeds, England", "Leeds Village, Kent", "New Leeds, Aberdeenshire" ], loosely("leeds")
     assert_equal [ "Leedstown, Cornwall", "Leeds, Kent", "Leeds, England" ], loosely("leeds", limit: 3)
   end
 

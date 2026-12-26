@@ -210,8 +210,9 @@ A location comes from the search box, the browser, or a click on the map:
     any word of the name starts that way, or another name is exactly that.
     Postcodes and close spellings aren't suggested.
   - **On Enter**, exact names come first: the search goes to the largest, with the
-    others under "Or did you mean". With none, it tries longer names, then close
-    spellings: one goes straight there, several are listed under "Which one?".
+    others under "Or did you mean". With none, it tries names with a word that
+    starts that way, then close spellings: one goes straight there, several are
+    listed under "Which one?".
 - **Postcodes**, whole or just the first half (`HU1`), are looked up on
   [postcodes.io](https://postcodes.io/), which needs no key. Place search still
   works when it's down.

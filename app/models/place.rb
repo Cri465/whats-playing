@@ -15,7 +15,11 @@ class Place < ApplicationRecord
 
   scope :largest_first, -> { order(population: :desc, name: :asc, id: :asc) }
   scope :named, ->(name) { where("places.names @> ARRAY[?]::varchar[]", name) }
-  scope :starting_with, ->(name) { where("places.normalized_name LIKE ?", "#{sanitize_sql_like(name)}%") }
+  # Any word of the name, not just the first: "hul" is Kingston upon Hull.
+  scope :with_word_starting, ->(text) {
+    start = "#{sanitize_sql_like(text)}%"
+    where("places.normalized_name LIKE ? OR places.normalized_name LIKE ?", start, "% #{start}")
+  }
   scope :spelt_like, ->(name) {
     where("places.normalized_name % ?", name).where("similarity(places.normalized_name, ?) >= ?", name, CLOSE_SPELLING)
   }
@@ -28,13 +32,13 @@ class Place < ApplicationRecord
     largest_first.named(name).limit(limit).to_a
   end
 
-  # Places whose name starts that way, or failing that, ones spelt like it.
+  # Places with a word that starts that way, or failing that, ones spelt like it.
   # Largest first.
   def self.loosely_named(text, limit: 10)
     name = searched_name(text)
     return [] if name.empty?
 
-    largest_first.starting_with(name).limit(limit).to_a.presence || largest_first.spelt_like(name).limit(limit).to_a
+    largest_first.with_word_starting(name).limit(limit).to_a.presence || largest_first.spelt_like(name).limit(limit).to_a
   end
 
   # Places to offer while a name is being typed: a word in the name starts that
@@ -43,8 +47,7 @@ class Place < ApplicationRecord
     name = searched_name(text)
     return [] if name.length < SHORTEST_SUGGESTION
 
-    later_word = where("places.normalized_name LIKE ?", "% #{sanitize_sql_like(name)}%")
-    starting_with(name).or(later_word).or(named(name)).largest_first.limit(limit).to_a
+    with_word_starting(name).or(named(name)).largest_first.limit(limit).to_a
   end
 
   # The form names are compared in: no case, accents or punctuation.

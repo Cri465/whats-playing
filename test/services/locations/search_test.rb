@@ -18,6 +18,11 @@ class Locations::SearchTest < ActiveSupport::TestCase
     assert_equal [ nil, [ "Leedstown, Cornwall", "Leeds, England", "Leeds, Kent" ] ], labels("leed")
   end
 
+  test "with no exact name, any word of a name can match, as in the suggestions" do
+    Place.create!(geonames_id: 1, name: "Hulme", area: "Manchester", nation: "England", population: 8_932, latitude: 53.46, longitude: -2.25)
+    assert_equal [ nil, [ "Kingston upon Hull, England", "Hulme, Manchester" ] ], labels("hul")
+  end
+
   test "with no exact name, a single match is the best" do
     Place.create!(geonames_id: 1, name: "Birmingham", area: "West Midlands", nation: "England", latitude: 52.48, longitude: -1.9)
     assert_equal [ "Birmingham, West Midlands", [] ], labels("birmingam")
