@@ -9,7 +9,7 @@ GIT
 
 GIT
   remote: https://github.com/Cri465/cineworld_uk.git
-  revision: bed1e47c19bd5dd9e02abc1507b5b2cbd7e3a2a9
+  revision: 4f8cf334ef03797804ee9fce76be9998dd895ed3
   branch: main
   specs:
     cineworld_uk (4.6.0.pre1)
@@ -26,7 +26,7 @@ GIT
 
 GIT
   remote: https://github.com/Cri465/odeon_uk.git
-  revision: f13c97aae09df0a529c5a4ae4456aaf8445de0ef
+  revision: f95561842f8e8ce0aa3d7d941efe0774442d0374
   branch: main
   specs:
     odeon_uk (5.4.0.pre1)

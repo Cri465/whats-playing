@@ -259,11 +259,11 @@ class Showings::ImporterTest < ActiveSupport::TestCase
     assert_equal [ other ], scraper.cinemas
   end
 
-  test "the scraper is asked for today to 13 days ahead" do
+  test "the scraper is asked for today to 364 days ahead" do
     scraper = FakeScraper.new([])
     Showings::Importer.call(chain: @chain, scraper: scraper)
     assert_equal Date.new(2026, 6, 1), scraper.from
-    assert_equal Date.new(2026, 6, 14), scraper.to
+    assert_equal Date.new(2027, 5, 31), scraper.to
   end
 
   # Each test runs inside its own transaction, so the count before the call is
@@ -405,6 +405,22 @@ class Showings::ImporterTest < ActiveSupport::TestCase
     assert_equal 2, @cinema.showings.live.count
   end
 
+  test "a showing 200 days ahead is imported, and withdrawn once it is no longer listed" do
+    import(row, row(starts_at: NOW + 200.days))
+    far = @cinema.showings.find_by!(starts_at: NOW + 200.days)
+    assert_nil far.withdrawn_at
+
+    import(row)
+
+    assert_equal NOW, far.reload.withdrawn_at
+  end
+
+  test "a film on now and again in five months gets two releases" do
+    import(row, row(starts_at: NOW + 5.months))
+
+    assert_equal [ Date.new(2026, 6, 3), Date.new(2026, 11, 1) ], @film.releases.order(:starts_on).pluck(:starts_on)
+  end
+
   test "past showings are never withdrawn" do
     past = alien_showing(starts_at: NOW - 1.day)
     import(row)
@@ -425,19 +441,19 @@ class Showings::ImporterTest < ActiveSupport::TestCase
   end
 
   test "a showing after the window is not withdrawn" do
-    later = alien_showing(starts_at: NOW + 20.days)
+    later = alien_showing(starts_at: NOW + 400.days)
     import(row)
     assert_nil later.reload.withdrawn_at
   end
 
   test "an upcoming showing at the end of the last day, missing from the fetch, is withdrawn" do
-    edge = alien_showing(starts_at: Time.zone.local(2026, 6, 14, 23, 30))
+    edge = alien_showing(starts_at: Time.zone.local(2027, 5, 31, 23, 30))
     import(row)
     assert_equal NOW, edge.reload.withdrawn_at
   end
 
   test "an upcoming showing just after the last day stays live" do
-    after = alien_showing(starts_at: Time.zone.local(2026, 6, 15, 0, 30))
+    after = alien_showing(starts_at: Time.zone.local(2027, 6, 1, 0, 30))
     import(row)
     assert_nil after.reload.withdrawn_at
   end

@@ -2,7 +2,7 @@ module Showings
   # The only code that writes showings: runs a chain's scraper, matches each row
   # to a film and release, and saves it.
   class Importer
-    WINDOW_DAYS = 14
+    WINDOW_DAYS = 365
     # Any fixed number, used for no other advisory lock.
     SAVE_LOCK = 20_261_223
     WRITE_SIZE = 1_000

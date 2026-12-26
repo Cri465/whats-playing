@@ -303,7 +303,7 @@ Showing.premium.of_film(film).next_per_cinema   # the scopes underneath
 FollowedShowingsQuery.new(user:, film:, premium: true).results
 ```
 
-They only know what has been imported: followed cinemas, up to 14 days ahead.
+They only know what has been imported: followed cinemas, up to a year ahead.
 
 ## TMDB
 
