@@ -25,19 +25,20 @@ export default class extends Controller {
 
   async suggest(text) {
     this.request = new AbortController()
+    const { signal } = this.request
+    let options = ""
     try {
       const response = await fetch(`${this.urlValue}?${new URLSearchParams({ q: text })}`, {
         // Marked as from a script, so a signed-out one is just refused.
         headers: { "X-Requested-With": "XMLHttpRequest" },
-        signal: this.request.signal
+        signal
       })
-      if (!response.ok || response.redirected) return
-
-      const options = await response.text()
-      if (this.inputTarget.value === text) this.show(options)
+      if (response.ok && !response.redirected) options = await response.text()
     } catch {
-      // Cancelled, or the network failed: there's nothing new to show.
+      // Cancelled, or the network failed.
     }
+    // A failed request shows no suggestions; a cancelled one changes nothing.
+    if (!signal.aborted && this.inputTarget.value === text) this.show(options)
   }
 
   show(options) {
