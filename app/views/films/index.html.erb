@@ -17,7 +17,7 @@
     </nav>
 
     <nav class="filters" aria-label="Filter showings">
-      <ul data-controller="current-in-view">
+      <ul>
         <% FilmsHelper::FILTER_LABELS.each do |only, label| %>
           <li><%= link_to label, wall_path(day: @day, only: only), class: "filters__filter", aria: { current: ("true" if only == @only) } %></li>
         <% end %>

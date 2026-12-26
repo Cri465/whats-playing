@@ -139,8 +139,8 @@ those with the most showings first. Only showings not yet started are listed.
 - `app/controllers/films_controller.rb` and `app/views/films/`: the wall of
   films on a day, and each film's times, with `app/helpers/films_helper.rb`. The
   browser side is `film_wall_controller.js` (opening and loading times) and
-  `current_in_view_controller.js` (scrolls the day and filter rows to the
-  current choice).
+  `current_in_view_controller.js` (scrolls the day row to the current
+  choice).
 - `app/controllers/cinemas_controller.rb`, `follows_controller.rb` and
   `app/views/cinemas/`: finding and following cinemas. The browser side is
   `location_controller.js`, `map_controller.js` and `suggestions_controller.js`.

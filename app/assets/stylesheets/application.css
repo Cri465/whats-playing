@@ -305,7 +305,7 @@ input:is([type="search"], [type="number"], [type="email"], [type="password"]) {
   color: inherit;
 }
 
-/* The days and the filters, each a row that scrolls sideways. */
+/* The days, a row that scrolls sideways, and the filters, which wrap so all are seen. */
 .days ul,
 .filters ul {
   display: flex;
@@ -313,6 +313,13 @@ input:is([type="search"], [type="number"], [type="email"], [type="password"]) {
   padding: 5px 5px 10px; /* And beneath, for the scrollbar to stand clear. */
   list-style: none;
   white-space: nowrap;
+}
+
+.filters ul {
+  flex-wrap: wrap;
+}
+
+.days ul {
   overflow-x: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--field-line) transparent;
