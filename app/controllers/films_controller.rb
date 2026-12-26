@@ -6,6 +6,11 @@ class FilmsController < ApplicationController
   before_action :authenticate_user!
   before_action :read_choices
 
+  def index
+    @cinema_names = current_user.followed_cinemas.reorder(:name, :id).pluck(:name)
+    @listings = @cinema_names.any? ? films_showing.films : []
+  end
+
   # One film's times. The part inside its frame is what the wall loads, so a film
   # that has gone says so there rather than failing.
   def show

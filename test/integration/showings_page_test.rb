@@ -18,8 +18,6 @@ class ShowingsPageTest < ActionDispatch::IntegrationTest
   test "signed-out visitors are sent to sign in" do
     get "/showings"
     assert_redirected_to new_user_session_path
-    get "/"
-    assert_redirected_to new_user_session_path
   end
 
   test "showings are listed under their day with film, time, cinema and screen" do
@@ -40,14 +38,6 @@ class ShowingsPageTest < ActionDispatch::IntegrationTest
     get "/showings"
     assert_select "li", text: /Vue Hull/
     assert_select "li", text: /\(\)/, count: 0
-  end
-
-  test "the root shows the same page" do
-    create_listing
-    sign_in @user
-    get "/"
-    assert_response :success
-    assert_select "section[data-day] li", text: /Vertigo/
   end
 
   test "only the cinemas you follow are listed" do

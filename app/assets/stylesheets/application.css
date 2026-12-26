@@ -60,3 +60,41 @@
   padding: 0;
   list-style: none;
 }
+
+/* The wall of posters. */
+.film-wall {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.film-card__link {
+  display: block;
+}
+
+/* A 2:3 box. The title fills it until the poster, if there is one, covers it. */
+.film-card__poster {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  text-align: center;
+  overflow-wrap: anywhere;
+  background: #2e3a59;
+  color: #fff;
+}
+
+.film-card__poster img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.film-card__caption span {
+  display: block;
+}

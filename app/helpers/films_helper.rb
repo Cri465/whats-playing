@@ -8,6 +8,22 @@ module FilmsHelper
     FORMAT_LABELS.fetch(format, format)
   end
 
+  # "today", or the day as "Wednesday 2 June".
+  def day_phrase(day) = day == Date.current ? "today" : day.strftime("%A %-d %B")
+
+  # A film's poster, sized to suit the screen. Lazy ones load when scrolled near.
+  # TMDB is not told which page it was for.
+  def poster_tag(film, lazy:)
+    srcset = Film::POSTER_WIDTHS.map { |width| "#{film.poster_url(width)} #{width}w" }.join(", ")
+    tag.img(src: film.poster_url(342), srcset: srcset, sizes: "(max-width: 40em) 45vw, 11rem", width: 342, height: 513,
+            alt: "", referrerpolicy: "no-referrer", loading: ("lazy" if lazy))
+  end
+
+  # A listing's first and last start times in London, or the one time.
+  def time_range(listing)
+    [ listing.first_at, listing.last_at ].map { |time| time.in_time_zone.strftime("%H:%M") }.uniq.join(" to ")
+  end
+
   private
 
   def audio_described_label
