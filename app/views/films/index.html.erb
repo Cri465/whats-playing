@@ -6,11 +6,31 @@
   <% else %>
     <p class="wall-page__cinemas">Your cinemas: <%= @cinema_names.join(", ") %>. <%= link_to "Change cinemas", cinemas_path %></p>
 
+    <nav class="days" aria-label="Days">
+      <ul>
+        <% @days.each_with_index do |day, index| %>
+          <% after_gap = index > 0 && day != @days[index - 1] + 1 %>
+          <% if after_gap %>
+            <li class="days__gap" aria-hidden="true">…</li>
+          <% end %>
+          <li><%= link_to day_label(day, after_gap: after_gap), wall_path(day: day, only: @only), class: "days__day", aria: { current: ("true" if day == @day) } %></li>
+        <% end %>
+      </ul>
+    </nav>
+
+    <nav class="filters" aria-label="Filter showings">
+      <ul>
+        <% FilmsHelper::FILTER_LABELS.each do |only, label| %>
+          <li><%= link_to label, wall_path(day: @day, only: only), class: "filters__filter", aria: { current: ("true" if only == @only) } %></li>
+        <% end %>
+      </ul>
+    </nav>
+
     <% if @listings.empty? %>
       <p class="wall-page__empty">
         <% if @day == @today %>Nothing more is showing at your cinemas today.<% else %>Nothing is showing at your cinemas on <%= day_phrase(@day) %>.<% end %>
         <% if @day < @today + FilmsController::DAYS_AHEAD %>
-          <%= link_to @day == @today ? "See tomorrow" : "See the next day", root_path(day: @day + 1, only: @only) %>
+          <%= link_to @day == @today ? "See tomorrow" : "See the next day", wall_path(day: @day + 1, only: @only) %>
         <% end %>
       </p>
     <% else %>

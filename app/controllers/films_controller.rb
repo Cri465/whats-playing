@@ -2,13 +2,19 @@
 # and filter come from the address, and nonsense there means today and everything.
 class FilmsController < ApplicationController
   DAYS_AHEAD = 365
+  # The days the row always offers, today included, showings or not.
+  DAYS_ALWAYS_SHOWN = 14
 
   before_action :authenticate_user!
   before_action :read_choices
 
   def index
     @cinema_names = current_user.followed_cinemas.reorder(:name, :id).pluck(:name)
-    @listings = @cinema_names.any? ? films_showing.films : []
+    return @listings = [] if @cinema_names.empty?
+
+    showing = films_showing
+    @listings = showing.films
+    @days = day_row(showing.days)
   end
 
   # One film's times. The part inside its frame is what the wall loads, so a film
@@ -35,6 +41,14 @@ class FilmsController < ApplicationController
     day if day.between?(@today, @today + DAYS_AHEAD)
   rescue Date::Error
     nil
+  end
+
+  # The next fortnight, then the later days with something on, and always the
+  # chosen one.
+  def day_row(days_with_showings)
+    fortnight = (@today...(@today + DAYS_ALWAYS_SHOWN)).to_a
+    later = days_with_showings.select { |day| day > fortnight.last && day <= @today + DAYS_AHEAD }
+    (fortnight | later | [ @day ]).sort
   end
 
   def films_showing = FilmsShowingQuery.new(cinemas: current_user.followed_cinemas, day: @day, only: @only)

@@ -98,3 +98,37 @@
 .film-card__caption span {
   display: block;
 }
+
+/* The day row, which scrolls sideways, and the filters. */
+.days ul,
+.filters ul {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  list-style: none;
+  white-space: nowrap;
+}
+
+.days ul {
+  overflow-x: auto;
+}
+
+.filters ul {
+  flex-wrap: wrap;
+}
+
+.days__day,
+.days__gap,
+.filters__filter {
+  display: block;
+  padding: 0.25em 0.75em;
+  border: 1px solid transparent;
+}
+
+/* The chosen one, told by more than its colour. */
+.days__day[aria-current],
+.filters__filter[aria-current] {
+  border-color: currentColor;
+  font-weight: bold;
+}

@@ -1,5 +1,7 @@
 module FilmsHelper
   FORMAT_LABELS = { "subtitled" => "Subtitled", "relaxed screening" => "Relaxed", "parent & baby" => "Parent & baby" }.freeze
+  # In the order offered. nil is no filter.
+  FILTER_LABELS = { nil => "All showings", "premium" => "Premium screens", "subtitled" => "Subtitled", "audio_described" => "Audio described" }.freeze
 
   # A showing format as shown to people. Formats not listed are shown as they are.
   def format_label(format)
@@ -10,6 +12,16 @@ module FilmsHelper
 
   # "today", or the day as "Wednesday 2 June".
   def day_phrase(day) = day == Date.current ? "today" : day.strftime("%A %-d %B")
+
+  # A square in the day row. The month is added on the 1st and after a gap.
+  def day_label(day, after_gap:)
+    return "Today" if day == Date.current
+
+    day.strftime(after_gap || day.day == 1 ? "%a %-d %b" : "%a %-d")
+  end
+
+  # The wall for a day and filter. Today is left out of the address.
+  def wall_path(day:, only:) = root_path(day: (day unless day == Date.current), only: only)
 
   # A film's poster, sized to suit the screen. Lazy ones load when scrolled near.
   # TMDB is not told which page it was for.

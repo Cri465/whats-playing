@@ -203,6 +203,98 @@ class FilmsPageTest < ActionDispatch::IntegrationTest
     assert_select "footer", text: /#{Regexp.escape(CREDIT)}/
   end
 
+  # The text of each square in the day row, gaps included.
+  def day_row = css_select("nav.days li").map { |item| item.text.strip }
+
+  def first_fortnight = [ "Today" ] + (Date.new(2027, 6, 2)..Date.new(2027, 6, 14)).map { |day| day.strftime("%a %-d") }
+
+  test "the day row shows the next 14 days even with nothing on" do
+    open_wall
+
+    assert_equal first_fortnight, day_row
+    assert_select "nav.days[aria-label=Days] a.days__day", count: 14
+    assert_select "a.days__day[href=?]", "/", "Today"
+    assert_select "a.days__day[href=?]", "/?day=2027-06-02", "Wed 2"
+    assert_select ".days__gap", count: 0
+  end
+
+  test "later days appear only with something on, with a square at each gap and the month after it" do
+    [ [ 6, 15 ], [ 6, 20 ], [ 7, 1 ], [ 7, 2 ] ].each { |month, day| show(at: Time.zone.local(2027, month, day, 19)) }
+    show(cinema: @vue, at: Time.zone.local(2027, 6, 25, 19)) # not followed
+    open_wall
+
+    assert_equal first_fortnight + [ "Tue 15", "…", "Sun 20 Jun", "…", "Thu 1 Jul", "Fri 2" ], day_row
+    assert_select "nav.days li.days__gap[aria-hidden=true]", count: 2
+    assert_select ".days__gap a, .days__gap [tabindex]", count: 0
+  end
+
+  test "the month is added on the 1st" do
+    travel_to Time.zone.local(2027, 6, 25, 12)
+    open_wall
+
+    assert_equal [ "Wed 30", "Thu 1 Jul", "Fri 2" ], day_row[5, 3]
+  end
+
+  test "a showing just after midnight puts the next day in the row, and none past a year ahead" do
+    show(at: Time.utc(2027, 6, 20, 23, 30))
+    show(at: Time.zone.local(2028, 7, 1, 19))
+    open_wall
+
+    assert_equal first_fortnight + [ "…", "Mon 21 Jun" ], day_row
+  end
+
+  test "the chosen day is in the row and marked, with or without anything on" do
+    open_wall day: "2027-06-03"
+    assert_select "a.days__day[aria-current]", count: 1, text: "Thu 3"
+
+    open_wall day: "2027-08-10"
+    assert_equal first_fortnight + [ "…", "Tue 10 Aug" ], day_row
+    assert_select "a.days__day[aria-current]", count: 1, text: "Tue 10 Aug"
+
+    open_wall
+    assert_select "a.days__day[aria-current]", count: 1, text: "Today"
+  end
+
+  test "offers each filter, marking the one in use" do
+    open_wall
+
+    assert_equal [ "All showings", "Premium screens", "Subtitled", "Audio described" ], css_select("nav.filters a").map(&:text)
+    assert_select "nav.filters a[aria-current]", count: 1, text: "All showings"
+    assert_select "nav.filters a[href=?]", "/", "All showings"
+    assert_select "nav.filters a[href=?]", "/?only=audio_described", "Audio described"
+
+    open_wall only: "subtitled"
+    assert_select "nav.filters a[aria-current]", count: 1, text: "Subtitled"
+  end
+
+  test "day links keep the filter and filter links keep the day" do
+    open_wall day: "2027-06-03", only: "premium"
+
+    assert_select "a.days__day[href=?]", "/?only=premium", "Today"
+    assert_select "a.days__day[href=?]", "/?day=2027-06-04&only=premium", "Fri 4"
+    assert_select "nav.filters a[href=?]", "/?day=2027-06-03", "All showings"
+    assert_select "nav.filters a[href=?]", "/?day=2027-06-03&only=subtitled", "Subtitled"
+  end
+
+  test "later days follow the filter, and changing it on a far day keeps that day" do
+    show(at: Time.zone.local(2027, 7, 1, 19), formats: [ "subtitled" ])
+    show(at: Time.zone.local(2027, 8, 1, 19))
+
+    open_wall only: "subtitled"
+    assert_equal first_fortnight + [ "…", "Thu 1 Jul" ], day_row
+
+    open_wall day: "2027-08-01", only: "subtitled"
+    assert_equal first_fortnight + [ "…", "Thu 1 Jul", "…", "Sun 1 Aug" ], day_row
+    assert_select "nav.filters a[href=?]", "/?day=2027-08-01", "All showings"
+  end
+
+  test "following nothing offers no days or filters" do
+    @user = users(:jo)
+    open_wall
+
+    assert_select "nav.days, nav.filters", count: 0
+  end
+
   test "more showings take no more queries" do
     show
     open_wall # the visit's refresh
@@ -210,6 +302,7 @@ class FilmsPageTest < ActionDispatch::IntegrationTest
     @user.follow(@vue)
     show(@alien, cinema: @vue)
     show(at: Time.zone.local(2027, 6, 1, 21))
+    show(at: Time.zone.local(2027, 8, 1, 21))
 
     assert_equal one, queries { get "/" }
   end
