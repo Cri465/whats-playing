@@ -13,6 +13,7 @@ Rails.application.routes.draw do
   # Defines the root path route ("/")
   get "showings" => "showings#index", as: :showings
   root "showings#index"
+  resources :places, only: :index
   resources :cinemas, only: :index do
     resource :follow, only: %i[create destroy]
   end

@@ -28,4 +28,15 @@ end
 
 class ActionDispatch::IntegrationTest
   include Devise::Test::IntegrationHelpers
+
+  # Everything Rails logs while the block runs.
+  def logged
+    output = StringIO.new
+    logger = ActiveSupport::Logger.new(output, level: :info)
+    Rails.logger.broadcast_to(logger)
+    yield
+    output.string
+  ensure
+    Rails.logger.stop_broadcasting_to(logger)
+  end
 end

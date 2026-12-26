@@ -1,0 +1,4 @@
+<% @locations.each_with_index do |location, index| %>
+  <%= tag.li location.label, id: "place-option-#{index}", role: "option", aria: { selected: false },
+        data: { latitude: location.latitude, longitude: location.longitude, place: location.label } %>
+<% end %>

@@ -138,17 +138,6 @@ class CinemasPageTest < ActionDispatch::IntegrationTest
     assert_select "a[href='/cinemas']", text: "Find cinemas"
   end
 
-  # Everything Rails logs while the block runs.
-  def logged
-    output = StringIO.new
-    logger = ActiveSupport::Logger.new(output, level: :info)
-    Rails.logger.broadcast_to(logger)
-    yield
-    output.string
-  ensure
-    Rails.logger.stop_broadcasting_to(logger)
-  end
-
   test "what was searched for, and where, stays out of the logs" do
     log = logged do
       get "/cinemas", params: { q: "hull", radius: "12" }

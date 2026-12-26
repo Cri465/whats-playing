@@ -41,7 +41,4 @@ class CinemasController < ApplicationController
     @others = []
     @location = @cinemas = nil
   end
-
-  # Anything but plain text, such as nested parameters, counts as blank.
-  def text_param(name) = params[name].is_a?(String) ? params[name].strip : ""
 end
