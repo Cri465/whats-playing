@@ -24,6 +24,12 @@ class RecurringTest < ActiveSupport::TestCase
       assert_equal slugs.map { "refresh_#{_1}" }.sort, refreshes.sort
     end
 
+    test "refreshes due film details at 4:30am in #{env}" do
+      entry = config.fetch(env).fetch("due_film_details")
+      assert_equal "Films::RefreshDueJob", entry["class"]
+      assert_equal "every day at 4:30am", entry["schedule"]
+    end
+
     test "every schedule parses in #{env}" do
       config.fetch(env).each do |name, entry|
         assert_kind_of Fugit::Cron, Fugit.parse_cronish(entry.fetch("schedule")), "#{name} schedule does not parse"

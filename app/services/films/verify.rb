@@ -18,16 +18,7 @@ module Films
         raise AlreadyVerified, "Film #{@film.id} is already verified" if @film.verified?
 
         film = survivor
-        film.update!(
-          tmdb_id: @movie.id.to_s,
-          title: @movie.title,
-          year: @movie.year || film.year,
-          runtime_minutes: @movie.runtime || film.runtime_minutes,
-          certificate: @movie.certificate || film.certificate,
-          synopsis: @movie.overview || film.synopsis,
-          poster_path: @movie.poster_path || film.poster_path,
-          tmdb_checked_at: Time.current
-        )
+        film.update!(tmdb_id: @movie.id.to_s, **RefreshDetails.attributes(film, @movie))
         badge_re_releases(film)
         film.candidates.delete_all
         film

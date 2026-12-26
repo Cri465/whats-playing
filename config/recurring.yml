@@ -17,6 +17,9 @@ production:
   retry_unverified_films:
     class: Films::RetryUnverifiedJob
     schedule: every day at 4am
+  due_film_details:
+    class: Films::RefreshDueJob
+    schedule: every day at 4:30am
   refresh_odeon:
     class: Showings::RefreshChainJob
     args: [odeon]
@@ -42,6 +45,9 @@ development:
   retry_unverified_films:
     class: Films::RetryUnverifiedJob
     schedule: every day at 4am
+  due_film_details:
+    class: Films::RefreshDueJob
+    schedule: every day at 4:30am
   refresh_odeon:
     class: Showings::RefreshChainJob
     args: [odeon]

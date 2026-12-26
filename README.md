@@ -57,6 +57,7 @@ bin/rails 'cinemas:sync[vue]' # refresh just the chains named
 bin/rails places:import     # refresh the UK places people can search for
 bin/rails refresh:report    # when each gem chain's new showings appeared (see "Refreshes")
 bin/rails films:verify_all  # queue a TMDB lookup for every unverified film (needs bin/jobs)
+bin/rails films:refresh_all # queue a TMDB details refresh for every verified film (needs bin/jobs)
 ```
 
 `scrape:all` prints the chain, its status, the counts created, updated and
@@ -92,7 +93,8 @@ so its rows aren't counted at all.
   `Matcher` finds the film for it, and `KindInference` decides whether a
   showing is a re-release, preview, special and so on.
 - `app/jobs/films/`: `VerifyJob` looks a film up on TMDB; `RetryUnverifiedJob`
-  queues it again daily for films still unverified.
+  queues it again daily for films still unverified. `RefreshDetailsJob` asks
+  about a verified film again; `RefreshDueJob` queues it daily for those due.
 - `app/jobs/showings/`: `RefreshCinemaJob` imports one cinema (locked per
   cinema, skipped if scraped or attempted within its chain's window unless forced);
   `RefreshChainJob` queues a forced cinema job per followed cinema of a chain.
@@ -244,7 +246,8 @@ Queues are named for how soon their jobs should run:
   beyond the cap below.
 - `within_1_hour`: the scheduled chain refreshes (`Showings::RefreshChainJob`
   and the cinema jobs it queues).
-- `within_1_day`: `Films::RetryUnverifiedJob` and Solid Queue's own cleanup.
+- `within_1_day`: `Films::RetryUnverifiedJob`, `Films::RefreshDueJob`,
+  `Films::RefreshDetailsJob` and Solid Queue's own cleanup.
 
 The last three share one worker polling every 10 seconds, fastest queue first.
 
@@ -329,6 +332,12 @@ film, or "None of these" to leave it unverified. Everyone else gets a 404.
 Every day at 4am `Films::RetryUnverifiedJob` queues a lookup again for each
 unverified film that hasn't been checked in the last 24 hours and isn't waiting
 on a choice between candidates (it does nothing without a token).
+
+TMDB's details change, so every day at 4:30am `Films::RefreshDueJob` queues
+`Films::RefreshDetailsJob` for each verified film not checked in the last 30 days
+(nothing without a token). It saves the title, year, runtime, certificate,
+synopsis and poster, keeping ours where TMDB has none, and never merges films.
+`bin/rails films:refresh_all` queues it for every verified film at once.
 
 ## "Until at least"
 
