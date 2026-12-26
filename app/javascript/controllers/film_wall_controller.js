@@ -48,6 +48,8 @@ export default class extends Controller {
   }
 
   loadAhead() {
+    if (this.loading.has(this.chosen)) return
+
     while (this.loading.size < AT_ONCE && this.queue.length > 0) this.load(this.queue.shift())
   }
 
@@ -66,7 +68,7 @@ export default class extends Controller {
     window.scrollBy(0, link.getBoundingClientRect().top - top)
     this.chosen = frame
     if (this.isLoaded(frame)) this.open(frame)
-    else this.load(frame) // At once, ahead of any queued.
+    else this.loadAlone(frame)
   }
 
   close() {
@@ -75,13 +77,25 @@ export default class extends Controller {
     link.focus()
   }
 
+  // For a click: at once, with any others put back in the queue until it's
+  // answered. Signing in returns to the last film refused, which must be this one.
+  loadAlone(frame) {
+    this.loading.forEach((other) => {
+      if (other === frame) return
+
+      this.giveUp(other)
+      this.queue.unshift(other)
+    })
+    this.load(frame)
+  }
+
   async load(frame) {
     if (this.loading.has(frame) || this.isLoaded(frame)) return
 
     this.loading.add(frame)
     frame.src = this.linkFor(frame).href
     await frame.loaded
-    // Leaving the page gave up on it.
+    // Given up on.
     if (!this.loading.delete(frame)) return
 
     // Without its address a failed frame is as it was, so a click tries again.
@@ -94,9 +108,10 @@ export default class extends Controller {
   }
 
   // The reply wasn't a film's times: usually the sign-in page, which only a
-  // click may lead to.
+  // click may lead to. Any others would be refused too.
   missing(event) {
     event.preventDefault()
+    this.queue = []
     const { response, visit } = event.detail
     if (event.target === this.chosen) visit(response)
   }
@@ -121,8 +136,12 @@ export default class extends Controller {
     this.observer = null
     this.queue = []
     this.shut()
-    this.loading.forEach((frame) => frame.removeAttribute("src"))
-    this.loading.clear()
+    this.loading.forEach((frame) => this.giveUp(frame))
+  }
+
+  giveUp(frame) {
+    this.loading.delete(frame)
+    frame.removeAttribute("src")
   }
 
   isOpen(frame) {
