@@ -79,11 +79,14 @@ export default class extends Controller {
   // Turbo can't stop a day it has begun to put in place, so one picked before the
   // last may still come first.
   arrived({ detail: { fetchResponse } }) {
+    if (this.waiting && !this.isAwaited(fetchResponse)) {
+      this.dim()
+    } else {
+      this.settle()
+      this.announcementTarget.textContent = this.headingTarget.textContent
+    }
+    // Last, so that if a new version of Turbo breaks it the rest is still done.
     if (this.ownPageValue) this.follow()
-    if (this.waiting && !this.isAwaited(fetchResponse)) return this.dim()
-
-    this.settle()
-    this.announcementTarget.textContent = this.headingTarget.textContent
   }
 
   // Puts the shown day in the address, for reloading and coming back. Not left to
