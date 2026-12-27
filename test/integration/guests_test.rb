@@ -113,7 +113,7 @@ class GuestsTest < ActionDispatch::IntegrationTest
 
   test "a guest who has been deleted is a new visitor, and their next follow makes a new guest" do
     follow cinemas(:vue_leeds)
-    old = User.guests.order(:created_at).last
+    old = viewer
     old.destroy!
     get "/cinemas"
     assert_response :success
@@ -144,7 +144,7 @@ class GuestsTest < ActionDispatch::IntegrationTest
 
   test "a guest following 30 cinemas is told that's the most without an account" do
     follow cinemas(:vue_leeds)
-    guest = User.guests.order(:created_at).last
+    guest = viewer
     29.times { |i| UserCinema.create!(user: guest, cinema: chains(:vue).cinemas.create!(name: "Vue #{i}", site_slug: "c#{i}")) }
 
     follow cinemas(:odeon_hull), "Referer" => RESULTS

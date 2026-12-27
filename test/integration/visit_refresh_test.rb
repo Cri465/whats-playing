@@ -65,7 +65,7 @@ class VisitRefreshTest < ActionDispatch::IntegrationTest
     clear_enqueued_jobs
     Cinema.update_all(refresh_attempted_at: nil)
     travel after
-    User.guests.order(:created_at).last
+    viewer
   end
 
   def guest_cookie_set = Array(response.headers["Set-Cookie"]).flat_map(&:lines).find { |line| line.start_with?("guest=") }

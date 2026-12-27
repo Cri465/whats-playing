@@ -41,7 +41,7 @@ class NewGuestLimitTest < ActionDispatch::IntegrationTest
 
   test "a guest can go on following when their connection is at the limit" do
     new_visitors_follow 30
-    guest = User.guests.order(:created_at, :id).last
+    guest = viewer
     assert_difference(-> { guest.user_cinemas.count }, 1) { follow cinemas(:odeon_hull) }
   end
 

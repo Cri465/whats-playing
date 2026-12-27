@@ -115,7 +115,7 @@ class FilmsForEveryoneTest < ActionDispatch::IntegrationTest
   # signing out the account's session.
   test "a reply for a frame sets no cookies and saves no visit, but the page holding it does" do
     follow_as_guest
-    guest = User.guests.order(:created_at).last
+    guest = viewer
     get "/"
     travel 31.minutes
     Cinema.update_all(refresh_attempted_at: nil)

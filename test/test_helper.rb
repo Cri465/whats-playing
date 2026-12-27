@@ -31,6 +31,9 @@ end
 class ActionDispatch::IntegrationTest
   include Devise::Test::IntegrationHelpers
 
+  # Who the last request was from: an account, a guest or nobody.
+  def viewer = controller.send(:viewer)
+
   # Everything Rails logs while the block runs.
   def logged
     output = StringIO.new
