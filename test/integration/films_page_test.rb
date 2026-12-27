@@ -275,9 +275,9 @@ class FilmsPageTest < ActionDispatch::IntegrationTest
   end
 
   test "when only the filters match nothing it names them, and offers to clear them or see the next day" do
-    show
+    show(@alien) # a wide release; Vertigo's fixture one is a re-release
     { "premium" => "Premium screens", "subtitled" => "Subtitled", "audio_described" => "Audio described",
-      "premium,subtitled" => "Premium screens and Subtitled" }.each do |only, words|
+      "re_release" => "Re-releases", "premium,subtitled" => "Premium screens and Subtitled" }.each do |only, words|
       open_wall only: only
       assert_select ".wall-page__empty", /\A\s*Nothing at your cinemas today matches #{words}\./
       assert_select ".wall-page__empty a[href=?]", "/", "Clear filters"
@@ -385,7 +385,7 @@ class FilmsPageTest < ActionDispatch::IntegrationTest
   test "offers each filter, marking the one in use" do
     open_wall
 
-    assert_equal [ "All showings", "Premium screens", "Subtitled", "Audio described" ], css_select("nav.filters a").map(&:text)
+    assert_equal [ "All showings", "Premium screens", "Subtitled", "Audio described", "Re-releases" ], css_select("nav.filters a").map(&:text)
     assert_select "nav.filters a[aria-current]", count: 1, text: "All showings"
     assert_select "nav.filters a[href=?]", "/", "All showings"
     assert_select "nav.filters a[href=?]", "/?only=audio_described", "Audio described"
@@ -403,7 +403,8 @@ class FilmsPageTest < ActionDispatch::IntegrationTest
     { "All showings" => "/?day=2027-06-03",
       "Premium screens" => "/?day=2027-06-03&only=premium%2Csubtitled",
       "Subtitled" => "/?day=2027-06-03",
-      "Audio described" => "/?day=2027-06-03&only=subtitled%2Caudio_described" }.each do |label, href|
+      "Audio described" => "/?day=2027-06-03&only=subtitled%2Caudio_described",
+      "Re-releases" => "/?day=2027-06-03&only=subtitled%2Cre_release" }.each do |label, href|
       assert_select "nav.filters a[href=?]", href, label
     end
 

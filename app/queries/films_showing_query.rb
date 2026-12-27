@@ -1,6 +1,6 @@
 # The films on at some cinemas on one London day, among showings not yet started.
 class FilmsShowingQuery
-  FILTERS = %w[premium subtitled audio_described].freeze
+  FILTERS = %w[premium subtitled audio_described re_release].freeze
 
   Listing = Data.define(:film, :cinema_names, :first_at, :last_at, :formats)
 
@@ -68,6 +68,8 @@ class FilmsShowingQuery
     when "premium" then scope.premium
     when "subtitled" then having_format(scope, "subtitled")
     when "audio_described" then having_format(scope, "audio described")
+    # A subselect, as films already joins releases.
+    when "re_release" then scope.where(release_id: Release.where(kind: "re_release").select(:id))
     end
   end
 

@@ -139,11 +139,27 @@ class FilmsShowingQueryTest < ActiveSupport::TestCase
     show(@vertigo, formats: [ "audio described" ])
     show(@vertigo, at: Time.zone.local(2027, 3, 2, 20))
 
-    assert_equal [ "premium", "subtitled", "audio_described" ], FilmsShowingQuery::FILTERS
+    assert_equal [ "premium", "subtitled", "audio_described", "re_release" ], FilmsShowingQuery::FILTERS
     assert_equal [ @alien ], listed(only: [ "premium" ])
     assert_equal [ @hamlet ], listed(only: [ "subtitled" ])
     assert_equal [ @vertigo ], listed(only: [ "audio_described" ])
     assert_equal Time.zone.local(2027, 3, 2, 18), query(only: [ "audio_described" ]).films.sole.last_at
+  end
+
+  test "the re-release filter keeps only showings of a re-release" do
+    wide = @alien.releases.create!(kind: "wide", starts_on: DAY)
+    again = @alien.releases.create!(kind: "re_release", starts_on: DAY)
+    Showing.create!(release: wide, cinema: @hull, starts_at: Time.zone.local(2027, 3, 2, 10))
+    Showing.create!(release: wide, cinema: @hull, starts_at: Time.zone.local(2027, 3, 3, 10))
+    old = Showing.create!(release: again, cinema: @hull, starts_at: Time.zone.local(2027, 3, 2, 18))
+    chosen = query(only: [ "re_release" ])
+
+    listing = chosen.films.sole
+
+    assert_equal [ old.starts_at, old.starts_at ], [ listing.first_at, listing.last_at ]
+    assert_equal({ @hull => [ old ] }, chosen.times(@alien))
+    assert_equal [ DAY ], chosen.days
+    assert_empty query(only: [ "premium", "re_release" ]).films
   end
 
   test "an unknown filter counts as none" do
