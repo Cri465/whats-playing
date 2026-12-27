@@ -156,6 +156,25 @@ class FilmDaysTest < ApplicationSystemTestCase
     assert_try_again_works
   end
 
+  test "a page without the day says so on the wall, where only the day has failed" do
+    open_panel
+    Replies.fail(path_for("2027-06-02"), status: 200)
+    click_link "Wed 2"
+    assert_text "Couldn't load that day."
+    assert_no_text "Couldn't load the times."
+    assert_button "Close"
+    assert_current_path films_path
+
+    assert_try_again_works
+  end
+
+  test "a page without the day says so on the film's own page too" do
+    open_own_page
+    Replies.fail(path_for("2027-06-02"), status: 200)
+    assert_try_again_works
+    assert_current_path path_for("2027-06-02")
+  end
+
   test "a day cut off part way says so, and Try again shows it" do
     open_panel
     Replies.cut_off(path_for("2027-06-02"))

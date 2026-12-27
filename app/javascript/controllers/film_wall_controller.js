@@ -106,7 +106,7 @@ export default class extends Controller {
   }
 
   // For a click: at once, with any being loaded ahead put back in the queue until
-  // it's answered. Signing in returns to the last film refused, which must be this one.
+  // it's answered.
   loadAlone(frame) {
     this.loading.forEach((other) => {
       if (other === frame) return
@@ -155,21 +155,13 @@ export default class extends Controller {
     if (stayed) this.scrollTo(frame)
   }
 
-  // The reply was a page without a film's times, such as the sign-in page or an
-  // error. Only a click may lead to it, and never to an error, which finish() says
-  // instead. Others would likely get the same, so nothing more is loaded ahead.
+  // The reply was a page without a film's times, such as an error. finish() says so
+  // if they were clicked for, and the film's own days say so for a day, which comes
+  // here too. Others would likely get the same, so nothing more is loaded ahead.
   missing(event) {
     event.preventDefault()
     this.refused = true
     this.stopWatching()
-    const { response, visit } = event.detail
-    if (!response.ok) return
-
-    // The film's own days load in a frame inside its one.
-    if (!this.chosen?.contains(event.target)) return
-
-    this.shut()
-    visit(response)
   }
 
   open(frame) {

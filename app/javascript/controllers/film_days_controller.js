@@ -66,14 +66,10 @@ export default class extends Controller {
     if (request.url.href === this.waiting?.href) this.fail()
   }
 
-  // The reply was a page without the film's days, such as the sign-in page. On the
-  // wall, that's for the wall to visit.
+  // The reply was a page without the film's days.
   missing(event) {
-    this.settle()
-    if (!this.ownPageValue) return
-
     event.preventDefault()
-    event.detail.visit(event.detail.response)
+    this.fail()
   }
 
   // Turbo can't stop a day it has begun to put in place, so one picked before the
@@ -143,8 +139,8 @@ export default class extends Controller {
     this.dayTarget.setAttribute("aria-busy", "true")
   }
 
-  // Whether a reply is for the day picked last. Being sent elsewhere, to sign in,
-  // goes for any day.
+  // Whether a reply is for the day picked last. One sent on from elsewhere no longer
+  // says which day it was for, so it counts for any.
   isAwaited({ response }) {
     return this.waiting && (response.redirected || response.url === this.waiting.href)
   }

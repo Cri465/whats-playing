@@ -104,39 +104,41 @@ class FilmWallLoadingTest < ApplicationSystemTestCase
     assert_no_text "Couldn't load the times."
   end
 
-  test "times that fail say so, and Try again opens them" do
-    open_held_wall
-    # Not asked for before the click, so it's the click's own request that fails.
-    third = posters(4)[2]
-    title, path = third.text, path_of(third)
-    Replies.fail(path)
-    third.click
-    Replies.release
+  { "an error" => 500, "a page without the times" => 200 }.each do |reply, status|
+    test "a clicked poster answered with #{reply} says so, and Try again opens its times" do
+      open_held_wall
+      # Not asked for before the click, so it's the click's own request that fails.
+      third = posters(4)[2]
+      title, path = third.text, path_of(third)
+      Replies.fail(path, status: status)
+      third.click
+      Replies.release
 
-    assert_text "Couldn't load the times."
-    assert_current_path root_path
-    assert_selector "a[aria-expanded=true]", text: title
+      assert_text "Couldn't load the times."
+      assert_current_path root_path
+      assert_selector "a[aria-expanded=true]", text: title
 
-    Replies.clear(path)
-    click_button "Try again"
-    assert_open title
-    assert_no_text "Couldn't load the times."
-  end
+      Replies.clear(path)
+      click_button "Try again"
+      assert_open title
+      assert_no_text "Couldn't load the times."
+    end
 
-  test "times that fail before a click say nothing, and load when clicked" do
-    Replies.hold(%r{\A/films/})
-    Replies.fail(%r{\A/films/})
-    visit root_path
-    title, paths = posters(4).first.text, posters(4).first(2).map { |poster| path_of(poster) }
-    paths.each { |path| wait_until_asked_for path }
-    Replies.release
-    # The wall takes a failed frame's address away as it picks what to load next.
-    assert_no_selector "turbo-frame[src]:empty", visible: :all
-    assert_equal paths.sort, asked_for.sort
-    assert_no_text "Couldn't load the times."
+    test "#{reply} before a click says nothing and stops loading ahead, and a click loads the times" do
+      Replies.hold(%r{\A/films/})
+      Replies.fail(%r{\A/films/}, status: status)
+      visit root_path
+      title, paths = posters(4).first.text, posters(4).first(2).map { |poster| path_of(poster) }
+      paths.each { |path| wait_until_asked_for path }
+      Replies.release
+      # The wall takes a failed frame's address away as it picks what to load next.
+      assert_no_selector "turbo-frame[src]:empty", visible: :all
+      assert_equal paths.sort, asked_for.sort
+      assert_no_text "Couldn't load the times."
 
-    Replies.clear(%r{\A/films/})
-    click_link title
-    assert_open title
+      Replies.clear(%r{\A/films/})
+      click_link title
+      assert_open title
+    end
   end
 end
