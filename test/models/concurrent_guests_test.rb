@@ -1,6 +1,6 @@
 require "test_helper"
 
-# Two requests for one guest at once, on their own database connections, so nothing
+# Two requests about one guest at once, on their own database connections, so nothing
 # here can run inside the usual test transaction. The fixtures are loaded afresh
 # after each test.
 class ConcurrentGuestsTest < ActiveSupport::TestCase
@@ -17,6 +17,37 @@ class ConcurrentGuestsTest < ActiveSupport::TestCase
     assert_kind_of UserCinema, first
     assert_nil second
     assert_equal User::GUEST_LIMIT, guest.user_cinemas.count
+  end
+
+  test "two moves of one guest at once move the follows once" do
+    follow = UserCinema.create!(user: users(:kim), cinema: cinemas(:odeon_hull))
+    jo, kim = users(:jo, :kim)
+    at_once(-> { jo.take_follows_from(kim) }, -> { User.find(jo.id).take_follows_from(kim) })
+    assert_equal [ follow ], jo.user_cinemas.to_a
+    assert_not User.exists?(kim.id)
+  end
+
+  test "an account following a cinema while a guest's follow of it is moved follows it once" do
+    follow = UserCinema.create!(user: users(:kim), cinema: cinemas(:odeon_hull))
+    jo, kim = users(:jo, :kim)
+    _, second = at_once(-> { jo.take_follows_from(kim) }, -> { User.find(jo.id).follow(cinemas(:odeon_hull)) })
+    assert_equal follow, second
+    assert_equal [ follow ], jo.user_cinemas.to_a
+  end
+
+  test "a guest's follow is moved when the account is following the cinema at that moment" do
+    UserCinema.create!(user: users(:kim), cinema: cinemas(:odeon_hull))
+    jo, kim = users(:jo, :kim)
+    first, = at_once(-> { jo.follow(cinemas(:odeon_hull)) }, -> { User.find(jo.id).take_follows_from(kim) })
+    assert_equal [ first ], jo.user_cinemas.to_a
+    assert_not User.exists?(kim.id)
+  end
+
+  test "a follow the guest is making as the move starts is moved too" do
+    jo, kim = users(:jo, :kim)
+    follow, = at_once(-> { User.find(kim.id).follow(cinemas(:odeon_hull)) }, -> { jo.take_follows_from(kim) })
+    assert_equal [ follow ], jo.user_cinemas.to_a
+    assert_not User.exists?(kim.id)
   end
 
   private

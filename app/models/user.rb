@@ -45,6 +45,18 @@ class User < ApplicationRecord
     user_cinemas.where(cinema:).destroy_all
   end
 
+  # Moves a guest's follows here and deletes the guest. Does nothing if the guest has
+  # gone, or is an account. Both are locked, so neither gains a follow meanwhile.
+  def take_follows_from(guest)
+    with_lock do
+      guest = User.guests.lock.find_by(id: guest.id)
+      next unless guest
+
+      guest.user_cinemas.where.not(cinema_id: user_cinemas.select(:cinema_id)).update_all(user_id: id)
+      guest.destroy!
+    end
+  end
+
   private
 
   def email_required?

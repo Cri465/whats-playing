@@ -155,6 +155,62 @@ class UserTest < ActiveSupport::TestCase
     end
   end
 
+  test "take_follows_from moves a guest's follows, as old as they were, and deletes the guest" do
+    user, guest = users(:jo, :kim)
+    older, newer = follow_new_cinemas(guest, 2)
+    follows = guest.user_cinemas.order(:id).pluck(:id, :cinema_id, :created_at)
+
+    assert_no_enqueued_jobs { user.take_follows_from(guest) }
+
+    assert_equal follows, user.user_cinemas.order(:id).pluck(:id, :cinema_id, :created_at)
+    assert_equal [ newer, older ], user.followed_cinemas.to_a
+    assert_not User.exists?(guest.id)
+  end
+
+  test "take_follows_from keeps the account's own follow of a cinema both follow" do
+    user, guest = users(:sam, :kim)
+    own = user_cinemas(:sam_odeon_hull)
+    UserCinema.insert!({ user_id: guest.id, cinema_id: own.cinema_id, created_at: 1.year.ago })
+    moved = follow_new_cinemas(guest, 1)
+
+    user.take_follows_from(guest)
+
+    assert_equal [ own.cinema, *moved ].sort_by(&:id), user.cinemas.sort_by(&:id)
+    assert_equal own.created_at, user.user_cinemas.find_by!(cinema: own.cinema).created_at
+    assert_not User.exists?(guest.id)
+  end
+
+  test "take_follows_from can take an account past a guest's limit" do
+    user, guest = users(:sam, :kim)
+    follow_new_cinemas(guest, 30)
+    user.take_follows_from(guest)
+    assert_equal 31, user.user_cinemas.count
+  end
+
+  test "take_follows_from takes follows made since the guest was loaded" do
+    user, guest = users(:jo, :kim)
+    assert_empty guest.user_cinemas.to_a
+    followed = follow_new_cinemas(User.find(guest.id), 1)
+    user.take_follows_from(guest)
+    assert_equal followed, user.cinemas.to_a
+  end
+
+  test "take_follows_from does nothing when the guest has gone" do
+    user, guest = users(:sam, :kim)
+    User.find(guest.id).destroy!
+    assert_no_difference -> { UserCinema.count } do
+      assert_nothing_raised { user.take_follows_from(guest) }
+    end
+  end
+
+  test "take_follows_from takes nothing from an account" do
+    [ users(:jo), users(:sam) ].each do |user|
+      user.take_follows_from(users(:sam))
+      assert User.exists?(users(:sam).id)
+      assert_equal [ user_cinemas(:sam_odeon_hull) ], users(:sam).user_cinemas.reload.to_a
+    end
+  end
+
   def queued_refreshes
     enqueued_jobs.select { |job| job["job_class"] == "Showings::RefreshCinemaJob" }.map do |job|
       [ job["arguments"].first["_aj_globalid"][/\d+\z/].to_i, job["queue_name"] ]
