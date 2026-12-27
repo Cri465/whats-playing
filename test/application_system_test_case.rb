@@ -16,6 +16,8 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   Capybara.app = Replies.new(Capybara.app)
   # Each held request keeps a thread, so more than the usual four.
   Capybara.server = :puma, { Silent: true, Threads: "0:16" }
+  # For a slow machine. Less than the 10 seconds Replies holds a request.
+  Capybara.default_max_wait_time = 5
 
   setup do
     travel_to Time.zone.local(2027, 6, 1, 12)
