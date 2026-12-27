@@ -67,7 +67,16 @@ class Replies
     @app = app
   end
 
+  # Chrome goes by its own clock, which the tests can't stop, and corrects it by the
+  # date on a reply. Without the test's date it would drop a cookie that has run out by today.
   def call(env)
+    status, headers, body = reply(env)
+    [ status, headers.merge("date" => Time.now.httpdate), body ]
+  end
+
+  private
+
+  def reply(env)
     fault = self.class.admit(Rack::Request.new(env).fullpath)
     case fault
     when nil then @app.call(env)
@@ -76,8 +85,6 @@ class Replies
     else [ fault, { "content-type" => "text/html" }, [ "<h1>#{fault} #{Rack::Utils::HTTP_STATUS_CODES[fault]}</h1>" ] ]
     end
   end
-
-  private
 
   def cut_off(status, headers, body)
     whole = +""

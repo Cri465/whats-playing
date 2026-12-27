@@ -74,6 +74,21 @@ class RepliesTest < ApplicationSystemTestCase
     assert_text "[/films cut off]"
   end
 
+  # When a reply to the page says it was sent.
+  def date_sent(path)
+    Time.httpdate(evaluate_async_script("fetch(arguments[0]).then((reply) => arguments[1](reply.headers.get('date')))", path))
+  end
+
+  test "every reply says it was sent at the test's time, stopped or not" do
+    Replies.fail("/films?only=premium")
+    Replies.cut_off("/films?only=imax")
+    paths = [ "/films", "/films?only=premium", "/films?only=imax" ]
+    paths.each { |path| assert_equal Time.zone.local(2027, 6, 1, 12), date_sent(path), path }
+
+    travel_back
+    paths.each { |path| assert_in_delta Time.now, date_sent(path), 5, path }
+  end
+
   test "lists what was asked for, held or not, in order" do
     Replies.hold("/films")
     ask_for "/films?only=premium"
