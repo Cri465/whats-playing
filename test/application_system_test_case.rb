@@ -1,5 +1,6 @@
 require "test_helper"
 require_relative "support/chrome_reset"
+require_relative "support/film_wall_steps"
 require_relative "support/replies"
 
 # Tests in a real browser. Each is signed in as Sam, who follows ODEON Hull, at
@@ -23,13 +24,15 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
     sign_in users(:sam)
   end
 
-  # Super takes a failed test's screenshot. Then held replies are let go, and the page
-  # left until they have all gone: Capybara clears the cookies next, and a reply after
-  # that would sign the next test in. A teardown block would run too late.
+  # Super takes a failed test's screenshot, which needs the phone's size still set. Then
+  # held replies are let go, and the page left until they have all gone: Capybara clears
+  # the cookies next, and a reply after that would sign the next test in. A teardown
+  # block would run too late.
   def before_teardown
     super
   ensure
     Replies.reset
+    clear_phone_screen if @phone_screen
     leave_page if Capybara::Session.instance_created?
   end
 
@@ -43,6 +46,34 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   def leave_page
     page.driver.browser.navigate.to("about:blank")
     page.server.wait_for_pending_requests
+  end
+
+  # A headless window can't be made this narrow.
+  def use_phone_screen
+    @phone_screen = true
+    page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: 390, height: 844, deviceScaleFactor: 1, mobile: false)
+  end
+
+  def clear_phone_screen
+    page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
+  end
+
+  # A held reply shows nothing new, so this looks for the request at the server.
+  def wait_until_asked_for(path)
+    page.document.synchronize do
+      raise Capybara::ExpectationNotMet, "#{path} wasn't asked for" if Replies.requests.exclude?(path)
+    end
+  end
+
+  # Nothing on a film's own page shows when its JavaScript has started, and until then
+  # Turbo handles a click by itself.
+  def wait_for_days_controller
+    page.document.synchronize do
+      started = evaluate_script(<<~JS)
+        !!window.Stimulus?.getControllerForElementAndIdentifier(document.querySelector("[data-controller=film-days]"), "film-days")
+      JS
+      raise Capybara::ExpectationNotMet, "The film's days haven't started" unless started
+    end
   end
 
   # Rails has a show of its own, which prints where a failed test's screenshot is.

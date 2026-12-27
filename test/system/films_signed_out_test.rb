@@ -1,6 +1,8 @@
 require "application_system_test_case"
 
 class FilmsSignedOutTest < ApplicationSystemTestCase
+  include FilmWallSteps
+
   TIMES = { "Alien" => "16:00", "Hamlet" => "17:00", "Vertigo" => "18:00", "Yojimbo" => "19:00", "Zulu" => "20:00" }
 
   setup do
@@ -9,26 +11,6 @@ class FilmsSignedOutTest < ApplicationSystemTestCase
     show films(:vertigo), 6, 1, 18
     show Film.create!(title: "Yojimbo", year: 1961), 6, 1, 19
     show Film.create!(title: "Zulu", year: 1964), 6, 1, 20
-  end
-
-  # In the wall's order, which is the order their times load in.
-  def posters = all("a[aria-expanded]", count: 5)
-
-  def path_of(poster) = URI(poster[:href]).request_uri
-
-  # The films' times asked for, held or not.
-  def asked_for = Replies.requests.grep(%r{\A/films/\d+})
-
-  # A held reply shows nothing on the page, so this looks for the request at the server.
-  def wait_until_asked_for(path)
-    page.document.synchronize do
-      raise Capybara::ExpectationNotMet, "#{path} wasn't asked for" if asked_for.exclude?(path)
-    end
-  end
-
-  # Turbo marks a frame busy as it asks, until it has the reply.
-  def assert_loading(count)
-    assert_selector "turbo-frame[busy]", visible: :all, count: count
   end
 
   # The setup's sign_in works once, on the first request, so visit a page before this.
@@ -40,7 +22,7 @@ class FilmsSignedOutTest < ApplicationSystemTestCase
   def open_wall_and_lose_session
     Replies.hold(%r{\A/films/})
     visit root_path
-    paths = posters.map { |poster| path_of(poster) }
+    paths = posters(5).map { |poster| path_of(poster) }
     paths.first(2).each { |path| wait_until_asked_for path }
     lose_session
     paths.first(2).each { |path| Replies.release(path) }
@@ -50,22 +32,12 @@ class FilmsSignedOutTest < ApplicationSystemTestCase
 
   # Refuses the third film's times, then the fourth's.
   def refuse_loading_ahead
-    Replies.release(path_of(posters[2]))
+    Replies.release(path_of(posters(5)[2]))
     assert_loading 1
     Replies.release
     # The wall takes a refused frame's address away as it picks what to load next, so
     # with none left waiting it has asked for all it's going to.
     assert_no_selector "turbo-frame[src]:empty", visible: :all
-  end
-
-  # Nothing on a film's own page shows when its JavaScript has started.
-  def wait_for_days_controller
-    page.document.synchronize do
-      started = evaluate_script(<<~JS)
-        !!window.Stimulus?.getControllerForElementAndIdentifier(document.querySelector("[data-controller=film-days]"), "film-days")
-      JS
-      raise Capybara::ExpectationNotMet, "The film's days haven't started" unless started
-    end
   end
 
   def assert_sign_in_page
@@ -88,10 +60,10 @@ class FilmsSignedOutTest < ApplicationSystemTestCase
   test "being signed out leaves the wall as it is, and it asks for no more times" do
     open_wall_and_lose_session
     refuse_loading_ahead
-    assert_equal posters.first(4).map { |poster| path_of(poster) }.sort, asked_for.sort
+    assert_equal posters(5).first(4).map { |poster| path_of(poster) }.sort, asked_for.sort
 
     assert_current_path root_path
-    title = posters.first.text
+    title = posters(5).first.text
     click_link title
     assert_selector "a[aria-expanded=true]", text: title
     assert_text TIMES[title]
@@ -101,7 +73,7 @@ class FilmsSignedOutTest < ApplicationSystemTestCase
     open_wall_and_lose_session
     refuse_loading_ahead
     # Not the last one refused.
-    third = posters[2]
+    third = posters(5)[2]
     title, path = third.text, path_of(third)
     third.click
     assert_sign_in_page
@@ -112,7 +84,7 @@ class FilmsSignedOutTest < ApplicationSystemTestCase
 
   test "signing in leads to the film clicked, not to others that were loading" do
     open_wall_and_lose_session
-    fifth = posters[4]
+    fifth = posters(5)[4]
     title, path = fifth.text, path_of(fifth)
     fifth.click
     wait_until_asked_for path

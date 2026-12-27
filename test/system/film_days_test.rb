@@ -9,9 +9,6 @@ class FilmDaysTest < ApplicationSystemTestCase
     show film, 6, 5, 21
   end
 
-  # Not in the test itself, or a failure's screenshot would be of the full-size page.
-  teardown { page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride") }
-
   def film = films(:vertigo)
 
   def path_for(day) = days_film_path(film, day: day)
@@ -24,16 +21,10 @@ class FilmDaysTest < ApplicationSystemTestCase
     assert_day "Today"
   end
 
-  # Opens the film's own page. Nothing on it shows when its JavaScript has started, and
-  # until then Turbo handles a click by itself.
+  # Opens the film's own page, which shows its first day.
   def open_own_page
     visit days_film_path(film)
-    page.document.synchronize do
-      started = evaluate_script(<<~JS)
-        !!window.Stimulus?.getControllerForElementAndIdentifier(document.querySelector("[data-controller=film-days]"), "film-days")
-      JS
-      raise Capybara::ExpectationNotMet, "The film's days haven't started" unless started
-    end
+    wait_for_days_controller
     assert_day "Today"
   end
 
@@ -74,18 +65,6 @@ class FilmDaysTest < ApplicationSystemTestCase
     click_button "Try again"
     assert_day "Wed 2"
     assert_no_text "Couldn't load that day."
-  end
-
-  # A held reply shows nothing new, so this looks for the request at the server.
-  def wait_until_asked_for(path)
-    page.document.synchronize do
-      raise Capybara::ExpectationNotMet, "#{path} wasn't asked for" if Replies.requests.exclude?(path)
-    end
-  end
-
-  # A headless window can't be made this narrow.
-  def use_phone_screen
-    page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: 390, height: 844, deviceScaleFactor: 1, mobile: false)
   end
 
   test "picking a day on All films shows its times and marks it, and the address stays" do

@@ -99,8 +99,7 @@ class FilmWallOpenTest < ApplicationSystemTestCase
   end
 
   test "on a phone, the row a poster opens is scrolled into view" do
-    # A headless window can't be made this narrow.
-    page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: 390, height: 844, deviceScaleFactor: 1, mobile: false)
+    use_phone_screen
     open_wall
     assert_equal 390, evaluate_script("window.innerWidth")
     click_link "Vertigo"
@@ -111,7 +110,5 @@ class FilmWallOpenTest < ApplicationSystemTestCase
       top, bottom = box(row).values_at("top", "bottom")
       raise Capybara::ExpectationNotMet, "The row is at #{top} to #{bottom}" unless top >= 0 && bottom <= 845
     end
-  ensure
-    page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
   end
 end
