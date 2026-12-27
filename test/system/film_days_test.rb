@@ -114,6 +114,8 @@ class FilmDaysTest < ApplicationSystemTestCase
     # Asked for after Wednesday was answered, so once this shows, Wednesday would have.
     click_link "Today"
     assert_day "Today"
+    # Turbo adds a day to the list a little after its times show, as this is filled in.
+    assert_read_out "Today"
     assert_equal [ "Saturday 5 June", "Today" ], evaluate_script("window.daysShown")
   end
 
