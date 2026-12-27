@@ -67,6 +67,31 @@ class FilmDaysTest < ApplicationSystemTestCase
     assert_no_text "Couldn't load that day."
   end
 
+  # Makes All films, and the film's own page on its first two days, long enough to scroll.
+  def show_plenty
+    12.times { |number| show Film.create!(title: "Film #{number}", year: 2000), 6, 1 }
+    100.times do |number|
+      show film, 6, 1, 19, screen_name: "Screen #{number}"
+      show film, 6, 2, 20, screen_name: "Screen #{number}"
+    end
+  end
+
+  def scroll_down
+    execute_script "scrollTo(0, 600)"
+    assert_scrolled_by 600
+  end
+
+  # Turbo shows a page, then scrolls it, so this waits.
+  def assert_scrolled_by(distance)
+    page.document.synchronize do
+      scrolled = evaluate_script("scrollY")
+      raise Capybara::ExpectationNotMet, "The page is scrolled down by #{scrolled}" unless scrolled == distance
+    end
+  end
+
+  # By script, as the browser driver would scroll up to the link before clicking it.
+  def click_in_place(link) = find_link(link).execute_script("this.click()")
+
   test "picking a day on All films shows its times and marks it, and the address stays" do
     open_panel
     click_link "Wed 2"
@@ -182,25 +207,36 @@ class FilmDaysTest < ApplicationSystemTestCase
   end
 
   test "after picking a day and scrolling down, the next page opens at the top" do
-    # Enough for both pages to be long.
-    12.times { |number| show Film.create!(title: "Film #{number}", year: 2000), 6, 1 }
-    100.times { |number| show film, 6, 2, 20, screen_name: "Screen #{number}" }
+    show_plenty
     use_phone_screen
     open_own_page
     click_link "Wed 2"
     assert_day "Wed 2"
     assert_current_path path_for("2027-06-02")
 
-    execute_script "scrollTo(0, 600)"
-    assert_equal 600, evaluate_script("scrollY")
-    # By script, as the browser driver would scroll up to the link before clicking it.
-    find_link("All films").execute_script("this.click()")
+    scroll_down
+    click_in_place "All films"
     assert_selector "h1", text: "All films"
     assert_operator evaluate_script("document.documentElement.scrollHeight - innerHeight"), :>, 600
-    # Turbo shows the page, then scrolls it, so this waits.
-    page.document.synchronize do
-      scrolled = evaluate_script("scrollY")
-      raise Capybara::ExpectationNotMet, "The page is scrolled down by #{scrolled}" unless scrolled.zero?
-    end
+    assert_scrolled_by 0
+  end
+
+  test "after scrolling down and picking a day, going to All films and back returns to the same place" do
+    show_plenty
+    use_phone_screen
+    open_own_page
+    # Not after picking the day, or Turbo would note the place again and hide it being lost.
+    scroll_down
+    click_in_place "Wed 2"
+    assert_current_path path_for("2027-06-02")
+    assert_scrolled_by 600
+
+    click_in_place "All films"
+    assert_selector "h1", text: "All films"
+    assert_scrolled_by 0
+    page.go_back
+    assert_selector "h1", text: "Vertigo"
+    assert_scrolled_by 600
+    assert_day "Wed 2"
   end
 end
