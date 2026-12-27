@@ -22,6 +22,8 @@ module ActiveSupport
 
     # Never read the developer's real TMDB token from credentials.
     setup { Tmdb.token = nil }
+    # Every test's requests come from one address, and the counts outlast a test.
+    setup { FollowsController::NEW_GUEST_COUNTS.clear }
     teardown { Tmdb.remove_instance_variable(:@token) if Tmdb.instance_variable_defined?(:@token) }
   end
 end

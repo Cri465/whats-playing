@@ -5,18 +5,6 @@ class NewGuestLimitTest < ActionDispatch::IntegrationTest
   RESULTS = "http://www.example.com/cinemas?lat=53.8&lng=-1.55&place=Leeds&radius=10"
   REFUSED = "Too many people are starting to follow cinemas from your connection. Try again in an hour."
 
-  # The test environment's cache keeps nothing, so these tests count in a real one.
-  setup do
-    store = ActiveSupport::Cache::MemoryStore.new
-    counted = @counted = []
-    FollowsController.cache_store.define_singleton_method(:increment) do |key, *args, **options|
-      counted << key
-      store.increment(key, *args, **options)
-    end
-  end
-
-  teardown { FollowsController.cache_store.singleton_class.remove_method(:increment) }
-
   def follow(cinema = cinemas(:vue_leeds), from: "203.0.113.1")
     post cinema_follow_path(cinema), headers: { "Referer" => RESULTS }, env: { "REMOTE_ADDR" => from }
   end
@@ -28,6 +16,9 @@ class NewGuestLimitTest < ActionDispatch::IntegrationTest
       follow(**)
     end
   end
+
+  # What a cache of any kind was asked to do while the block ran.
+  def cache_events(&) = capture_notifications(/\Acache_.*\.active_support\z/, &)
 
   test "the 31st new guest from a connection in an hour is refused" do
     assert_difference(-> { User.guests.count }, 30) { new_visitors_follow 30 }
@@ -55,20 +46,39 @@ class NewGuestLimitTest < ActionDispatch::IntegrationTest
   end
 
   test "guests who already exist aren't counted, and are looked up only once" do
-    assert_difference(-> { @counted.size }, 1) { follow }
-    assert_queries_match(/"users"."guest" =/, count: 1) { follow cinemas(:odeon_hull) }
-    assert_equal 1, @counted.size
+    follow
+    events = cache_events do
+      assert_queries_match(/"users"."guest" =/, count: 1) { follow cinemas(:odeon_hull) }
+    end
+    assert_empty events
   end
 
   test "accounts aren't counted, and cost no guest lookup" do
     sign_in users(:jo)
-    assert_no_queries_match(/"users"."guest" =/) { follow }
+    events = cache_events do
+      assert_no_queries_match(/"users"."guest" =/) { follow }
+    end
     assert_equal [ cinemas(:vue_leeds) ], users(:jo).followed_cinemas.to_a
-    assert_empty @counted
+    assert_empty events
   end
 
   test "unfollowing isn't counted" do
-    delete cinema_follow_path(cinemas(:vue_leeds))
-    assert_empty @counted
+    assert_empty(cache_events { delete cinema_follow_path(cinemas(:vue_leeds)) })
+  end
+
+  test "addresses are counted in memory, and the app's own cache gets nothing" do
+    # The test environment's cache keeps nothing and reports nothing, so note what it's asked to count.
+    app_cache = FollowsController.cache_store
+    counted_by_app = []
+    app_cache.define_singleton_method(:increment) do |key, *, **|
+      counted_by_app << key
+      nil
+    end
+    events = cache_events { follow }
+
+    assert_equal [ "ActiveSupport::Cache::MemoryStore" ], events.map { |event| event.payload[:store] }.uniq
+    assert_empty counted_by_app
+  ensure
+    app_cache.singleton_class.remove_method(:increment)
   end
 end
