@@ -91,6 +91,45 @@ class FilmDaysPageTest < ActionDispatch::IntegrationTest
     assert_select "[data-turbo-action]", count: 0
   end
 
+  test "a click on a day is watched, and so are its reply, a refusal, a failure and the panel closing" do
+    show(6, 1)
+    show(6, 2)
+
+    [ {}, @in_wall ].each do |headers|
+      open_days headers: headers
+      assert_select "[data-controller=film-days]", count: 1 do |elements|
+        assert_equal %w[turbo:before-fetch-response->film-days#replied turbo:fetch-request-error->film-days#errored
+                        turbo:frame-missing->film-days#missing turbo:frame-render->film-days#arrived
+                        film-wall:shut@document->film-days#abandon], elements.first["data-action"].split
+        assert_select "nav a[data-film-days-target=link][data-action='film-days#choose']", count: 2
+        assert_select "turbo-frame#film_#{@film.id}_day[data-film-days-target=frame][aria-live=polite]", count: 1
+      end
+    end
+  end
+
+  test "the times say which day they are, to be marked in the row" do
+    show(6, 1)
+    show(6, 3)
+    open_days
+    assert_equal [ "2027-06-01", "2027-06-03" ], css_select("nav[aria-label=Days] a").map { |link| link["data-day"] }
+
+    # Asked for a day that has run out.
+    open_days headers: { "Turbo-Frame" => "film_#{@film.id}_day" }, day: "2027-06-02"
+    assert_select "turbo-frame#film_#{@film.id}_day > [data-film-days-target=day][data-day='2027-06-01']", count: 1
+  end
+
+  test "holds one message for a day that can't be loaded, not shown until needed" do
+    show(6, 1)
+    show(6, 2)
+    open_days
+
+    assert_select "[data-controller=film-days] > template[data-film-days-target=problem]", count: 1 do
+      assert_select "p[role=alert]", /\ACouldn't load that day\.\s+Try again\.\z/
+      assert_select "button[type=button][data-action='film-days#retry']", "Try again"
+    end
+    assert_select "[aria-busy]", count: 0
+  end
+
   test "gives the day asked for" do
     show(6, 1)
     show(6, 2, 20)

@@ -578,6 +578,11 @@ input:is([type="search"], [type="number"], [type="email"], [type="password"]) {
   gap: 16px;
 }
 
+/* Another day's times are on their way. */
+.film-day[aria-busy="true"] {
+  opacity: 0.4;
+}
+
 .film-times .film-day__name {
   font-size: 1.25rem;
 }

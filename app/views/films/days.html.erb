@@ -10,7 +10,7 @@
         <% end %>
       </div>
 
-      <div class="film-times__cinemas">
+      <div class="film-times__cinemas" data-controller="film-days" data-action="turbo:before-fetch-response->film-days#replied turbo:fetch-request-error->film-days#errored turbo:frame-missing->film-days#missing turbo:frame-render->film-days#arrived film-wall:shut@document->film-days#abandon">
         <% if @days.many? %>
           <nav class="days" aria-label="Days">
             <ul data-controller="current-in-view">
@@ -22,16 +22,20 @@
                 <%# The first gives its month too, as nothing before it says which. %>
                 <li><%= link_to day_label(day, after_gap: after_gap || index.zero?), days_film_path(@film, day: day, only: only_param(@only)),
                                 class: "days__day", aria: { current: ("true" if day == @day) },
-                                data: { turbo_frame: day_frame, turbo_action: ("replace" unless turbo_frame_request?), turbo_prefetch: false } %></li>
+                                data: { film_days_target: "link", action: "film-days#choose", day: day.iso8601,
+                                        turbo_frame: day_frame, turbo_action: ("replace" unless turbo_frame_request?), turbo_prefetch: false } %></li>
               <% end %>
             </ul>
           </nav>
+          <template data-film-days-target="problem">
+            <p class="film-panel__problem" role="alert">Couldn't load that day. <button type="button" data-action="film-days#retry">Try again</button>.</p>
+          </template>
         <% end %>
 
         <%# Holds only what changes with the day. A reply for it can't tell which page it's
             for, so its headings are the same on both. %>
-        <%= turbo_frame_tag day_frame, target: "_top" do %>
-          <div class="film-day">
+        <%= turbo_frame_tag day_frame, target: "_top", aria: { live: "polite" }, data: { film_days_target: "frame" } do %>
+          <div class="film-day" data-film-days-target="day" data-day="<%= @day %>">
             <% if @showings.empty? %>
               <p class="film-times__empty">No more showings.</p>
             <% else %>

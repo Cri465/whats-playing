@@ -163,7 +163,8 @@ export default class extends Controller {
     this.refused = true
     this.stopWatching()
     const { response, visit } = event.detail
-    if (event.target !== this.chosen) return
+    // The film's own days load in a frame inside its one.
+    if (!this.chosen?.contains(event.target)) return
 
     this.shut()
     visit(response)
@@ -200,6 +201,7 @@ export default class extends Controller {
     link.setAttribute("aria-expanded", "false")
     link.removeAttribute("aria-busy")
     this.chosen = null
+    this.dispatch("shut")
   }
 
   // Turbo keeps a copy of the page for going back to, which should have nothing
