@@ -264,7 +264,8 @@ class FilmsPageTest < ActionDispatch::IntegrationTest
   test "when only the filters match nothing it names them, and offers to clear them or see the next day" do
     show(@alien) # a wide release; Vertigo's fixture one is a re-release
     { "premium" => "Premium screens", "subtitled" => "Subtitled", "audio_described" => "Audio described",
-      "re_release" => "Re-releases", "premium,subtitled" => "Premium screens and Subtitled" }.each do |only, words|
+      "re_release" => "Re-releases", "premium,subtitled" => "Premium screens and Subtitled",
+      "premium,subtitled,re_release" => "Premium screens, Subtitled and Re-releases" }.each do |only, words|
       open_wall only: only
       assert_select ".wall-page__empty", /\A\s*Nothing at your cinemas today matches #{words}\./
       assert_select ".wall-page__empty a[href=?]", "/", "Clear filters"

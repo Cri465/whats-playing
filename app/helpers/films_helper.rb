@@ -5,10 +5,6 @@ module FilmsHelper
   FILTER_LABELS = { "premium" => "Premium screens", "subtitled" => "Subtitled", "audio_described" => "Audio described",
                     "re_release" => "Re-releases" }.freeze
 
-  # Said after the day the times are for.
-  FILTER_NOTES = { "premium" => "premium screens", "subtitled" => "subtitled", "audio_described" => "audio described",
-                   "re_release" => "re-releases" }.freeze
-
   # What a film's tile and times are coloured. White on each is at least 4.5:1.
   TILE_COLOURS = %w[#1f3d36 #7a2e12 #8a5a00 #a3262a #1d5c3a #3b2a6b #26282c #5a1f3d #125a73 #4a3b18 #2a4d8f #0f5f58 #4d5a14 #5c3a24].freeze
 
@@ -68,7 +64,7 @@ module FilmsHelper
     today = day == Date.current
     at = "at your cinemas"
     at += " #{"on " unless today}#{day_phrase(day)}" if day
-    return "Nothing #{at} matches #{FILTER_LABELS.values_at(*only).to_sentence}." if only.any?
+    return "Nothing #{at} matches #{filter_names(only)}." if only.any?
 
     "#{today ? "Nothing more" : "Nothing"} is showing #{at}."
   end
@@ -84,9 +80,12 @@ module FilmsHelper
   private
 
   def with_filter_notes(text, only)
-    notes = "#{FILTER_NOTES.values_at(*only).to_sentence} only" if only.any?
+    notes = "#{filter_names(only).downcase} only" if only.any?
     [ text, notes ].compact.join(", ")
   end
+
+  # As "a, b and c".
+  def filter_names(only) = FILTER_LABELS.values_at(*only).to_sentence(last_word_connector: " and ")
 
   def audio_described_label
     safe_join([ tag.span("AD", aria: { hidden: true }), tag.span(format_name("audio described"), class: "visually-hidden") ])
