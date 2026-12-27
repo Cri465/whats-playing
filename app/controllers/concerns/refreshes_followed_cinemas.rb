@@ -1,12 +1,12 @@
-# Once per visit (30 minutes), queues refreshes for the signed-in user's stale followed
-# cinemas: the most recently followed few urgently, the rest in the background.
+# Once per visit (30 minutes), queues refreshes for the viewer's stale followed cinemas:
+# the most recently followed few urgently, the rest in the background.
 module RefreshesFollowedCinemas
   extend ActiveSupport::Concern
 
   VISIT_LENGTH = 30.minutes
 
   included do
-    before_action :refresh_followed_cinemas, if: :user_signed_in?
+    before_action :refresh_followed_cinemas, if: :viewer
   end
 
   private
@@ -15,7 +15,8 @@ module RefreshesFollowedCinemas
     refreshed_at = session[:refreshed_at]
     return if refreshed_at && Time.zone.at(refreshed_at) > VISIT_LENGTH.ago
 
-    current_user.refresh_stale_cinemas
+    remember_visit(viewer) if viewer.guest?
+    viewer.refresh_stale_cinemas
     session[:refreshed_at] = Time.current.to_i
   rescue StandardError => error
     Rails.logger.error("Refreshing followed cinemas failed: #{error.class}: #{error.message}")

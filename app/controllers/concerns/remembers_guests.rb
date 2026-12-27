@@ -21,6 +21,12 @@ module RemembersGuests
     cookies.signed[:guest] = { value: guest.id, expires: User::GUEST_KEPT, httponly: true, same_site: :lax, secure: request.ssl? }
   end
 
+  # Keeps the guest and their cookie for another 90 days.
+  def remember_visit(guest)
+    guest.touch(:last_visited_at)
+    remember_guest(guest)
+  end
+
   # The viewer's, newest follow first.
   def followed_cinemas = viewer&.followed_cinemas || Cinema.none
 end

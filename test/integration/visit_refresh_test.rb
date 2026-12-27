@@ -58,16 +58,66 @@ class VisitRefreshTest < ActionDispatch::IntegrationTest
     assert_empty refresh_jobs
   end
 
+  # Someone without an account, back after longer than a visit, with a stale cinema.
+  def return_as_guest(after:)
+    post cinema_follow_path(cinemas(:vue_leeds))
+    get "/cinemas"
+    clear_enqueued_jobs
+    Cinema.update_all(refresh_attempted_at: nil)
+    travel after
+    User.guests.order(:created_at).last
+  end
+
+  def guest_cookie_set = Array(response.headers["Set-Cookie"]).flat_map(&:lines).find { |line| line.start_with?("guest=") }
+
+  test "a guest's visit queues their stale cinemas, and keeps them and their cookie for another 90 days" do
+    freeze_time
+    guest = return_as_guest(after: 80.days)
+    get "/cinemas"
+    assert_equal [ cinemas(:vue_leeds).id ], refresh_jobs.map { |job| cinema_id(job) }
+    assert_equal Time.current, guest.reload.last_visited_at
+    assert_includes guest_cookie_set, "expires=#{90.days.from_now.httpdate}"
+
+    travel 80.days # longer than the first cookie lasted
+    get "/cinemas"
+    assert_select "[data-followed]", count: 1
+  end
+
+  test "later loads in a guest's visit queue nothing and write nothing" do
+    freeze_time
+    guest = return_as_guest(after: 29.minutes)
+    assert_no_changes(-> { guest.reload.last_visited_at }) { get "/cinemas" }
+    assert_empty refresh_jobs
+    assert_nil guest_cookie_set
+  end
+
+  test "a guest's visit is remembered even when queueing fails" do
+    freeze_time
+    guest = return_as_guest(after: 80.days)
+    queueing_fails { get "/cinemas" }
+    assert_response :success
+    assert_equal Time.current, guest.reload.last_visited_at
+  end
+
+  test "an account's visit sets no guest cookie" do
+    sign_in @user
+    get "/cinemas"
+    assert_nil guest_cookie_set
+    assert_nil @user.reload.last_visited_at
+  end
+
   test "a failure is logged and the page still renders, trying again next load" do
     sign_in @user
+    queueing_fails { get "/" }
+    assert_response :success
+    assert_nil session[:refreshed_at]
+  end
+
+  def queueing_fails
     original = Showings::QueueRefresh.method(:call)
     Showings::QueueRefresh.define_singleton_method(:call) { |*, **| raise "boom" }
-    begin
-      get "/"
-      assert_response :success
-      assert_nil session[:refreshed_at]
-    ensure
-      Showings::QueueRefresh.define_singleton_method(:call, original)
-    end
+    yield
+  ensure
+    Showings::QueueRefresh.define_singleton_method(:call, original)
   end
 end
