@@ -15,15 +15,20 @@ class LayoutTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "signed out, there's only the name and signing in" do
-    [ "/users/sign_in", "/users/sign_up", "/users/password/new" ].each do |path|
+  test "signed out, every page has the name, the films, finding cinemas, signing in and signing up" do
+    check = ->(path) do
       get path
       assert_response :success, path
       assert_select "header.site-header a.site-header__name[href='/']", "What's Playing"
-      assert_select "header nav a", { count: 1, text: "Sign in" }, path
-      assert_select "header nav a[href='/users/sign_in']"
+      assert_equal [ [ "Films", "/" ], [ "Find cinemas", "/cinemas" ], [ "Sign in", "/users/sign_in" ], [ "Sign up", "/users/sign_up" ] ],
+                   css_select("header nav a").map { |link| [ link.text, link["href"] ] }, path
       assert_select "header button", count: 0
     end
+    [ "/", "/films/#{films(:vertigo).id}", "/cinemas", "/users/sign_in", "/users/sign_up", "/users/password/new" ].each(&check)
+
+    # A guest too.
+    post cinema_follow_path(cinemas(:odeon_hull))
+    [ "/", "/cinemas" ].each(&check)
   end
 
   test "Sign out signs you out with a DELETE" do

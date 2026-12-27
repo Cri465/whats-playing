@@ -28,12 +28,13 @@
     <header class="site-header">
       <%= link_to "What's Playing", root_path, class: "site-header__name" %>
       <nav class="site-header__links" aria-label="Site">
+        <%= link_to "Films", root_path %>
+        <%= link_to "Find cinemas", cinemas_path %>
         <% if user_signed_in? %>
-          <%= link_to "Films", root_path %>
-          <%= link_to "Find cinemas", cinemas_path %>
           <%= button_to "Sign out", destroy_user_session_path, method: :delete %>
         <% else %>
           <%= link_to "Sign in", new_user_session_path %>
+          <%= link_to "Sign up", new_user_registration_path %>
         <% end %>
       </nav>
     </header>
