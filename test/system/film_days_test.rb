@@ -24,6 +24,19 @@ class FilmDaysTest < ApplicationSystemTestCase
     assert_day "Today"
   end
 
+  # Opens the film's own page. Nothing on it shows when its JavaScript has started, and
+  # until then Turbo handles a click by itself.
+  def open_own_page
+    visit days_film_path(film)
+    page.document.synchronize do
+      started = evaluate_script(<<~JS)
+        !!window.Stimulus?.getControllerForElementAndIdentifier(document.querySelector("[data-controller=film-days]"), "film-days")
+      JS
+      raise Capybara::ExpectationNotMet, "The film's days haven't started" unless started
+    end
+    assert_day "Today"
+  end
+
   def assert_marked(day)
     within "nav[aria-label=Days]" do
       assert_selector "a[aria-current=true]", count: 1
@@ -157,5 +170,56 @@ class FilmDaysTest < ApplicationSystemTestCase
     click_link "Sat 5 Jun"
 
     assert_day "Sat 5 Jun"
+  end
+
+  test "on the film's own page the day picked goes in the address, so reloading keeps it" do
+    open_own_page
+    click_link "Wed 2"
+    assert_day "Wed 2"
+    assert_current_path path_for("2027-06-02")
+
+    page.refresh
+    assert_day "Wed 2"
+    assert_current_path path_for("2027-06-02")
+  end
+
+  test "going from the film's own page to All films and back keeps the day picked" do
+    open_own_page
+    click_link "Wed 2"
+    assert_day "Wed 2"
+    assert_current_path path_for("2027-06-02")
+
+    click_link "All films"
+    assert_selector "h1", text: "All films"
+    # So what comes back can only be Turbo's copy of the page, kept for this address.
+    Replies.fail(path_for("2027-06-02"))
+    page.go_back
+    assert_selector "h1", text: "Vertigo"
+    assert_no_selector "html[data-turbo-preview]"
+    assert_day "Wed 2"
+    assert_current_path path_for("2027-06-02")
+  end
+
+  test "after picking a day and scrolling down, the next page opens at the top" do
+    # Enough for both pages to be long.
+    12.times { |number| show Film.create!(title: "Film #{number}", year: 2000), 6, 1 }
+    100.times { |number| show film, 6, 2, 20, screen_name: "Screen #{number}" }
+    use_phone_screen
+    open_own_page
+    click_link "Wed 2"
+    assert_day "Wed 2"
+    assert_current_path path_for("2027-06-02")
+
+    execute_script "scrollTo(0, 600)"
+    assert_equal 600, evaluate_script("scrollY")
+    # By script, as the browser driver would scroll up to the link before clicking it.
+    find_link("All films").execute_script("this.click()")
+    assert_selector "h1", text: "All films"
+    assert_operator evaluate_script("document.documentElement.scrollHeight - innerHeight"), :>, 600
+    # Turbo shows the page, then scrolls it, so this waits.
+    page.document.synchronize do
+      scrolled = evaluate_script("scrollY")
+      raise Capybara::ExpectationNotMet, "The page is scrolled down by #{scrolled}" unless scrolled.zero?
+    end
   end
 end
