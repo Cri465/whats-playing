@@ -111,6 +111,7 @@ What they show:
   `/films/:id` on By day, for that day's times, and `/films/:id/days` on All films.
   Once the page has loaded, the times for posters on screen are fetched before any
   click, two at a time, unless the browser asks to save data.
+  If a clicked poster's times fail to load, its row says so and offers "Try again".
 
 **A film's days.** `/films/:id/days` has a row of only the days the film is on, up to
 a year ahead, then the times on one of them: `?day=` if the film is on that day, or

@@ -156,13 +156,15 @@ export default class extends Controller {
   }
 
   // The reply was a page without a film's times, such as the sign-in page or an
-  // error. Only a click may lead to it. Others would likely get the same, so
-  // nothing more is loaded ahead.
+  // error. Only a click may lead to it, and never to an error, which finish() says
+  // instead. Others would likely get the same, so nothing more is loaded ahead.
   missing(event) {
     event.preventDefault()
     this.refused = true
     this.stopWatching()
     const { response, visit } = event.detail
+    if (!response.ok) return
+
     // The film's own days load in a frame inside its one.
     if (!this.chosen?.contains(event.target)) return
 

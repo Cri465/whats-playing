@@ -103,20 +103,39 @@ class FilmWallLoadingTest < ApplicationSystemTestCase
     assert_no_text "Couldn't load the times."
   end
 
-  test "clicking a poster whose times fail leads to the error page" do
+  test "times that fail say so, and Try again opens them" do
     open_held_wall
+    # Not asked for before the click, so it's the click's own request that fails.
     third = posters(4)[2]
     title, path = third.text, path_of(third)
     Replies.fail(path)
-    # Nothing but the click asks for the page it leads to.
-    assert_current_path root_path
-    assert_not_includes asked_for, path
-
     third.click
-    # A plain link would lead to the same page, but not mark the poster as waiting.
-    assert_selector "a[aria-busy=true]", text: title
     Replies.release
-    assert_text "500 Internal Server Error"
-    assert_current_path path
+
+    assert_text "Couldn't load the times."
+    assert_current_path root_path
+    assert_selector "a[aria-expanded=true]", text: title
+
+    Replies.clear(path)
+    click_button "Try again"
+    assert_open title
+    assert_no_text "Couldn't load the times."
+  end
+
+  test "times that fail before a click say nothing, and load when clicked" do
+    Replies.hold(%r{\A/films/})
+    Replies.fail(%r{\A/films/})
+    visit root_path
+    title, paths = posters(4).first.text, posters(4).first(2).map { |poster| path_of(poster) }
+    paths.each { |path| wait_until_asked_for path }
+    Replies.release
+    # The wall takes a failed frame's address away as it picks what to load next.
+    assert_no_selector "turbo-frame[src]:empty", visible: :all
+    assert_equal paths.sort, asked_for.sort
+    assert_no_text "Couldn't load the times."
+
+    Replies.clear(%r{\A/films/})
+    click_link title
+    assert_open title
   end
 end
