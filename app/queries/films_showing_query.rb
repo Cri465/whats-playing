@@ -1,4 +1,5 @@
-# The films on at some cinemas on one London day, among showings not yet started.
+# The films on at some cinemas on one London day, or with no day on any, among
+# showings not yet started.
 class FilmsShowingQuery
   FILTERS = %w[premium subtitled audio_described re_release].freeze
 
@@ -43,6 +44,8 @@ class FilmsShowingQuery
   private
 
   def on_the_day
+    return matching unless @day
+
     matching.where(starts_at: @day.in_time_zone...(@day + 1).in_time_zone)
   end
 

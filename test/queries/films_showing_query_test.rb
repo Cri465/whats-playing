@@ -183,6 +183,18 @@ class FilmsShowingQueryTest < ActiveSupport::TestCase
     assert_equal 2, before
   end
 
+  test "with no day, films covers every day still to come, each film once" do
+    at = ->(month, day, hour) { Time.zone.local(2027, month, day, hour) }
+    show(@vertigo, at: NOW - 1.minute)
+    show(@alien, at: at.(3, 1, 18))
+    show(@hamlet, at: at.(9, 4, 20))
+    show(@hamlet, at: at.(3, 9, 18), premium_screen: true)
+
+    assert_equal [ [ @hamlet, at.(3, 9, 18) ], [ @alien, at.(3, 1, 18) ] ], query(day: nil).films.map(&:to_h).map(&:values)
+    assert_equal [ @hamlet ], listed(day: nil, only: [ "premium" ])
+    assert_empty listed(day: nil, cinemas: Cinema.none)
+  end
+
   test "times gives one film's showings by cinema, cinemas by name and showings by time" do
     preview = @alien.releases.create!(kind: "preview", starts_on: DAY)
     late = show(cinema: @hull, at: Time.zone.local(2027, 3, 2, 20))
