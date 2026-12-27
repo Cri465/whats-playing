@@ -79,6 +79,25 @@ class FilmWallOpenTest < ApplicationSystemTestCase
     assert_nothing_open
   end
 
+  test "going to another page and back shows the wall with nothing open" do
+    open_wall
+    click_link "Vertigo"
+    assert_open "Vertigo", "19:00"
+
+    click_link "Find cinemas"
+    assert_selector "h1", text: "Find cinemas"
+    # So what comes back can only be Turbo's copy of the wall, not a new one.
+    Replies.fail("/")
+    page.go_back
+
+    assert_selector "h1", text: "What's on today"
+    # A poster in Turbo's preview of a page is a plain link.
+    assert_no_selector "html[data-turbo-preview]"
+    assert_nothing_open
+    click_link "Vertigo"
+    assert_open "Vertigo", "19:00"
+  end
+
   test "on a phone, the row a poster opens is scrolled into view" do
     # A headless window can't be made this narrow.
     page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: 390, height: 844, deviceScaleFactor: 1, mobile: false)
