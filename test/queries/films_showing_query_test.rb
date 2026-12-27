@@ -281,6 +281,17 @@ class FilmsShowingQueryTest < ActiveSupport::TestCase
     assert_equal 3, query(only: [ "nonsense" ]).days.size
   end
 
+  test "days keeps to one film when given one, whichever its release, and to the filter" do
+    preview = @alien.releases.create!(kind: "preview", starts_on: DAY)
+    show(at: Time.zone.local(2027, 3, 4, 18), formats: [ "subtitled" ])
+    Showing.create!(release: preview, cinema: @hull, starts_at: Time.zone.local(2027, 3, 2, 18))
+    show(@hamlet, at: Time.zone.local(2027, 3, 3, 18), formats: [ "subtitled" ])
+
+    assert_equal [ Date.new(2027, 3, 2), Date.new(2027, 3, 4) ], query.days(@alien)
+    assert_equal [ Date.new(2027, 3, 4) ], query(only: [ "subtitled" ]).days(@alien)
+    assert_empty query.days(@vertigo)
+  end
+
   test "days takes one query, however many showings there are" do
     show
     before = queries { query.days }
@@ -288,5 +299,6 @@ class FilmsShowingQueryTest < ActiveSupport::TestCase
 
     assert_equal before, queries { query.days }
     assert_equal 1, before
+    assert_equal 1, queries { query.days(@alien) }
   end
 end

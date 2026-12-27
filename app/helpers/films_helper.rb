@@ -36,10 +36,10 @@ module FilmsHelper
   def day_phrase(day) = day == Date.current ? "today" : day.strftime("%A %-d %B")
 
   # What a film's times cover: the day, and any filters.
-  def times_heading(day, only)
-    notes = "#{FILTER_NOTES.values_at(*only).to_sentence} only" if only.any?
-    [ "Times for #{day_phrase(day)}", notes ].compact.join(", ")
-  end
+  def times_heading(day, only) = with_filter_notes("Times for #{day_phrase(day)}", only)
+
+  # The same where the day stands alone: "Today" or "Wednesday 2 June".
+  def day_heading(day, only) = with_filter_notes(day_phrase(day).upcase_first, only)
 
   # A square in the day row. The month is added on the 1st and after a gap.
   def day_label(day, after_gap:)
@@ -77,6 +77,11 @@ module FilmsHelper
   end
 
   private
+
+  def with_filter_notes(text, only)
+    notes = "#{FILTER_NOTES.values_at(*only).to_sentence} only" if only.any?
+    [ text, notes ].compact.join(", ")
+  end
 
   def audio_described_label
     safe_join([ tag.span("AD", aria: { hidden: true }), tag.span(format_name("audio described"), class: "visually-hidden") ])

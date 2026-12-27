@@ -6,6 +6,7 @@ class FilmsController < ApplicationController
   DAYS_ALWAYS_SHOWN = 14
 
   before_action :authenticate_user!
+  before_action :leave_session_alone, only: %i[show days], if: :turbo_frame_request?
   before_action :read_choices
 
   def index
@@ -21,14 +22,26 @@ class FilmsController < ApplicationController
   # One film's times. The part inside its frame is what the wall loads, so a film
   # that has gone says so there rather than failing.
   def show
-    # The session lives in its cookie. A reply loading ahead that sent it again could
-    # arrive after signing out, and sign the person back in.
-    request.session_options[:skip] = true if turbo_frame_request?
     @film = Film.find_by(id: params[:id])
     @showings = @film ? films_showing.times(@film) : {}
   end
 
+  # The days one film is on, and the times on one of them: its first, unless another
+  # is asked for. A film that has gone says so in the frames, as in show.
+  def days
+    @film = Film.find_by(id: params[:id])
+    @days = @film ? films_showing.days(@film).select { |day| day <= @today + DAYS_AHEAD } : []
+    @day = @days.first unless @days.include?(@day)
+    @showings = @day ? films_showing.times(@film) : {}
+  end
+
   private
+
+  # The session lives in its cookie. A reply loading ahead that sent it again could
+  # arrive after signing out, and sign the person back in.
+  def leave_session_alone
+    request.session_options[:skip] = true
+  end
 
   def read_choices
     @today = Date.current

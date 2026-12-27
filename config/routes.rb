@@ -12,7 +12,9 @@ Rails.application.routes.draw do
 
   # Defines the root path route ("/")
   root "films#index"
-  resources :films, only: :show
+  resources :films, only: :show do
+    get :days, on: :member
+  end
   resources :places, only: :index
   resources :cinemas, only: :index do
     resource :follow, only: %i[create destroy]

@@ -1,0 +1,7 @@
+<%# A film's title, as a heading, and what it is. kinds is from ShowingsHelper#kind_badges. %>
+<%= content_tag heading, film.title, class: "film-times__title" %>
+<p class="film-times__details">
+  <% if film.certificate.present? %><span class="film-times__certificate"><%= film.certificate %></span><% end %>
+  <% if film.runtime_minutes %><span class="film-times__length"><%= film.runtime_minutes %> mins</span><% end %>
+  <%= render "kinds", kinds: kinds %>
+</p>

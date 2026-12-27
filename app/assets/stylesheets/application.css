@@ -501,7 +501,7 @@ input:is([type="search"], [type="number"], [type="email"], [type="password"]) {
   grid-column: 1 / -1;
 }
 
-.film-panel turbo-frame,
+.film-panel > turbo-frame,
 .film-panel .film-times {
   display: contents;
 }
@@ -562,7 +562,27 @@ input:is([type="search"], [type="number"], [type="email"], [type="password"]) {
   gap: 16px;
 }
 
-.film-times :is(h1, h2, h3, p) {
+/* The film's days, on its tile colour. */
+.film-times .days ul {
+  scrollbar-color: rgb(255 255 255 / 0.45) transparent;
+}
+
+.film-times .days__day[aria-current] {
+  background: #fff;
+}
+
+/* The chosen day. */
+.film-day {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.film-times .film-day__name {
+  font-size: 1.25rem;
+}
+
+.film-times :is(h1, h2, h3, h4, p) {
   margin: 0;
 }
 

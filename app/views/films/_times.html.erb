@@ -1,0 +1,29 @@
+<%# A film's showings by cinema, with each cinema's name as a heading. %>
+<% showings.each do |cinema, at_cinema| %>
+  <section class="film-times__cinema">
+    <%= content_tag heading, class: "film-times__name" do %>
+      <% if (url = safe_booking_url(cinema.listings_url)) %><%= link_to cinema.name, url, rel: "noopener noreferrer", data: { turbo_frame: "_top" } %><% else %><%= cinema.name %><% end %>
+    <% end %>
+    <ul class="film-times__list">
+      <% at_cinema.each do |showing| %>
+        <li class="showtime">
+          <% time = showing.starts_at.in_time_zone.strftime("%H:%M") %>
+          <% if (url = safe_booking_url(showing.booking_url)) %>
+            <%= link_to time, url, class: "showtime__time", rel: "noopener noreferrer", data: { turbo_frame: "_top" },
+                        aria: { label: booking_label(film, cinema, showing, time) } %>
+          <% else %>
+            <span class="showtime__time"><%= time %></span>
+          <% end %>
+          <% if showing.formats.any? %>
+            <%# A link's name has them already. %>
+            <%= tag.ul class: "labels", aria: { hidden: (true if url) } do %>
+              <% showing.formats.each do |format| %>
+                <li class="<%= label_class(format) %>"><%= format_label(format) %></li>
+              <% end %>
+            <% end %>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  </section>
+<% end %>

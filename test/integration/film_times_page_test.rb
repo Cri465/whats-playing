@@ -204,7 +204,7 @@ class FilmTimesPageTest < ActionDispatch::IntegrationTest
     assert_select ".showtime__time" do |times|
       assert_equal [ "20:00" ], times.map(&:text)
     end
-    assert_select "a.film-times-page__back[href='/?day=2027-06-02&only=subtitled']"
+    assert_select "a.film-times-page__back[href='/?day=2027-06-02&only=subtitled']", text: "By day"
   end
 
   test "several filters keep only the times that match them all, and the link back keeps them" do
