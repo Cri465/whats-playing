@@ -153,4 +153,25 @@ class GuestsTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_select "[data-flash=alert]", "You can follow up to 30 cinemas without an account. Sign up to follow more."
   end
+
+  test "a guest following something is told where it's saved, and can sign up" do
+    follow cinemas(:vue_leeds)
+    get "/cinemas"
+    assert_select "[data-guest-note]", "Saved in this browser only. Sign up to keep them." do
+      assert_select "a[href='/users/sign_up']", "Sign up"
+    end
+
+    delete cinema_follow_path(cinemas(:vue_leeds))
+    get "/cinemas"
+    assert_select "[data-guest-note]", count: 0
+  end
+
+  test "visitors and accounts aren't told to sign up" do
+    get "/cinemas"
+    assert_select "[data-guest-note]", count: 0
+    sign_in users(:sam)
+    get "/cinemas"
+    assert_equal [ "ODEON Hull" ], followed
+    assert_select "[data-guest-note]", count: 0
+  end
 end

@@ -7,6 +7,9 @@
 
 <% if @followed.any? %>
   <h2>Your cinemas</h2>
+  <% if viewer.guest? %>
+    <p data-guest-note>Saved in this browser only. <%= link_to "Sign up", new_user_registration_path %> to keep them.</p>
+  <% end %>
   <ul class="followed">
     <% @followed.each do |cinema| %>
       <li data-followed>
