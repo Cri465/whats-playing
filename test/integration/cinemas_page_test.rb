@@ -149,6 +149,32 @@ class CinemasPageTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "your cinemas are listed by name, each with a way to unfollow it, without searching" do
+    get "/cinemas"
+    assert_select "[data-followed]", count: 0
+    assert_select "h2", text: "Your cinemas", count: 0
+
+    closed = cinemas(:odeon_hull)
+    [ cinemas(:vue_leeds), closed ].each { |cinema| @user.follow(cinema) }
+    closed.update!(active: false)
+    get "/cinemas"
+    assert_select "h2", text: "Your cinemas"
+    assert_equal [ "ODEON Hull", "Vue Leeds" ], css_select("[data-followed] [data-name]").map(&:text)
+    assert_equal [ "Unfollow ODEON Hull", "Unfollow Vue Leeds" ], css_select("[data-followed] button").map { _1["aria-label"] }
+
+    delete cinema_follow_path(closed), headers: { "Referer" => "http://www.example.com/cinemas" }
+    follow_redirect!
+    assert_equal [ "Vue Leeds" ], css_select("[data-followed] [data-name]").map(&:text)
+    assert_empty listed
+  end
+
+  test "your cinemas are still listed when a search fails" do
+    @user.follow(cinemas(:vue_leeds))
+    get "/cinemas?lat=999&lng=0"
+    assert_select "[data-message]"
+    assert_select "[data-followed]", count: 1
+  end
+
   test "the page and the listings link to each other, and the data is credited" do
     get "/cinemas"
     assert_select "a[href='/']", "What's on at your cinemas"

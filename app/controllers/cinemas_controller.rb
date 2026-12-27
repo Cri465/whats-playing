@@ -4,13 +4,13 @@ class CinemasController < ApplicationController
   before_action :authenticate_user!
 
   def index
+    @followed = current_user.followed_cinemas.reorder(:name, :id).to_a
     @text = text_param(:q)
     @radius = NearbyCinemasQuery.radius(params[:radius])
     found = locate
     @location = found.best
     @others = found.others
     @cinemas = NearbyCinemasQuery.new(latitude: @location.latitude, longitude: @location.longitude, radius: @radius).results if @location
-    @followed_ids = current_user.followed_cinemas.ids
     @message = message
   rescue Postcodes::Error => error
     Rails.logger.error("Postcode lookup failed: #{error.message}")

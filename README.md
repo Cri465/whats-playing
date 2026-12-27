@@ -257,7 +257,8 @@ curl-impersonate.
 
 ## Finding and following cinemas
 
-`/cinemas` finds cinemas around a location, and `/` shows what's on at the ones
+`/cinemas` lists the cinemas you follow, each with a way to unfollow it, and finds
+others around a location, and `/` shows what's on at the ones
 you follow. Following is the only choice a user makes about a cinema.
 
 A location comes from the search box, the browser, or a click on the map:

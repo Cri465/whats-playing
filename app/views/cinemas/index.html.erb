@@ -5,6 +5,19 @@
 
 <p><%= link_to "What's on at your cinemas", root_path %></p>
 
+<% if @followed.any? %>
+  <h2>Your cinemas</h2>
+  <ul class="followed">
+    <% @followed.each do |cinema| %>
+      <li data-followed>
+        <span data-name><%= cinema.name %></span>
+        <%= button_to "Unfollow", cinema_follow_path(cinema), method: :delete, aria: { label: "Unfollow #{cinema.name}" } %>
+      </li>
+    <% end %>
+  </ul>
+  <h2>Find more</h2>
+<% end %>
+
 <%= form_with url: cinemas_path, method: :get, data: { controller: "location", action: "map:pick->location#pick suggestions:pick->location#pick" } do |form| %>
   <%= form.label :q, "Search for location" %>
   <%# Submit is captured, because Turbo stops it before it gets to the window. %>
@@ -49,7 +62,7 @@
       <li data-cinema>
         <span data-name><%= cinema.name %></span>
         <%= number_with_precision(cinema.distance_miles, precision: 1) %> mi
-        <% if @followed_ids.include?(cinema.id) %>
+        <% if @followed.include?(cinema) %>
           <%= button_to "Unfollow", cinema_follow_path(cinema), method: :delete %>
         <% else %>
           <%= button_to "Follow", cinema_follow_path(cinema), class: "button--main" %>
