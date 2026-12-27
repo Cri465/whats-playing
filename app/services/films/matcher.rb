@@ -4,7 +4,7 @@ module Films
   # Order: a film holding one of the listing's ids; this chain's alias for the raw
   # title; an exact normalized title (and year); a close title; and last, when the
   # listing carries film data, a new film from it. The outcome is saved as the
-  # chain's alias, and the listing's ids are attached to the film found.
+  # chain's alias, with the listing's poster, and its ids are attached to the film found.
   class Matcher
     Result = Data.define(:film, :normalized, :film_alias)
 
@@ -21,7 +21,11 @@ module Films
       @film_data = film_data
     end
 
-    def call
+    def call = match.tap { |result| save_poster(result.film_alias) }
+
+    private
+
+    def match
       normalized = TitleNormalizer.call(@raw_title)
       return Result.new(film: nil, normalized: normalized, film_alias: nil) if normalized.title.empty?
 
@@ -42,7 +46,10 @@ module Films
       Result.new(film: film, normalized: normalized, film_alias: record(film_alias, film, confidence))
     end
 
-    private
+    # The listing's poster, kept with the chain's title. A listing without one leaves what's there.
+    def save_poster(film_alias)
+      film_alias.update!(poster_url: @film_data.poster_url) if film_alias && @film_data&.poster_url.present?
+    end
 
     # The film holding one of the listing's ids, checked in the listing's own order: the scraper puts the chain's own id first, as the most specific.
     def find_by_identifiers

@@ -7,6 +7,13 @@ class FilmAliasTest < ActiveSupport::TestCase
     assert_includes film_alias.errors[:raw_title], "can't be blank"
   end
 
+  test "only https poster addresses are kept" do
+    assert_equal "https://a.test/p.jpg?rev=1", FilmAlias.new(poster_url: " https://a.test/p.jpg?rev=1 ").poster_url
+    [ "http://a.test/p.jpg", "javascript:alert(1)", "/p.jpg", "https://", "not a url", "" ].each do |url|
+      assert_nil FilmAlias.new(poster_url: url).poster_url, url
+    end
+  end
+
   test "chain and film are optional" do
     assert FilmAlias.new(raw_title: "Vertigo").valid?
   end

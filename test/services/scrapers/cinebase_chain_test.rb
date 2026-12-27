@@ -3,7 +3,7 @@ require "test_helper"
 class ScrapersCinebaseChainTest < ActiveSupport::TestCase
   Perf = Struct.new(:cinema_id, :title, :film_name, :film_year, :starting_at, :film_starting_at, :screen_name,
                     :booking_url, :showtime_id, :dimension, :variant, :film_id, :moviexchange_id,
-                    :release_date, :runtime_minutes, :certificate, :synopsis, :premium_screen?, keyword_init: true)
+                    :release_date, :runtime_minutes, :certificate, :synopsis, :poster_url, :premium_screen?, keyword_init: true)
 
   class FakePerformances
     attr_reader :calls
@@ -46,7 +46,7 @@ class ScrapersCinebaseChainTest < ActiveSupport::TestCase
                screen_name: "Screen 3", booking_url: "https://www.odeon.co.uk/book/1", showtime_id: "1",
                dimension: "2d", variant: [], film_id: "HO1", moviexchange_id: "mx-1",
                release_date: Date.new(2026, 12, 18), runtime_minutes: 150, certificate: "12A",
-               synopsis: "Green.", premium_screen?: false }.merge(attrs))
+               synopsis: "Green.", poster_url: "https://odeon.test/HO1", premium_screen?: false }.merge(attrs))
   end
 
   def scraper(rows = {}, error: nil, chain: @chain, gem: @gem)
@@ -81,7 +81,7 @@ class ScrapersCinebaseChainTest < ActiveSupport::TestCase
     assert_equal "1", data.external_id
     assert_equal [ "IMAX", "iSense", "3D" ], data.formats
     assert_equal Scrapers::FilmData.new(title: "Wicked: For Good", year: 2025, release_date: Date.new(2026, 12, 18),
-                                        runtime_minutes: 150, certificate: "12A", synopsis: "Green.",
+                                        runtime_minutes: 150, certificate: "12A", synopsis: "Green.", poster_url: "https://odeon.test/HO1",
                                         identifiers: { "odeon" => "HO1", "moviexchange" => "mx-1" }), data.film
   end
 

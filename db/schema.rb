@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_215721) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_180000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -55,6 +55,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_215721) do
     t.float "confidence", default: 0.0, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "poster_url"
     t.index ["film_id"], name: "index_film_aliases_on_film_id"
     t.index ["raw_title"], name: "index_film_aliases_on_raw_title_without_chain", unique: true, where: "(source_chain_id IS NULL)"
     t.index ["source_chain_id", "raw_title"], name: "index_film_aliases_on_source_chain_id_and_raw_title", unique: true

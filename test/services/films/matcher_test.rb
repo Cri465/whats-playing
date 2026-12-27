@@ -15,6 +15,25 @@ class Films::MatcherTest < ActiveSupport::TestCase
     assert_equal film, match("Dune (2021)").film
   end
 
+  test "keeps the chain's poster with its title for the film" do
+    result = match("Vertigo", film_data: film_data(title: "Vertigo", poster_url: "https://odeon.test/1.jpg"))
+    assert_equal "https://odeon.test/1.jpg", result.film_alias.reload.poster_url
+  end
+
+  test "a poster is updated for a title already known, and kept when the listing has none" do
+    match("Vertigo")
+    match("Vertigo", film_data: film_data(title: "Vertigo", poster_url: "https://odeon.test/2.jpg"))
+    assert_equal "https://odeon.test/2.jpg", FilmAlias.find_by!(raw_title: "Vertigo").poster_url
+    match("Vertigo", film_data: film_data(title: "Vertigo"))
+    assert_equal "https://odeon.test/2.jpg", FilmAlias.find_by!(raw_title: "Vertigo").poster_url
+  end
+
+  test "an unusable poster address is ignored" do
+    result = match("Vertigo", film_data: film_data(title: "Vertigo", poster_url: "javascript:alert(1)"))
+    assert_equal films(:vertigo), result.film
+    assert_nil result.film_alias.reload.poster_url
+  end
+
   test "matches the title alone when one film has it" do
     film = films(:vertigo)
     assert_equal film, match("VERTIGO").film

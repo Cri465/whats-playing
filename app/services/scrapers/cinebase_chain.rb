@@ -78,6 +78,7 @@ module Scrapers
         runtime_minutes: performance.runtime_minutes,
         certificate: performance.certificate,
         synopsis: performance.synopsis,
+        poster_url: performance.poster_url,
         identifiers: { @gem.film_scheme => performance.film_id, "moviexchange" => performance.moviexchange_id }.compact
       )
     end
