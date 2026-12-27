@@ -138,6 +138,7 @@ class FilmsShowingQueryTest < ActiveSupport::TestCase
     again = @alien.releases.create!(kind: "re_release", starts_on: DAY)
     Showing.create!(release: wide, cinema: @hull, starts_at: Time.zone.local(2027, 3, 2, 10))
     Showing.create!(release: wide, cinema: @hull, starts_at: Time.zone.local(2027, 3, 3, 10))
+    Showing.create!(release: wide, cinema: @hull, starts_at: Time.zone.local(2027, 3, 2, 12), premium_screen: true)
     old = Showing.create!(release: again, cinema: @hull, starts_at: Time.zone.local(2027, 3, 2, 18))
     chosen = query(only: [ "re_release" ])
 

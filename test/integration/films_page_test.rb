@@ -280,6 +280,7 @@ class FilmsPageTest < ActionDispatch::IntegrationTest
   test "with no filters there are none to clear" do
     open_wall
 
+    assert_select ".wall-page__empty", /Nothing more is showing at your cinemas today\./
     assert_select ".wall-page__empty a", text: "Clear filters", count: 0
   end
 
