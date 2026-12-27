@@ -48,6 +48,7 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # Rails has a show of its own, which prints where a failed test's screenshot is.
   def show(film, month = nil, day = nil, hour = 19, **attrs)
     return super(film) if film.is_a?(String)
+    raise ArgumentError, "Give the showing's month and day" unless month && day
 
     release = film.releases.first || film.releases.create!(kind: "wide", starts_on: Date.new(2027, 6, 1))
     Showing.create!(release: release, cinema: cinemas(:odeon_hull), starts_at: Time.zone.local(2027, month, day, hour), **attrs)
