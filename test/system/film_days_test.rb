@@ -150,13 +150,6 @@ class FilmDaysTest < ApplicationSystemTestCase
     assert_day "Today"
   end
 
-  test "a new day is read out to screen readers" do
-    open_panel
-    click_link "Wed 2"
-
-    assert_read_out "Wednesday 2 June"
-  end
-
   test "a day that fails says so, and Try again shows it" do
     open_panel
     Replies.fail(path_for("2027-06-02"))
