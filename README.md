@@ -403,8 +403,8 @@ Every day at 4am `Films::RetryUnverifiedJob` queues a lookup again for each
 unverified film that hasn't been checked in the last 24 hours and isn't waiting
 on a choice between candidates (it does nothing without a token).
 
-**Terms.** The TMDB logo and credit at the foot of the films pages
-(`app/views/films/_tmdb_credit.html.erb`) must stay. Nothing of theirs may be kept
+**Terms.** The TMDB logo and credit in the site's footer
+(`app/views/layouts/_footer.html.erb`) must stay. Nothing of theirs may be kept
 longer than 6 months. Commercial use needs a paid agreement with TMDB.
 
 TMDB's details change, so every day at 4:30am `Films::RefreshDueJob` queues

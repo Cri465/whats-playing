@@ -61,6 +61,9 @@
 }
 
 body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
   margin: 0;
   background: var(--page);
   color: #fff;
@@ -88,15 +91,18 @@ a {
   outline-offset: 2px;
 }
 
-/* The page's width, for its header too. */
+/* The page's width, for its header and footer too. */
 .site-header,
-.page {
+.page,
+.site-footer__credits {
+  width: 100%;
   max-width: 1080px;
   margin: 0 auto;
   padding: 0 20px;
 }
 
 .page {
+  flex: 1 0 auto; /* So the footer is at the bottom of a short page. */
   padding-bottom: 48px;
 }
 
@@ -133,10 +139,23 @@ a {
   gap: 24px;
 }
 
-footer {
-  margin-top: 48px;
+.site-footer {
+  border-top: 1px solid var(--box-line);
+  background: var(--box);
   color: var(--muted);
   font-size: 0.875rem;
+}
+
+.site-footer__credits {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  padding-block: 20px;
+}
+
+.site-footer p {
+  margin: 0;
 }
 
 [data-flash] {

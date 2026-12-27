@@ -1,0 +1,11 @@
+<%# TMDB's terms ask for this wording and logo, less prominent than our own name. GeoNames' licence asks for its credit. %>
+<footer class="site-footer">
+  <div class="site-footer__credits">
+    <%= image_tag "tmdb.svg", alt: "TMDB", width: 92, height: 12 %>
+    <p>This website uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.</p>
+    <p>
+      Place names from <%= link_to "GeoNames", "https://www.geonames.org/", rel: "noopener noreferrer" %>,
+      <%= link_to "CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/", rel: "noopener noreferrer" %>.
+    </p>
+  </div>
+</footer>

@@ -298,7 +298,8 @@ class FilmsPageTest < ActionDispatch::IntegrationTest
     [ @user, users(:jo) ].each do |user|
       @user = user
       open_wall
-      assert_select "footer", count: 1, text: CREDIT do
+      assert_select "footer", count: 1 do
+        assert_select "p", text: CREDIT
         assert_select "img[src^='/assets/tmdb-'][alt=TMDB]", count: 1
       end
       sign_out user
@@ -309,7 +310,8 @@ class FilmsPageTest < ActionDispatch::IntegrationTest
     show
     sign_in @user
     get "/films/#{@vertigo.id}"
-    assert_select "footer", count: 1, text: CREDIT do
+    assert_select "footer", count: 1 do
+      assert_select "p", text: CREDIT
       assert_select "img[src^='/assets/tmdb-'][alt=TMDB]", count: 1
     end
     assert_select "turbo-frame footer", count: 0
