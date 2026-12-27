@@ -115,4 +115,17 @@ class FilmsSignedOutTest < ApplicationSystemTestCase
     click_link "Wed 2"
     assert_sign_in_page
   end
+
+  test "picking a day under a poster while signed out leads to signing in" do
+    show films(:vertigo), 6, 2
+    visit films_path
+    # Once every film's times have loaded, only the day is asked for signed out.
+    assert_selector ".film-times", visible: :all, count: 5
+    click_link "Vertigo"
+    assert_text TIMES["Vertigo"]
+    lose_session
+
+    click_link "Wed 2"
+    assert_sign_in_page
+  end
 end
