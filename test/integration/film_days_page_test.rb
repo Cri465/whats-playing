@@ -80,15 +80,17 @@ class FilmDaysPageTest < ActionDispatch::IntegrationTest
     assert_select "turbo-frame#film_#{@film.id}_day nav", count: 0
   end
 
-  test "the address follows the day on the film's own page, but not in the wall" do
+  # Turbo's own way of changing the address, data-turbo-action, stops it managing
+  # scrolling on every page after.
+  test "says whether it's the film's own page, where the address follows the day, or the wall" do
     show(6, 1)
     show(6, 2)
 
-    open_days
-    assert_select "nav[aria-label=Days] a[data-turbo-action=replace]", count: 2
-    open_days headers: @in_wall
-    assert_select "nav[aria-label=Days] a", count: 2
-    assert_select "[data-turbo-action]", count: 0
+    { {} => "true", @in_wall => "false" }.each do |headers, own_page|
+      open_days headers: headers
+      assert_select "[data-controller=film-days][data-film-days-own-page-value=#{own_page}]", count: 1
+      assert_select "[data-turbo-action]", count: 0
+    end
   end
 
   test "a click on a day is watched, and so are its reply, a refusal, a failure and the panel closing" do

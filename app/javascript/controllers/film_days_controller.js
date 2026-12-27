@@ -1,9 +1,12 @@
 import { Controller } from "@hotwired/stimulus"
+import { Turbo } from "@hotwired/turbo-rails"
 
 // Marks a film's day as chosen while Turbo swaps in its times, and says so if they
 // don't come. Without it each day is a plain link to the film's page for that day.
 export default class extends Controller {
   static targets = ["link", "frame", "day", "problem"]
+  // Whether this is the film's own page, rather than a panel on the wall.
+  static values = { ownPage: Boolean }
 
   // Turbo's copy of a page can have been taken part way through a swap.
   connect() {
@@ -26,6 +29,7 @@ export default class extends Controller {
     this.frameTarget.removeAttribute("src")
     this.settle()
     this.waiting = link
+    this.visit = Turbo.session.history.restorationIdentifier
     this.mark(link)
     this.dim()
   }
@@ -66,7 +70,7 @@ export default class extends Controller {
   // wall, that's for the wall to visit.
   missing(event) {
     this.settle()
-    if (this.element.closest("[data-controller~=film-wall]")) return
+    if (!this.ownPageValue) return
 
     event.preventDefault()
     event.detail.visit(event.detail.response)
@@ -75,8 +79,25 @@ export default class extends Controller {
   // Turbo can't stop a day it has begun to put in place, so one picked before the
   // last may still come first.
   arrived({ detail: { fetchResponse } }) {
+    if (this.ownPageValue) this.follow()
     if (this.waiting && !this.isAwaited(fetchResponse)) this.dim()
     else this.settle()
+  }
+
+  // Puts the shown day in the address, for reloading and coming back. Not left to
+  // Turbo's data-turbo-action, after which it no longer manages scrolling.
+  follow() {
+    const { history, view } = Turbo.session
+    const { day } = this.dayTarget.dataset
+    // Going back changes the address before the page.
+    if (!day || history.restorationIdentifier !== this.visit) return
+
+    const address = new URL(this.linkTarget.href)
+    address.searchParams.set("day", day)
+    // The same entry as before, so its scroll position is kept.
+    history.replace(address, this.visit)
+    // Where Turbo keeps its copy of the page.
+    view.lastRenderedLocation = address
   }
 
   // The panel closed: as it was, for when it's opened again.

@@ -10,7 +10,7 @@
         <% end %>
       </div>
 
-      <div class="film-times__cinemas" data-controller="film-days" data-action="turbo:before-fetch-response->film-days#replied turbo:fetch-request-error->film-days#errored turbo:frame-missing->film-days#missing turbo:frame-render->film-days#arrived film-wall:shut@document->film-days#abandon">
+      <div class="film-times__cinemas" data-controller="film-days" data-film-days-own-page-value="<%= !turbo_frame_request? %>" data-action="turbo:before-fetch-response->film-days#replied turbo:fetch-request-error->film-days#errored turbo:frame-missing->film-days#missing turbo:frame-render->film-days#arrived film-wall:shut@document->film-days#abandon">
         <% if @days.many? %>
           <nav class="days" aria-label="Days">
             <ul data-controller="current-in-view">
@@ -23,7 +23,7 @@
                 <li><%= link_to day_label(day, after_gap: after_gap || index.zero?), days_film_path(@film, day: day, only: only_param(@only)),
                                 class: "days__day", aria: { current: ("true" if day == @day) },
                                 data: { film_days_target: "link", action: "film-days#choose", day: day.iso8601,
-                                        turbo_frame: day_frame, turbo_action: ("replace" unless turbo_frame_request?), turbo_prefetch: false } %></li>
+                                        turbo_frame: day_frame, turbo_prefetch: false } %></li>
               <% end %>
             </ul>
           </nav>
