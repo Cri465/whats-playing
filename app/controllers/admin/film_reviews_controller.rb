@@ -4,7 +4,7 @@ module Admin
 
     def index
       @films = Film.awaiting_review
-                   .includes(:candidates, releases: { showings: { cinema: :chain } })
+                   .includes(:candidates, film_aliases: :source_chain, releases: { showings: { cinema: :chain } })
                    .sort_by { |film| [ film.first_showing ? 0 : 1, film.first_showing&.starts_at.to_i ] }
       @first_showings = @films.index_with(&:first_showing)
     end

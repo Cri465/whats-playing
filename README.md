@@ -391,8 +391,13 @@ other productions of the same show: an admin chooses.
 
 Admins (`users.admin`; the seeded demo user is one) can settle borderline
 matches at `/admin/film_reviews`: pick the right TMDB film for each unverified
-film, or "None of these" to leave it unverified. Each film links to every chain's
-next booking page, as many show the poster. Everyone else gets a 404.
+film, or "None of these" to leave it unverified. Each film shows the cinemas' own
+posters to compare, and links to every chain's next booking page. Everyone else
+gets a 404.
+
+The cinemas' posters come with their showings and are kept with each chain's title
+for the film (`film_aliases.poster_url`). Cineworld gives none. Browsers load them
+straight from the chains, so they are only shown to admins.
 
 Every day at 4am `Films::RetryUnverifiedJob` queues a lookup again for each
 unverified film that hasn't been checked in the last 24 hours and isn't waiting

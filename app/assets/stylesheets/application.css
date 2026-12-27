@@ -738,3 +738,20 @@ input:is([type="search"], [type="number"], [type="email"], [type="password"]) {
   font-weight: 400;
   opacity: 0.85;
 }
+
+/* The cinemas' own posters, on the film review page. */
+.cinema-posters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.cinema-posters figure {
+  margin: 0;
+  max-width: 160px;
+}
+
+.cinema-posters img {
+  display: block;
+  height: auto;
+}

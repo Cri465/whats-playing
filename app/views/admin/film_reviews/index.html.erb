@@ -12,9 +12,19 @@
         <% if film.runtime_minutes %> · <%= film.runtime_minutes %> min<% end %>
         <% if showing %> · <%= showing.cinema.chain.name %> · first showing <%= showing.starts_at.in_time_zone.strftime("%-d %B %Y") %><% end %>
       </p>
+      <% if (posters = cinema_posters(film)).any? %>
+        <div class="cinema-posters">
+          <% posters.each do |url, chains| %>
+            <figure>
+              <%= image_tag url, alt: "#{chains}'s poster for #{film.title}", width: 160, loading: "lazy", referrerpolicy: "no-referrer" %>
+              <figcaption><%= chains %></figcaption>
+            </figure>
+          <% end %>
+        </div>
+      <% end %>
       <% if (bookable = next_bookable_by_chain(film)).any? %>
         <p>
-          Check the poster on the booking page (opens in a new tab):
+          Booking pages (open in a new tab):
           <% bookable.each_with_index do |next_showing, index| %>
             <%= " · " if index.positive? %><%= link_to "#{next_showing.cinema.chain.name}, #{next_showing.starts_at.in_time_zone.strftime("%-d %B %Y")}", next_showing.booking_url, target: "_blank", rel: "noopener noreferrer" %>
           <% end %>

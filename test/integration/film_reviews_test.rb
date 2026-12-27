@@ -62,6 +62,21 @@ class FilmReviewsTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "shows each cinema poster once, with the chains using it" do
+    shared = "https://posters.test/shared.jpg"
+    { odeon: "https://posters.test/odeon.jpg", vue: shared, curzon: shared }.each do |chain, url|
+      @film.film_aliases.create!(source_chain: chains(chain), raw_title: "Solaris", poster_url: url)
+    end
+    @film.film_aliases.create!(source_chain: chains(:odeon), raw_title: "Solaris (2D)", poster_url: "https://posters.test/odeon.jpg")
+    @film.film_aliases.create!(source_chain: chains(:vue), raw_title: "Solaris: no poster")
+    sign_in @admin
+    get admin_film_reviews_path
+    figures = css_select("section[data-film='#{@film.id}'] figure")
+    assert_equal [ [ shared, "Curzon, Vue" ], [ "https://posters.test/odeon.jpg", "ODEON" ] ],
+      figures.map { [ _1.at_css("img")["src"], _1.at_css("figcaption").text.strip ] }
+    assert_equal [ "no-referrer" ], figures.map { _1.at_css("img")["referrerpolicy"] }.uniq
+  end
+
   test "a film with no booking pages has no links" do
     sign_in @admin
     get admin_film_reviews_path
