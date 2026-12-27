@@ -49,8 +49,8 @@ class FilmsPageTest < ActionDispatch::IntegrationTest
     assert_equal [ "Vertigo", "Alien" ], titles
     assert_select "main h1", "What's on today"
     assert_select "main ul.film-wall > li.film-card", count: 2
-    assert_equal [ "ODEON Hull", "Vue Hull" ], css_select("ul.wall-page__cinemas[aria-label='Your cinemas'] .wall-page__cinema").map(&:text)
-    assert_select ".wall-page__cinemas a[href='/cinemas']", "Change cinemas"
+    assert_equal [ "ODEON Hull", "Vue Hull" ], css_select(".wall-page__cinemas ul[aria-label='Your cinemas'] .wall-page__cinema").map(&:text)
+    assert_select ".wall-page__cinemas > a[href='/cinemas']", "Change cinemas" # Beside the list, so it can't scroll away.
   end
 
   test "a poster links to the film's times and holds the image and the title" do

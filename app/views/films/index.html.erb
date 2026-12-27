@@ -24,12 +24,14 @@
       </ul>
     </nav>
 
-    <ul class="wall-page__cinemas" aria-label="Your cinemas">
-      <% @cinema_names.each do |name| %>
-        <li class="wall-page__cinema"><%= name %></li>
-      <% end %>
-      <li><%= link_to "Change cinemas", cinemas_path %></li>
-    </ul>
+    <div class="wall-page__cinemas">
+      <ul aria-label="Your cinemas">
+        <% @cinema_names.each do |name| %>
+          <li class="wall-page__cinema"><%= name %></li>
+        <% end %>
+      </ul>
+      <%= link_to "Change cinemas", cinemas_path %>
+    </div>
 
     <% if @listings.empty? %>
       <p class="wall-page__empty">

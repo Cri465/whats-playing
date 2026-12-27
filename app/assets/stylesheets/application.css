@@ -282,11 +282,16 @@ input:is([type="search"], [type="number"], [type="email"], [type="password"]) {
   font-size: 1.125rem;
 }
 
-.wall-page__cinemas {
+.wall-page__cinemas,
+.wall-page__cinemas ul {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 10px;
+}
+
+.wall-page__cinemas ul {
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -303,6 +308,23 @@ input:is([type="search"], [type="number"], [type="email"], [type="password"]) {
   display: block;
   padding: 10px 0;
   color: inherit;
+}
+
+/* On phones, one line that scrolls sideways, so the posters sit higher. */
+@media (max-width: 40rem) {
+  .wall-page__cinemas,
+  .wall-page__cinemas ul {
+    flex-wrap: nowrap;
+    white-space: nowrap;
+  }
+
+  .wall-page__cinemas ul {
+    min-width: 0;
+    padding-right: 28px; /* So the last one scrolls clear of the fade. */
+    overflow-x: auto;
+    scrollbar-width: none;
+    mask-image: linear-gradient(to left, transparent, #000 28px); /* There's more this way. */
+  }
 }
 
 /* The days, a row that scrolls sideways, and the filters, which wrap so all are seen. */
