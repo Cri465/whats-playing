@@ -140,6 +140,40 @@ class AllFilmsPageTest < ActionDispatch::IntegrationTest
     assert_select ".film-wall", count: 0
   end
 
+  def dimmed = css_select("nav.filters a:not([href])").map(&:text)
+
+  test "a filter that would leave nothing with those chosen is dimmed, and can't be followed" do
+    show(@alien, 6, 2, premium_screen: true)
+    show(@alien, 9, 2, premium_screen: true, formats: [ "subtitled" ])
+    show(@hamlet, 6, 2, formats: [ "audio described" ])
+
+    open_films
+    assert_equal [ "Re-releases" ], dimmed
+    assert_select "nav.filters a.filters__filter[role=link][aria-disabled=true]:not([href]):not([aria-current])", count: 1, text: "Re-releases"
+    assert_select "nav.filters a[href]:not([role]):not([aria-disabled])", count: 4
+
+    open_films only: "premium"
+    assert_equal [ "Audio described", "Re-releases" ], dimmed
+    assert_select "nav.filters a[href=?]", "/films?only=premium%2Csubtitled", "Subtitled"
+  end
+
+  test "with chosen filters that match nothing, every other filter is dimmed and those aren't" do
+    show(@vertigo, 6, 2, formats: [ "audio described" ])
+    open_films only: "premium,subtitled"
+
+    assert_equal [ "Audio described", "Re-releases" ], dimmed
+    assert_equal [ "/films", "/films?only=subtitled", "/films?only=premium" ], css_select("nav.filters a[href]").map { |link| link["href"] }
+  end
+
+  test "the home page dims no filter, as another day may have some" do
+    show(@alien, 6, 1)
+    sign_in @user
+    get "/", params: { only: "premium" }
+
+    assert_empty dimmed
+    assert_select "nav.filters a[href]:not([aria-disabled])", count: 5
+  end
+
   test "says when nothing is showing at all" do
     open_films
 

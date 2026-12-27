@@ -195,6 +195,40 @@ class FilmsShowingQueryTest < ActiveSupport::TestCase
     assert_empty listed(day: nil, cinemas: Cinema.none)
   end
 
+  test "available_filters gives those with a showing that also matches the ones chosen" do
+    again = @alien.releases.create!(kind: "re_release", starts_on: DAY)
+    wide = @hamlet.releases.create!(kind: "wide", starts_on: DAY)
+    at = Time.zone.local(2027, 3, 2, 18)
+    Showing.create!(release: wide, cinema: @hull, starts_at: at, premium_screen: true, formats: [ "IMAX", "subtitled" ])
+    Showing.create!(release: wide, cinema: @hull, starts_at: at + 5.months, formats: [ "subtitled", "audio described" ])
+    Showing.create!(release: again, cinema: @hull, starts_at: at + 1.day)
+
+    { [] => FilmsShowingQuery::FILTERS,
+      [ "premium" ] => [ "premium", "subtitled" ],
+      [ "subtitled" ] => [ "premium", "subtitled", "audio_described" ],
+      [ "audio_described" ] => [ "subtitled", "audio_described" ],
+      [ "re_release" ] => [ "re_release" ],
+      [ "premium", "audio_described" ] => [] }.each do |only, available|
+      assert_equal available, query(day: nil, only: only).available_filters, only.inspect
+    end
+    assert_equal [ "premium", "subtitled" ], query.available_filters
+  end
+
+  test "available_filters leaves out showings that can't be seen, and takes one query" do
+    wide = @alien.releases.create!(kind: "wide", starts_on: DAY)
+    add = ->(cinema, **attrs) { Showing.create!(release: wide, cinema: cinema, starts_at: NOW + 1.hour, **attrs) }
+    add.(@hull)
+    add.(@leeds, premium_screen: true)
+    add.(@hull, starts_at: NOW, formats: [ "subtitled" ])
+    add.(@hull, screen_name: "2", withdrawn_at: NOW, formats: [ "audio described" ])
+    hull = query(day: nil, cinemas: Cinema.where(id: @hull))
+
+    assert_empty hull.available_filters
+    assert_equal [ "premium" ], query(day: nil).available_filters
+    assert_empty query(day: nil, cinemas: Cinema.none).available_filters
+    assert_equal 1, queries { hull.available_filters }
+  end
+
   test "times gives one film's showings by cinema, cinemas by name and showings by time" do
     preview = @alien.releases.create!(kind: "preview", starts_on: DAY)
     late = show(cinema: @hull, at: Time.zone.local(2027, 3, 2, 20))

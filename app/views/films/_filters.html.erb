@@ -1,9 +1,15 @@
-<%# Each filter's link adds it or takes it off. path gives the page's address for a list of them. %>
+<%# Each filter's link adds it or takes it off. path gives the page's address for a list of them.
+    available, if given, is the filters worth adding, and any others are dimmed. %>
+<% available = local_assigns.fetch(:available, FilmsShowingQuery::FILTERS) %>
 <nav class="filters" aria-label="Filter showings">
   <ul>
     <li><%= link_to "All showings", path.call([]), class: "filters__filter", aria: { current: ("true" if only.empty?) } %></li>
     <% FilmsHelper::FILTER_LABELS.each do |filter, label| %>
-      <li><%= link_to label, path.call(toggled_filters(only, filter)), class: "filters__filter", aria: { current: ("true" if only.include?(filter)) } %></li>
+      <% if only.include?(filter) || available.include?(filter) %>
+        <li><%= link_to label, path.call(toggled_filters(only, filter)), class: "filters__filter", aria: { current: ("true" if only.include?(filter)) } %></li>
+      <% else %>
+        <li><%= tag.a label, class: "filters__filter", role: "link", aria: { disabled: true } %></li>
+      <% end %>
     <% end %>
   </ul>
 </nav>

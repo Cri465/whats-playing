@@ -13,7 +13,11 @@ class FilmsController < ApplicationController
   # Every film with a showing to come, whatever its days.
   def index
     @following = current_user.followed_cinemas.exists?
-    @listings = @following ? films_showing(day: nil).films : []
+    return unless @following
+
+    showing = films_showing(day: nil)
+    @listings = showing.films
+    @available = showing.available_filters
   end
 
   def by_day

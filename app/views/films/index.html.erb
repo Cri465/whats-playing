@@ -8,7 +8,7 @@
   <% else %>
     <%= render "switch", only: @only, current: "All films" %>
 
-    <%= render "filters", only: @only, path: ->(only) { films_path(only: only_param(only)) } %>
+    <%= render "filters", only: @only, path: ->(only) { films_path(only: only_param(only)) }, available: @available %>
 
     <% if @listings.empty? %>
       <p class="wall-page__empty">

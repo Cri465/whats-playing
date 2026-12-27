@@ -1,7 +1,15 @@
 # The films on at some cinemas on one London day, or with no day on any, among
 # showings not yet started.
 class FilmsShowingQuery
-  FILTERS = %w[premium subtitled audio_described re_release].freeze
+  # What each filter asks of a showing.
+  CONDITIONS = {
+    "premium" => "showings.premium_screen",
+    "subtitled" => "'subtitled' = ANY (showings.formats)",
+    "audio_described" => "'audio described' = ANY (showings.formats)",
+    # A subselect, as films already joins releases.
+    "re_release" => "showings.release_id IN (SELECT id FROM releases WHERE kind = 're_release')"
+  }.freeze
+  FILTERS = CONDITIONS.keys.freeze
 
   Listing = Data.define(:film, :first_at)
 
@@ -41,6 +49,13 @@ class FilmsShowingQuery
     showings.group(london_date).order(london_date).pluck(london_date)
   end
 
+  # The filters that some showing matches as well as all those chosen, which may be
+  # among them.
+  def available_filters
+    found = on_the_day.pick(*CONDITIONS.values.map { |condition| Arel.sql("bool_or(#{condition})") })
+    FILTERS.zip(found).filter_map { |filter, any| filter if any }
+  end
+
   private
 
   def on_the_day
@@ -57,18 +72,6 @@ class FilmsShowingQuery
       .merge(Chain.active)
       .where(cinema_id: @cinemas.select(:id))
 
-    @only.reduce(scope) { |filtered, only| filtered_by(filtered, only) }
+    CONDITIONS.values_at(*@only).reduce(scope) { |filtered, condition| filtered.where(condition) }
   end
-
-  def filtered_by(scope, only)
-    case only
-    when "premium" then scope.premium
-    when "subtitled" then having_format(scope, "subtitled")
-    when "audio_described" then having_format(scope, "audio described")
-    # A subselect, as films already joins releases.
-    when "re_release" then scope.where(release_id: Release.where(kind: "re_release").select(:id))
-    end
-  end
-
-  def having_format(scope, format) = scope.where("? = ANY (showings.formats)", format)
 end
