@@ -5,6 +5,9 @@ module RemembersGuests
 
   included do
     helper_method :viewer
+    # Not for a frame: the films pages leave the session alone in one, so the visit
+    # couldn't be forgotten. The next full page does it.
+    before_action :keep_guest_cinemas, if: :current_user, unless: :turbo_frame_request?
   end
 
   private
@@ -19,6 +22,18 @@ module RemembersGuests
 
   def remember_guest(guest)
     cookies.signed[:guest] = { value: guest.id, expires: User::GUEST_KEPT, httponly: true, same_site: :lax, secure: request.ssl? }
+  end
+
+  # On the first page after signing up or in, however that was done, moves the guest's
+  # cinemas to the account. If that fails, the cookie stays and the next page tries again.
+  def keep_guest_cinemas
+    return unless (guest = remembered_guest)
+
+    current_user.take_follows_from(guest)
+    cookies.delete(:guest)
+    session.delete(:refreshed_at) # that was the guest's visit, and the account's starts now
+  rescue StandardError => error
+    Rails.logger.error("Keeping a guest's cinemas failed: #{error.class}: #{error.message}")
   end
 
   # Keeps the guest and their cookie for another 90 days.

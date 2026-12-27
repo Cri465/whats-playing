@@ -1,5 +1,5 @@
 class ApplicationController < ActionController::Base
-  include RemembersGuests
+  include RemembersGuests # first, so a guest's cinemas are moved before the visit refresh
   include RefreshesFollowedCinemas
 
   # Only allow modern browsers supporting webp images, web push, badges, import maps, CSS nesting, and CSS :has.

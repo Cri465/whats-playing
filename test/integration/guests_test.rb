@@ -45,6 +45,14 @@ class GuestsTest < ActionDispatch::IntegrationTest
     assert_empty followed
   end
 
+  test "another account's id in the guest cookie takes nothing from it" do
+    cookies[:guest] = signed(users(:sam).id)
+    sign_in users(:jo)
+    get "/cinemas"
+    assert_empty followed
+    assert_equal [ cinemas(:odeon_hull) ], users(:sam).followed_cinemas.to_a
+  end
+
   test "an altered guest cookie finds nobody" do
     users(:kim).follow(cinemas(:odeon_hull))
     cookie = signed(users(:kim).id)
