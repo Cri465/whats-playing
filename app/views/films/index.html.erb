@@ -16,13 +16,7 @@
       </ul>
     </nav>
 
-    <nav class="filters" aria-label="Filter showings">
-      <ul>
-        <% FilmsHelper::FILTER_LABELS.each do |only, label| %>
-          <li><%= link_to label, wall_path(day: @day, only: only), class: "filters__filter", aria: { current: ("true" if only == @only) } %></li>
-        <% end %>
-      </ul>
-    </nav>
+    <%= render "filters", only: @only, path: ->(only) { wall_path(day: @day, only: only) } %>
 
     <div class="wall-page__cinemas">
       <ul aria-label="Your cinemas">
@@ -36,6 +30,9 @@
     <% if @listings.empty? %>
       <p class="wall-page__empty">
         <%= nothing_showing(@day, @only) %>
+        <% if @only.any? %>
+          <%= link_to "Clear filters", wall_path(day: @day, only: []) %>
+        <% end %>
         <% if @day < @today + FilmsController::DAYS_AHEAD %>
           <%= link_to @day == @today ? "See tomorrow" : "See the next day", wall_path(day: @day + 1, only: @only) %>
         <% end %>
@@ -46,7 +43,7 @@
           <% film = listing.film %>
           <% times_id = "film_#{film.id}_times" %>
           <li class="film-card" id="film_<%= film.id %>" style="<%= tile_style(film) %>">
-            <%= link_to film_path(film, day: @day, only: @only), class: "film-card__link", aria: { controls: times_id },
+            <%= link_to film_path(film, day: @day, only: only_param(@only)), class: "film-card__link", aria: { controls: times_id },
                         data: { film_wall_target: "link", action: "film-wall#choose", turbo_prefetch: false } do %>
               <span class="film-card__poster<%= " film-card__poster--tile" unless film.poster_url(342) %>">
                 <%= poster_tag(film, lazy: index >= 6) if film.poster_url(342) %>

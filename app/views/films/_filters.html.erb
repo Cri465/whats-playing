@@ -1,0 +1,9 @@
+<%# Each filter's link adds it or takes it off. path gives the page's address for a list of them. %>
+<nav class="filters" aria-label="Filter showings">
+  <ul>
+    <li><%= link_to "All showings", path.call([]), class: "filters__filter", aria: { current: ("true" if only.empty?) } %></li>
+    <% FilmsHelper::FILTER_LABELS.each do |filter, label| %>
+      <li><%= link_to label, path.call(toggled_filters(only, filter)), class: "filters__filter", aria: { current: ("true" if only.include?(filter)) } %></li>
+    <% end %>
+  </ul>
+</nav>

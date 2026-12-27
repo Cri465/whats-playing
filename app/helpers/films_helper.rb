@@ -1,11 +1,11 @@
 module FilmsHelper
   FORMAT_LABELS = { "subtitled" => "Subtitled", "relaxed screening" => "Relaxed", "parent & baby" => "Parent & baby",
                     "audio described" => "Audio described" }.freeze
-  # In the order offered. nil is no filter.
-  FILTER_LABELS = { nil => "All showings", "premium" => "Premium screens", "subtitled" => "Subtitled", "audio_described" => "Audio described" }.freeze
+  # In the order offered.
+  FILTER_LABELS = { "premium" => "Premium screens", "subtitled" => "Subtitled", "audio_described" => "Audio described" }.freeze
 
   # Said after the day the times are for.
-  FILTER_NOTES = { "premium" => "premium screens only", "subtitled" => "subtitled only", "audio_described" => "audio described only" }.freeze
+  FILTER_NOTES = { "premium" => "premium screens", "subtitled" => "subtitled", "audio_described" => "audio described" }.freeze
 
   # What a film's tile and times are coloured. White on each is at least 4.5:1.
   TILE_COLOURS = %w[#1f3d36 #7a2e12 #8a5a00 #a3262a #1d5c3a #3b2a6b #26282c #5a1f3d #125a73 #4a3b18 #2a4d8f #0f5f58 #4d5a14 #5c3a24].freeze
@@ -33,8 +33,11 @@ module FilmsHelper
   # "today", or the day as "Wednesday 2 June".
   def day_phrase(day) = day == Date.current ? "today" : day.strftime("%A %-d %B")
 
-  # What a film's times cover: the day, and the filter if there's one.
-  def times_heading(day, only) = [ "Times for #{day_phrase(day)}", FILTER_NOTES[only] ].compact.join(", ")
+  # What a film's times cover: the day, and any filters.
+  def times_heading(day, only)
+    notes = "#{FILTER_NOTES.values_at(*only).to_sentence} only" if only.any?
+    [ "Times for #{day_phrase(day)}", notes ].compact.join(", ")
+  end
 
   # A square in the day row. The month is added on the 1st and after a gap.
   def day_label(day, after_gap:)
@@ -43,16 +46,24 @@ module FilmsHelper
     day.strftime(after_gap || day.day == 1 ? "%a %-d %b" : "%a %-d")
   end
 
-  # The wall for a day and filter. Today is left out of the address.
-  def wall_path(day:, only:) = root_path(day: (day unless day == Date.current), only: only)
+  # The wall for a day and filters. Today is left out of the address.
+  def wall_path(day:, only:) = root_path(day: (day unless day == Date.current), only: only_param(only))
 
-  # Why the wall is empty. With a filter there may be other showings, so it's named.
+  # The filters as the address has them, or nil to leave them out of it.
+  def only_param(only) = only.join(",").presence
+
+  # The filters chosen once this one's link is followed: added, or taken off.
+  def toggled_filters(only, filter)
+    only.include?(filter) ? only - [ filter ] : FilmsShowingQuery::FILTERS & [ *only, filter ]
+  end
+
+  # Why the wall is empty. With filters there may be other showings, so they're named.
   def nothing_showing(day, only)
     today = day == Date.current
-    at = "at your cinemas #{"on " unless today}#{day_phrase(day)}."
-    return "No #{FILTER_LABELS[only].downcase.delete_suffix("s")} showings #{at}" if only
+    at = "at your cinemas #{"on " unless today}#{day_phrase(day)}"
+    return "Nothing #{at} matches #{FILTER_LABELS.values_at(*only).to_sentence}." if only.any?
 
-    "#{today ? "Nothing more" : "Nothing"} is showing #{at}"
+    "#{today ? "Nothing more" : "Nothing"} is showing #{at}."
   end
 
   # A film's poster, sized to suit the screen. Lazy ones load when scrolled near.

@@ -2,7 +2,7 @@
 <% heading, subheading = turbo_frame_request? ? %w[h2 h3] : %w[h1 h2] %>
 
 <main class="film-times-page">
-  <p><%= link_to "All films", root_path(day: @day, only: @only), class: "film-times-page__back" %></p>
+  <p><%= link_to "All films", root_path(day: @day, only: only_param(@only)), class: "film-times-page__back" %></p>
 
   <%= turbo_frame_tag "film_#{params[:id].to_i}_times", target: "_top" do %>
     <article class="film-times"<% if @film %> style="<%= tile_style(@film) %>"<% end %>>

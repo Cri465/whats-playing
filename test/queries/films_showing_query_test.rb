@@ -12,7 +12,7 @@ class FilmsShowingQueryTest < ActiveSupport::TestCase
     @alien, @hamlet, @vertigo = films(:alien, :hamlet, :vertigo)
   end
 
-  def query(cinemas: Cinema.where(id: [ @hull, @leeds, @soho ]), day: DAY, only: nil)
+  def query(cinemas: Cinema.where(id: [ @hull, @leeds, @soho ]), day: DAY, only: [])
     FilmsShowingQuery.new(cinemas: cinemas, day: day, only: only)
   end
 
@@ -140,19 +140,35 @@ class FilmsShowingQueryTest < ActiveSupport::TestCase
     show(@vertigo, at: Time.zone.local(2027, 3, 2, 20))
 
     assert_equal [ "premium", "subtitled", "audio_described" ], FilmsShowingQuery::FILTERS
-    assert_equal [ @alien ], listed(only: "premium")
-    assert_equal [ @hamlet ], listed(only: "subtitled")
-    assert_equal [ @vertigo ], listed(only: "audio_described")
-    assert_equal Time.zone.local(2027, 3, 2, 18), query(only: "audio_described").films.sole.last_at
+    assert_equal [ @alien ], listed(only: [ "premium" ])
+    assert_equal [ @hamlet ], listed(only: [ "subtitled" ])
+    assert_equal [ @vertigo ], listed(only: [ "audio_described" ])
+    assert_equal Time.zone.local(2027, 3, 2, 18), query(only: [ "audio_described" ]).films.sole.last_at
   end
 
   test "an unknown filter counts as none" do
     show(@alien)
     show(@hamlet, premium_screen: true)
 
-    [ nil, "", "nonsense", [ "premium" ], { "a" => 1 } ].each do |only|
+    [ [], [ "nonsense" ], nil, "", "premium", { "premium" => 1 } ].each do |only|
       assert_equal [ @alien, @hamlet ], listed(only: only), only.inspect
     end
+  end
+
+  test "several filters keep only the showings that match them all" do
+    at = ->(day, hour) { Time.zone.local(2027, 3, day, hour) }
+    both = show(premium_screen: true, formats: [ "subtitled" ])
+    show(at: at.(2, 19), premium_screen: true)
+    show(at: at.(3, 18), formats: [ "subtitled" ])
+    show(@hamlet, premium_screen: true)
+    show(@hamlet, at: at.(2, 19), formats: [ "subtitled" ])
+    chosen = query(only: [ "premium", "subtitled" ])
+
+    listing = chosen.films.sole
+
+    assert_equal [ @alien, both.starts_at, both.starts_at ], [ listing.film, listing.first_at, listing.last_at ]
+    assert_equal({ @hull => [ both ] }, chosen.times(@alien))
+    assert_equal [ DAY ], chosen.days
   end
 
   test "more showings take no more queries" do
@@ -201,9 +217,9 @@ class FilmsShowingQueryTest < ActiveSupport::TestCase
     described = show(at: Time.zone.local(2027, 3, 2, 12), formats: [ "IMAX", "audio described" ])
 
     { "premium" => premium, "subtitled" => subtitled, "audio_described" => described }.each do |only, showing|
-      assert_equal({ @hull => [ showing ] }, query(only: only).times(@alien), only)
+      assert_equal({ @hull => [ showing ] }, query(only: [ only ]).times(@alien), only)
     end
-    assert_equal 3, query(only: "nonsense").times(@alien)[@hull].size
+    assert_equal 3, query(only: [ "nonsense" ]).times(@alien)[@hull].size
   end
 
   test "more showings take no more queries for times" do
@@ -257,9 +273,9 @@ class FilmsShowingQueryTest < ActiveSupport::TestCase
     show(at: Time.zone.local(2027, 3, 4, 18), formats: [ "audio described" ])
 
     { "premium" => 2, "subtitled" => 3, "audio_described" => 4 }.each do |only, day|
-      assert_equal [ Date.new(2027, 3, day) ], query(only: only).days, only
+      assert_equal [ Date.new(2027, 3, day) ], query(only: [ only ]).days, only
     end
-    assert_equal 3, query(only: "nonsense").days.size
+    assert_equal 3, query(only: [ "nonsense" ]).days.size
   end
 
   test "days takes one query, however many showings there are" do

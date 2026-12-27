@@ -4,11 +4,12 @@ class FilmsShowingQuery
 
   Listing = Data.define(:film, :cinema_names, :first_at, :last_at, :formats)
 
-  # cinemas is a Cinema relation. only is one of FILTERS, or else ignored.
-  def initialize(cinemas:, day:, only: nil)
+  # cinemas is a Cinema relation. only lists the FILTERS a showing must all match;
+  # other names in it, and anything that isn't a list, are ignored.
+  def initialize(cinemas:, day:, only: [])
     @cinemas = cinemas
     @day = day
-    @only = only if FILTERS.include?(only)
+    @only = only.is_a?(Array) ? FILTERS & only : []
   end
 
   # Most showings first, then by title. The database does the grouping, so no
@@ -59,11 +60,14 @@ class FilmsShowingQuery
       .merge(Chain.active)
       .where(cinema_id: @cinemas.select(:id))
 
-    case @only
+    @only.reduce(scope) { |filtered, only| filtered_by(filtered, only) }
+  end
+
+  def filtered_by(scope, only)
+    case only
     when "premium" then scope.premium
     when "subtitled" then having_format(scope, "subtitled")
     when "audio_described" then having_format(scope, "audio described")
-    else scope
     end
   end
 

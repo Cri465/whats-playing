@@ -1,5 +1,5 @@
 # The films on at the signed-in user's cinemas, one London day at a time. The day
-# and filter come from the address, and nonsense there means today and everything.
+# and filters come from the address, and nonsense there means today and everything.
 class FilmsController < ApplicationController
   DAYS_AHEAD = 365
   # The days the row always offers, today included, showings or not.
@@ -33,7 +33,7 @@ class FilmsController < ApplicationController
   def read_choices
     @today = Date.current
     @day = day_param || @today
-    @only = text_param(:only).presence_in(FilmsShowingQuery::FILTERS)
+    @only = FilmsShowingQuery::FILTERS & text_param(:only).split(",")
   end
 
   # The ISO date asked for, if it's one that can be listed.

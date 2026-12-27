@@ -67,8 +67,9 @@ class FilmTimesPageTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "names the filter in use, as a page and inside the frame" do
-    { "premium" => "premium screens only", "subtitled" => "subtitled only", "audio_described" => "audio described only" }.each do |only, words|
+  test "names the filters in use, as a page and inside the frame" do
+    { "premium" => "premium screens only", "subtitled" => "subtitled only", "audio_described" => "audio described only",
+      "premium,subtitled" => "premium screens and subtitled only" }.each do |only, words|
       [ {}, { "Turbo-Frame" => "film_#{@film.id}_times" } ].each do |headers|
         open_times headers: headers, only: only
         assert_select "turbo-frame .film-times__day", "Times for today, #{words}"
@@ -204,6 +205,16 @@ class FilmTimesPageTest < ActionDispatch::IntegrationTest
       assert_equal [ "20:00" ], times.map(&:text)
     end
     assert_select "a.film-times-page__back[href='/?day=2027-06-02&only=subtitled']"
+  end
+
+  test "several filters keep only the times that match them all, and the link back keeps them" do
+    show(at: Time.zone.local(2027, 6, 1, 18), premium_screen: true)
+    show(at: Time.zone.local(2027, 6, 1, 19), formats: [ "subtitled" ])
+    show(at: Time.zone.local(2027, 6, 1, 20), premium_screen: true, formats: [ "subtitled" ])
+    open_times only: "premium,subtitled"
+
+    assert_equal [ "20:00" ], css_select(".showtime__time").map(&:text)
+    assert_select "a.film-times-page__back[href=?]", "/?day=2027-06-01&only=premium%2Csubtitled"
   end
 
   test "a showing just after midnight belongs to the next day" do

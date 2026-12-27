@@ -223,6 +223,19 @@ class FilmsPageTest < ActionDispatch::IntegrationTest
     assert_select "a.film-card__link[href='/films/#{@alien.id}?day=2027-06-02&only=subtitled']"
   end
 
+  test "repeats, unknown names and stray commas in the filters are dropped" do
+    show(premium_screen: true)
+    show(@alien, premium_screen: true, formats: [ "subtitled" ])
+
+    [ "premium,subtitled", "subtitled,junk,,premium,subtitled" ].each do |only|
+      open_wall only: only
+
+      assert_equal [ "Alien" ], titles, only
+      assert_select "a.film-card__link[href=?]", "/films/#{@alien.id}?day=2027-06-01&only=premium%2Csubtitled"
+      assert_select "a.days__day[href=?]", "/?day=2027-06-02&only=premium%2Csubtitled", "Wed 2"
+    end
+  end
+
   test "junk, nested and impossible parameters mean today and everything" do
     show
     sign_in @user
@@ -261,16 +274,25 @@ class FilmsPageTest < ActionDispatch::IntegrationTest
     assert_select ".film-wall", count: 0
   end
 
-  test "when only the filter matches nothing it names the filter, and keeps it for the next day" do
+  test "when only the filters match nothing it names them, and offers to clear them or see the next day" do
     show
-    { "premium" => "premium screen", "subtitled" => "subtitled", "audio_described" => "audio described" }.each do |only, words|
+    { "premium" => "Premium screens", "subtitled" => "Subtitled", "audio_described" => "Audio described",
+      "premium,subtitled" => "Premium screens and Subtitled" }.each do |only, words|
       open_wall only: only
-      assert_select ".wall-page__empty", /\A\s*No #{words} showings at your cinemas today\./
-      assert_select ".wall-page__empty a[href=?]", "/?day=2027-06-02&only=#{only}", "See tomorrow"
+      assert_select ".wall-page__empty", /\A\s*Nothing at your cinemas today matches #{words}\./
+      assert_select ".wall-page__empty a[href=?]", "/", "Clear filters"
+      assert_select ".wall-page__empty a[href=?]", "/?#{{ day: "2027-06-02", only: only }.to_query}", "See tomorrow"
 
       open_wall day: "2027-06-05", only: only
-      assert_select ".wall-page__empty", /\A\s*No #{words} showings at your cinemas on Saturday 5 June\./
+      assert_select ".wall-page__empty", /\A\s*Nothing at your cinemas on Saturday 5 June matches #{words}\./
+      assert_select ".wall-page__empty a[href=?]", "/?day=2027-06-05", "Clear filters"
     end
+  end
+
+  test "with no filters there are none to clear" do
+    open_wall
+
+    assert_select ".wall-page__empty a", text: "Clear filters", count: 0
   end
 
   test "an empty later day offers the day after it, but not past the last one" do
@@ -369,7 +391,25 @@ class FilmsPageTest < ActionDispatch::IntegrationTest
     assert_select "nav.filters a[href=?]", "/?only=audio_described", "Audio described"
 
     open_wall only: "subtitled"
-    assert_select "nav.filters a[aria-current]", count: 1, text: "Subtitled"
+    assert_select "nav.filters a[aria-current=true]", count: 1, text: "Subtitled"
+
+    open_wall only: "premium,audio_described"
+    assert_equal [ "Premium screens", "Audio described" ], css_select("nav.filters a[aria-current=true]").map(&:text)
+  end
+
+  test "a filter's link adds it to those chosen, or takes it off, keeping the day" do
+    open_wall day: "2027-06-03", only: "subtitled"
+
+    { "All showings" => "/?day=2027-06-03",
+      "Premium screens" => "/?day=2027-06-03&only=premium%2Csubtitled",
+      "Subtitled" => "/?day=2027-06-03",
+      "Audio described" => "/?day=2027-06-03&only=subtitled%2Caudio_described" }.each do |label, href|
+      assert_select "nav.filters a[href=?]", href, label
+    end
+
+    open_wall only: "premium,subtitled"
+    assert_select "nav.filters a[href=?]", "/?only=subtitled", "Premium screens"
+    assert_select "nav.filters a[href=?]", "/?only=premium", "Subtitled"
   end
 
   test "day links keep the filter and filter links keep the day" do
@@ -378,7 +418,7 @@ class FilmsPageTest < ActionDispatch::IntegrationTest
     assert_select "a.days__day[href=?]", "/?only=premium", "Today"
     assert_select "a.days__day[href=?]", "/?day=2027-06-04&only=premium", "Fri 4"
     assert_select "nav.filters a[href=?]", "/?day=2027-06-03", "All showings"
-    assert_select "nav.filters a[href=?]", "/?day=2027-06-03&only=subtitled", "Subtitled"
+    assert_select "nav.filters a[href=?]", "/?day=2027-06-03&only=premium%2Csubtitled", "Subtitled"
   end
 
   test "later days follow the filter, and changing it on a far day keeps that day" do
