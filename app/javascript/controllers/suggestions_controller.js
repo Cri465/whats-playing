@@ -29,7 +29,7 @@ export default class extends Controller {
     let options = ""
     try {
       const response = await fetch(`${this.urlValue}?${new URLSearchParams({ q: text })}`, {
-        // Marked as from a script, so a signed-out one is just refused.
+        // Marked as from a script, which nothing depends on: places need no account.
         headers: { "X-Requested-With": "XMLHttpRequest" },
         signal
       })
