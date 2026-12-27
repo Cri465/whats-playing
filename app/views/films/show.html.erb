@@ -15,7 +15,7 @@
 
       <div class="film-times__cinemas">
         <% if @showings.empty? %>
-          <p class="film-times__empty">No more showings that day.</p>
+          <p class="film-times__empty"><% if following? %>No more showings that day.<% else %><%= render "follow_first" %><% end %></p>
         <% end %>
 
         <%= render "times", film: @film, showings: @showings, heading: subheading %>

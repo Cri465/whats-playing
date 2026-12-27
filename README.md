@@ -82,9 +82,9 @@ so its rows aren't counted at all.
 
 ## The films pages
 
-Two walls of posters for the films on at your cinemas (signed in), those with the
-most showings first. Only showings not yet started are listed. A switch at the
-top goes between them, keeping the filters:
+Two walls of posters for the films on at your cinemas, those with the most showings
+first. Only showings not yet started are listed. A switch at the top goes between
+them, keeping the filters:
 
 - **By day**, `/`: the films on one day.
 - **All films**, `/films`: every film with a showing to come, once each.

@@ -34,11 +34,6 @@ class FilmsPageTest < ActionDispatch::IntegrationTest
     found.size
   end
 
-  test "signed-out visitors are sent to sign in" do
-    get "/"
-    assert_redirected_to new_user_session_path
-  end
-
   test "shows each film once, most showings first, under a heading and above your cinemas" do
     @user.follow(@vue)
     show(@alien)

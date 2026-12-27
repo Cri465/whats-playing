@@ -42,7 +42,7 @@
         <%= turbo_frame_tag day_frame, target: "_top", data: { film_days_target: "frame" } do %>
           <div class="film-day" data-film-days-target="day" data-day="<%= @day %>">
             <% if @showings.empty? %>
-              <p class="film-times__empty" data-film-days-target="heading">No more showings.</p>
+              <p class="film-times__empty" data-film-days-target="heading"><% if following? %>No more showings.<% else %><%= render "follow_first" %><% end %></p>
             <% else %>
               <h3 class="film-day__name" data-film-days-target="heading"><%= day_heading(@day, @only) %></h3>
               <% kinds = kind_badges(@showings.values.flatten) %>

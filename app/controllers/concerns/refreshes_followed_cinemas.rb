@@ -6,7 +6,9 @@ module RefreshesFollowedCinemas
   VISIT_LENGTH = 30.minutes
 
   included do
-    before_action :refresh_followed_cinemas, if: :viewer
+    # Not for a frame, whose reply could arrive after signing out or in, and bring the
+    # guest's cookie back. The page holding it has saved the visit.
+    before_action :refresh_followed_cinemas, if: :viewer, unless: :turbo_frame_request?
   end
 
   private

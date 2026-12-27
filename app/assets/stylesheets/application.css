@@ -701,6 +701,11 @@ input:is([type="search"], [type="number"], [type="email"], [type="password"]) {
   margin-block: -10px -6px;
 }
 
+/* Within a sentence, so taller without taking more room. */
+.film-times__empty a {
+  padding-block: 10px;
+}
+
 .film-times__list {
   display: flex;
   flex-wrap: wrap;

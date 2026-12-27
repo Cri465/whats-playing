@@ -30,11 +30,6 @@ class FilmTimesPageTest < ActionDispatch::IntegrationTest
     found.size
   end
 
-  test "signed-out visitors are sent to sign in" do
-    get "/films/#{@film.id}"
-    assert_redirected_to new_user_session_path
-  end
-
   test "shows the title, certificate, length and kind" do
     @film.update!(certificate: "12A", runtime_minutes: 128)
     show

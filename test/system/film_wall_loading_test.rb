@@ -51,8 +51,9 @@ class FilmWallLoadingTest < ApplicationSystemTestCase
     wait_until_asked_for path_of(third)
     assert_selector "a[aria-busy=true]", text: title
     assert_no_button "Close"
+    # The others are given up until it's answered, and stay held.
+    assert_loading 1
 
-    # The others stay held.
     Replies.release(path_of(third))
     assert_open title
   end

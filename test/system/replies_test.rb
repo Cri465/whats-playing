@@ -109,6 +109,7 @@ class RepliesTest < ApplicationSystemTestCase
     Capybara.reset_sessions!
 
     visit films_path
-    assert_current_path new_user_session_path
+    assert_link "Sign in"
+    assert_no_button "Sign out"
   end
 end

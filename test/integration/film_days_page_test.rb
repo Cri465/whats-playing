@@ -36,11 +36,6 @@ class FilmDaysPageTest < ActionDispatch::IntegrationTest
     found.size
   end
 
-  test "signed-out visitors are sent to sign in" do
-    get "/films/#{@film.id}/days"
-    assert_redirected_to new_user_session_path
-  end
-
   test "lists the days the film is on, with gaps, and the first one's times" do
     show(6, 1)
     show(6, 2, 20)

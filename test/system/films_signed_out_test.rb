@@ -1,5 +1,6 @@
 require "application_system_test_case"
 
+# Signed out, in another tab say, while a page of films is open.
 class FilmsSignedOutTest < ApplicationSystemTestCase
   include FilmWallSteps
 
@@ -30,83 +31,39 @@ class FilmsSignedOutTest < ApplicationSystemTestCase
     paths[2, 2].each { |path| wait_until_asked_for path }
   end
 
-  # Refuses the third film's times, then the fourth's.
-  def refuse_loading_ahead
-    Replies.release(path_of(posters(5)[2]))
-    assert_loading 1
-    Replies.release
-    # The wall takes a refused frame's address away as it picks what to load next, so
-    # with none left waiting it has asked for all it's going to.
-    assert_no_selector "turbo-frame[src]:empty", visible: :all
+  def assert_told_to_follow
+    assert_text "Follow a cinema to see its times."
+    assert_link "Follow a cinema"
   end
 
-  def assert_sign_in_page
-    assert_current_path new_user_session_path
-    assert_field "Password"
-  end
-
-  def sign_in_as_sam
-    fill_in "Email", with: "sam@example.com"
-    fill_in "Password", with: "password123"
-    click_button "Log in"
-  end
-
-  def assert_times_page(title, path)
-    assert_selector "h1", text: title
-    assert_text TIMES[title]
-    assert_current_path path
-  end
-
-  test "being signed out leaves the wall as it is, and it asks for no more times" do
+  test "times loaded before being signed out still open, and other posters say to follow a cinema" do
     open_wall_and_lose_session
-    refuse_loading_ahead
-    assert_equal posters(5).first(4).map { |poster| path_of(poster) }.sort, asked_for.sort
+    Replies.release
+    first, last = posters(5).values_at(0, 4).map(&:text)
+    click_link first
+    assert_selector "a[aria-expanded=true]", text: first
+    assert_text TIMES[first]
 
+    click_link last
+    assert_selector "a[aria-expanded=true]", text: last
+    assert_told_to_follow
+    assert_no_text TIMES[last]
     assert_current_path root_path
-    title = posters(5).first.text
-    click_link title
-    assert_selector "a[aria-expanded=true]", text: title
-    assert_text TIMES[title]
-  end
 
-  test "clicking a poster while signed out leads to signing in, then to its film's times" do
-    open_wall_and_lose_session
-    refuse_loading_ahead
-    # Not the last one refused.
-    third = posters(5)[2]
-    title, path = third.text, path_of(third)
-    third.click
-    assert_sign_in_page
-
-    sign_in_as_sam
-    assert_times_page title, path
-  end
-
-  test "signing in leads to the film clicked, not to others that were loading" do
-    open_wall_and_lose_session
-    fifth = posters(5)[4]
-    title, path = fifth.text, path_of(fifth)
-    fifth.click
-    wait_until_asked_for path
-    # The others are given up, or one refused after this would be led to instead.
-    assert_loading 1
-
-    Replies.release
-    assert_sign_in_page
-    sign_in_as_sam
-    assert_times_page title, path
+    click_link "Follow a cinema"
+    assert_selector "h1", text: "Find cinemas"
   end
 
   test "times that arrive after signing out don't sign the person back in" do
-    # The first two films' times arrive after signing out. The next two stay held, as
-    # being refused would replace the session and hide one brought back.
+    # The first two films' times arrive after signing out. The next two stay held,
+    # so that no signed-out reply can replace a session brought back.
     open_wall_and_lose_session
     visit cinemas_path
     assert_link "Sign in"
     assert_no_button "Sign out"
   end
 
-  test "picking a day on a film's own page while signed out leads to signing in" do
+  test "picking a day on a film's own page while signed out says to follow a cinema" do
     film = films(:alien)
     show film, 6, 2
     visit days_film_path(film)
@@ -114,10 +71,12 @@ class FilmsSignedOutTest < ApplicationSystemTestCase
     lose_session
 
     click_link "Wed 2"
-    assert_sign_in_page
+    assert_told_to_follow
+    assert_no_selector ".film-day[aria-busy=true]"
+    assert_current_path days_film_path(film)
   end
 
-  test "picking a day under a poster while signed out leads to signing in" do
+  test "picking a day under a poster while signed out says to follow a cinema" do
     show films(:vertigo), 6, 2
     visit films_path
     # Once every film's times have loaded, only the day is asked for signed out.
@@ -127,6 +86,8 @@ class FilmsSignedOutTest < ApplicationSystemTestCase
     lose_session
 
     click_link "Wed 2"
-    assert_sign_in_page
+    assert_told_to_follow
+    assert_no_text TIMES["Vertigo"]
+    assert_current_path films_path
   end
 end

@@ -3,7 +3,7 @@
 <main class="wall-page">
   <h1>All films</h1>
 
-  <% if !@following %>
+  <% if !following? %>
     <%= render "following_none" %>
   <% else %>
     <%= render "switch", only: @only, current: "All films" %>

@@ -36,7 +36,9 @@ class LayoutTest < ActionDispatch::IntegrationTest
 
     delete "/users/sign_out"
     get "/"
-    assert_redirected_to new_user_session_path
+    assert_response :success
+    assert_select "header a", "Sign in"
+    assert_select "header button", count: 0
   end
 
   test "a page without a title of its own is named after the app" do

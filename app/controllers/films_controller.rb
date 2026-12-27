@@ -1,4 +1,4 @@
-# The films on at the signed-in user's cinemas, one London day at a time or all
+# The films on at the viewer's cinemas, one London day at a time or all
 # together. The day and filters come from the address, and nonsense there means
 # today and everything.
 class FilmsController < ApplicationController
@@ -6,14 +6,14 @@ class FilmsController < ApplicationController
   # The days the row always offers, today included, showings or not.
   DAYS_ALWAYS_SHOWN = 14
 
-  before_action :authenticate_user!
   before_action :leave_session_alone, only: %i[show days], if: :turbo_frame_request?
   before_action :read_choices
 
+  helper_method :following?
+
   # Every film with a showing to come, whatever its days.
   def index
-    @following = current_user.followed_cinemas.exists?
-    return unless @following
+    return unless following?
 
     showing = films_showing(day: nil)
     @listings = showing.films
@@ -21,8 +21,8 @@ class FilmsController < ApplicationController
   end
 
   def by_day
-    @unmatched_count = FilmAlias.unmatched.count if current_user.admin?
-    @cinema_names = current_user.followed_cinemas.reorder(:name, :id).pluck(:name)
+    @unmatched_count = FilmAlias.unmatched.count if current_user&.admin?
+    @cinema_names = followed_cinemas.reorder(:name, :id).pluck(:name)
     return @listings = [] if @cinema_names.empty?
 
     showing = films_showing
@@ -54,6 +54,8 @@ class FilmsController < ApplicationController
     request.session_options[:skip] = true
   end
 
+  def following? = followed_cinemas.exists?
+
   def read_choices
     @today = Date.current
     @day = day_param || @today
@@ -80,6 +82,6 @@ class FilmsController < ApplicationController
   end
 
   def films_showing(day: @day)
-    FilmsShowingQuery.new(cinemas: current_user.followed_cinemas, day: day, only: @only)
+    FilmsShowingQuery.new(cinemas: followed_cinemas, day: day, only: @only)
   end
 end

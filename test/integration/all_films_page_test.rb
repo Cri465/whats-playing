@@ -34,11 +34,6 @@ class AllFilmsPageTest < ActionDispatch::IntegrationTest
     found.size
   end
 
-  test "signed-out visitors are sent to sign in" do
-    get "/films"
-    assert_redirected_to new_user_session_path
-  end
-
   test "shows each film once whatever its days, most showings first, then by title" do
     show(@vertigo, 6, 2)
     show(@hamlet, 6, 1)
