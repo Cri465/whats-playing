@@ -1,21 +1,25 @@
-# Follows and unfollows a cinema for the signed-in user, then returns to the page
-# the button was on.
+# Follows and unfollows a cinema for the viewer, then returns to the page the button
+# was on. Someone without an account becomes a guest with their first follow.
 class FollowsController < ApplicationController
-  before_action :authenticate_user!
-
   def create
-    current_user.follow(Cinema.scrapable.find(params[:cinema_id]))
-    return_to_results
+    cinema = Cinema.scrapable.find(params[:cinema_id])
+    if (viewer || new_guest).follow(cinema)
+      return_to_results
+    else
+      return_to_results alert: "You can follow up to #{User::GUEST_LIMIT} cinemas without an account. Sign up to follow more."
+    end
   end
 
   def destroy
-    current_user.unfollow(Cinema.find(params[:cinema_id]))
+    viewer&.unfollow(Cinema.find(params[:cinema_id]))
     return_to_results
   end
 
   private
 
-  def return_to_results
-    redirect_back_or_to cinemas_path, allow_other_host: false, status: :see_other
+  def new_guest = User.create_guest!.tap { |guest| remember_guest(guest) }
+
+  def return_to_results(**flash)
+    redirect_back_or_to cinemas_path, allow_other_host: false, status: :see_other, **flash
   end
 end

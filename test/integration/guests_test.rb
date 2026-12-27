@@ -2,7 +2,16 @@ require "test_helper"
 
 # People using the site without an account, remembered by a cookie.
 class GuestsTest < ActionDispatch::IntegrationTest
+  include ActiveJob::TestHelper
+
+  RESULTS = "http://www.example.com/cinemas?lat=53.8&lng=-1.55&place=Leeds&radius=10"
+
   def followed = css_select("[data-followed] [data-name]").map(&:text)
+
+  def follow(cinema, headers = {}) = post(cinema_follow_path(cinema), headers:)
+
+  # The guest cookie as the last reply set it, with its attributes.
+  def guest_cookie_set = Array(response.headers["Set-Cookie"]).flat_map(&:lines).find { |line| line.start_with?("guest=") }
 
   # What the guest cookie would hold if the app had put this id in it.
   def signed(id)
@@ -52,5 +61,96 @@ class GuestsTest < ActionDispatch::IntegrationTest
     sign_in users(:sam)
     get "/cinemas"
     assert_equal [ "ODEON Hull" ], followed
+  end
+
+  test "the first follow makes a guest, who is remembered and goes back to the results" do
+    get RESULTS
+    assert_enqueued_with(job: Showings::RefreshCinemaJob, queue: "within_5_seconds") do
+      assert_difference(-> { User.guests.count } => 1, -> { User.count } => 1) do
+        follow cinemas(:vue_leeds), "Referer" => RESULTS
+      end
+    end
+    assert_redirected_to RESULTS
+    follow_redirect!
+    assert_equal [ "Vue Leeds" ], followed
+    assert_select "[data-cinema] button", "Unfollow"
+  end
+
+  test "later follows are the same guest's" do
+    assert_difference -> { User.count }, 1 do
+      [ :vue_leeds, :odeon_hull, :odeon_hull ].each { |name| follow cinemas(name) }
+    end
+    get "/cinemas"
+    assert_equal [ "ODEON Hull", "Vue Leeds" ], followed
+  end
+
+  test "the guest cookie lasts 90 days, and is kept from scripts and other sites" do
+    freeze_time
+    follow cinemas(:vue_leeds)
+    assert_match(/; expires=#{Regexp.escape(90.days.from_now.httpdate)}/i, guest_cookie_set)
+    assert_match(/; httponly/i, guest_cookie_set)
+    assert_match(/; samesite=lax/i, guest_cookie_set)
+    assert_no_match(/; secure/i, guest_cookie_set)
+  end
+
+  test "over HTTPS the guest cookie is only ever sent over HTTPS" do
+    https!
+    follow cinemas(:vue_leeds)
+    assert_match(/; secure/i, guest_cookie_set)
+  end
+
+  test "following a cinema we can't fetch, or that doesn't exist, makes no guest" do
+    closed = cinemas(:vue_hull)
+    closed.update!(active: false)
+    assert_no_difference -> { User.count } do
+      [ closed.id, 0 ].each do |id|
+        post "/cinemas/#{id}/follow"
+        assert_response :not_found
+        assert_nil guest_cookie_set
+      end
+    end
+  end
+
+  test "a guest who has been deleted is a new visitor, and their next follow makes a new guest" do
+    follow cinemas(:vue_leeds)
+    old = User.guests.order(:created_at).last
+    old.destroy!
+    get "/cinemas"
+    assert_response :success
+    assert_empty followed
+
+    assert_difference(-> { User.guests.count }, 1) { follow cinemas(:odeon_hull) }
+    assert_not User.exists?(old.id)
+    get "/cinemas"
+    assert_equal [ "ODEON Hull" ], followed
+  end
+
+  test "a guest can unfollow a cinema" do
+    follow cinemas(:vue_leeds)
+    follow cinemas(:odeon_hull)
+    delete cinema_follow_path(cinemas(:vue_leeds)), headers: { "Referer" => RESULTS }
+    assert_redirected_to RESULTS
+    get "/cinemas"
+    assert_equal [ "ODEON Hull" ], followed
+  end
+
+  test "a visitor unfollowing a cinema just goes back" do
+    assert_no_difference [ -> { User.count }, -> { UserCinema.count } ] do
+      delete cinema_follow_path(cinemas(:odeon_hull)), headers: { "Referer" => RESULTS }
+    end
+    assert_redirected_to RESULTS
+    assert_nil guest_cookie_set
+  end
+
+  test "a guest following 30 cinemas is told that's the most without an account" do
+    follow cinemas(:vue_leeds)
+    guest = User.guests.order(:created_at).last
+    29.times { |i| UserCinema.create!(user: guest, cinema: chains(:vue).cinemas.create!(name: "Vue #{i}", site_slug: "c#{i}")) }
+
+    follow cinemas(:odeon_hull), "Referer" => RESULTS
+    assert_redirected_to RESULTS
+    assert_equal 30, guest.user_cinemas.count
+    follow_redirect!
+    assert_select "[data-flash=alert]", "You can follow up to 30 cinemas without an account. Sign up to follow more."
   end
 end

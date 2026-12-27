@@ -17,6 +17,10 @@ module RemembersGuests
     @remembered_guest ||= User.guests.find_by(id:) if id
   end
 
+  def remember_guest(guest)
+    cookies.signed[:guest] = { value: guest.id, expires: User::GUEST_KEPT, httponly: true, same_site: :lax, secure: request.ssl? }
+  end
+
   # The viewer's, newest follow first.
   def followed_cinemas = viewer&.followed_cinemas || Cinema.none
 end

@@ -65,12 +65,15 @@ class FollowsTest < ActionDispatch::IntegrationTest
     assert_equal 0, @user.user_cinemas.count
   end
 
-  test "it needs signing in, and never returns to another site" do
+  test "it never returns to another site" do
     post cinema_follow_path(@cinema), headers: { "Referer" => "https://evil.example.com/" }
     assert_redirected_to cinemas_path
+  end
+
+  test "signed out, an account's cinemas can't be unfollowed" do
+    @user.follow(@cinema)
     sign_out @user
     delete cinema_follow_path(@cinema)
-    assert_redirected_to new_user_session_path
     assert_equal 1, @user.user_cinemas.count
   end
 end
