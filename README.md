@@ -3,7 +3,8 @@
 UK cinema chains only publish listings on their own sites, so finding
 re-releases, 70mm screenings, Q&As and short runs means checking each chain
 every week. What's Playing gathers listings for the cinemas you follow and shows
-the films on each day as a wall of posters, with the special screenings badged.
+the films as a wall of posters, one day at a time or all together, with the
+special screenings badged among each film's times.
 
 ODEON, Vue, Cineworld, Everyman and Showcase are read through gems (see
 "Chains" below). Jobs run in Solid Queue
@@ -74,26 +75,61 @@ Both take an optional comma-separated list of chain slugs and import only those
 active chains; an unknown slug aborts before anything is imported. Quote the brackets, as in the commands above.
 
 Skipped rows are the ones that can't be used, mostly a title that matches no
-film. Unmatched titles are kept as `FilmAlias` rows with no film, and the films
+film. Unmatched titles are kept as `FilmAlias` rows with no film, and the home
 page tells admins how many there are. A venue with no cinema row is never asked for,
 so its rows aren't counted at all.
 
-## The films page
+## The films pages
 
-`/` (signed in) is a wall of posters for the films on at your cinemas on one day,
-those with the most showings first. Only showings not yet started are listed.
+Two walls of posters for the films on at your cinemas (signed in), those with the
+most showings first. Only showings not yet started are listed. A switch at the
+top goes between them, keeping the filters:
 
-- **Days.** The row always has today and the next 13 days, then only the later
+- **By day**, `/`: the films on one day.
+- **All films**, `/films`: every film with a showing to come, once each.
+
+What they show:
+
+- **Days.** By day's row always has today and the next 13 days, then only the later
   days with something on, up to a year ahead, with "…" marking skipped days.
-- **Filters.** "Premium screens" (see below), "Subtitled" and "Audio described".
-  A filter narrows the wall, the later days and each film's times. Day and filter
-  are kept in the address (`?day=2027-03-05&only=subtitled`).
-- **Times.** Clicking a poster opens the film's times in a row under it. Once the
-  page has loaded, the times for posters on screen are fetched before any click,
-  two at a time, unless the browser asks to save data. Without JavaScript a poster
-  links to the film's own page, `/films/:id`.
-- **Posters.** Only TMDB's poster path is stored (`films.poster_path`). Browsers
-  load the images straight from TMDB, and a film without one gets a coloured tile.
+- **Filters.** "Premium screens" (see below), "Subtitled", "Audio described" and
+  "Re-releases" (showings whose release is labelled one). They combine: a showing
+  must match every one chosen. Clicking one adds it, or takes it off again, and "All
+  showings" clears them. They narrow the wall, the days offered and each film's
+  times. All films dims a filter that would leave nothing; By day never does, as
+  another day may have something.
+- **Address.** The day and filters are kept in it, the filters separated by commas
+  (`/?day=2027-03-05&only=premium,subtitled`). `/films` takes only filters.
+- **Posters.** The film's title is underneath, cut off after two lines. All films
+  adds "From 13 Feb" when a film has nothing on in the next 7 days, today included
+  (nothing that matches, if filters are chosen).
+  Only TMDB's poster path is stored (`films.poster_path`). Browsers load the images
+  straight from TMDB, and a film without one gets a coloured tile.
+- **Times.** Clicking a poster opens the film's times in a row under it: that day's
+  on By day; on All films the days it's on and the times on the first, with the
+  others a click away. Once the page has loaded, the times for posters on screen are
+  fetched before any click, two at a time, unless the browser asks to save data.
+
+A poster's link is the film's own page, which is where it leads without JavaScript:
+`/films/:id` from By day, for one day's times, and `/films/:id/days` from All films.
+
+**A film's days.** `/films/:id/days` has a row of only the days the film is on, up to
+a year ahead, then the times on one of them: `?day=` if the film is on that day, or
+else its first. A film on for one day has no row.
+
+Each day is a link into a Turbo Frame holding only the chosen day, so picking one
+leaves the page, the row and the keyboard focus where they were.
+`film_days_controller.js` marks the day, makes sure the last one picked wins, and
+offers "Try again" if it doesn't load. Without JavaScript the links load the page
+for that day.
+
+On the film's own page the address follows the day, so reloading or coming back shows
+the same one. The controller changes it through Turbo's own history object, not with
+`data-turbo-action`, which stops Turbo managing scrolling: the next page would open
+part way down, and Back would lose your place. That uses parts of Turbo that aren't
+documented and no test covers, so check it whenever Turbo is upgraded: swap a day,
+scroll down, go to another page (it should open at the top), then go Back (same place,
+same day).
 
 ## Structure
 
@@ -126,8 +162,8 @@ those with the most showings first. Only showings not yet started are listed.
 - `app/services/showings/importer.rb`: store. The only code that writes
   showings. Each run is recorded as a `ScrapeRun`, and a failed run rolls back
   its changes so good listings aren't lost.
-- `app/queries/films_showing_query.rb`: the films on at some cinemas on a day,
-  a film's times, and the days with something on.
+- `app/queries/films_showing_query.rb`: the films on at some cinemas, on a day or
+  on any, a film's times, the days with something on, and the filters worth adding.
 - `app/queries/followed_showings_query.rb`: the showings at the cinemas a user
   follows, by days and kind.
 - `app/queries/nearby_cinemas_query.rb`: the cinemas within a radius of a point.
@@ -136,11 +172,11 @@ those with the most showings first. Only showings not yet started are listed.
   around: places from the `places` table, postcodes from `app/services/postcodes/`.
   `found.rb` is what it returns.
 - `app/services/places/`: downloads and imports the places.
-- `app/controllers/films_controller.rb` and `app/views/films/`: the wall of
-  films on a day, and each film's times, with `app/helpers/films_helper.rb`. The
-  browser side is `film_wall_controller.js` (opening and loading times) and
-  `current_in_view_controller.js` (scrolls the day row to the current
-  choice).
+- `app/controllers/films_controller.rb` and `app/views/films/`: the two walls of
+  films, and each film's days and times, with `app/helpers/films_helper.rb`. The
+  browser side is `film_wall_controller.js` (opening and loading times),
+  `film_days_controller.js` (swapping a film's day) and
+  `current_in_view_controller.js` (scrolls a day row to the current choice).
 - `app/controllers/cinemas_controller.rb`, `follows_controller.rb` and
   `app/views/cinemas/`: finding and following cinemas. The browser side is
   `location_controller.js`, `map_controller.js` and `suggestions_controller.js`.
