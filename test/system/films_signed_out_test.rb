@@ -58,6 +58,16 @@ class FilmsSignedOutTest < ApplicationSystemTestCase
     assert_no_selector "turbo-frame[src]:empty", visible: :all
   end
 
+  # Nothing on a film's own page shows when its JavaScript has started.
+  def wait_for_days_controller
+    page.document.synchronize do
+      started = evaluate_script(<<~JS)
+        !!window.Stimulus?.getControllerForElementAndIdentifier(document.querySelector("[data-controller=film-days]"), "film-days")
+      JS
+      raise Capybara::ExpectationNotMet, "The film's days haven't started" unless started
+    end
+  end
+
   def assert_sign_in_page
     assert_current_path new_user_session_path
     assert_field "Password"
@@ -120,6 +130,17 @@ class FilmsSignedOutTest < ApplicationSystemTestCase
     # being refused would replace the session and hide one brought back.
     open_wall_and_lose_session
     visit cinemas_path
+    assert_sign_in_page
+  end
+
+  test "picking a day on a film's own page while signed out leads to signing in" do
+    film = films(:alien)
+    show film, 6, 2
+    visit days_film_path(film)
+    wait_for_days_controller
+    lose_session
+
+    click_link "Wed 2"
     assert_sign_in_page
   end
 end
