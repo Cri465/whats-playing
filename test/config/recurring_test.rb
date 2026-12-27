@@ -30,6 +30,12 @@ class RecurringTest < ActiveSupport::TestCase
       assert_equal "every day at 4:30am", entry["schedule"]
     end
 
+    test "deletes old guests at 5am in #{env}" do
+      entry = config.fetch(env).fetch("delete_old_guests")
+      assert_equal "Users::DeleteOldGuestsJob", entry["class"]
+      assert_equal "every day at 5am", entry["schedule"]
+    end
+
     test "every schedule parses in #{env}" do
       config.fetch(env).each do |name, entry|
         assert_kind_of Fugit::Cron, Fugit.parse_cronish(entry.fetch("schedule")), "#{name} schedule does not parse"

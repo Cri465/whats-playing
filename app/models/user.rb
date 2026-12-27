@@ -11,6 +11,7 @@ class User < ApplicationRecord
 
   URGENT_LIMIT = 10
   GUEST_LIMIT = 30
+  GUEST_KEPT = 90.days # since the last visit
 
   def self.create_guest!
     create!(guest: true, last_visited_at: Time.current)
