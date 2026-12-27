@@ -98,4 +98,26 @@ class FilmWallLoadingTest < ApplicationSystemTestCase
     Replies.release
     assert_open title
   end
+
+  test "times cut off part way say so, and Try again opens them" do
+    open_held_wall
+    # Not asked for before the click, so it's the click's own request that fails.
+    third = posters[2]
+    title = third.text
+    Replies.cut_off(path_of(third))
+    third.click
+    Replies.release
+
+    assert_text "Couldn't load the times."
+    assert_no_text TIMES[title]
+    # The others have loaded, and this one waits to be tried again.
+    assert_selector ".film-times", visible: :all, count: 3
+    assert_loading 0
+    assert_equal 1, asked_for.count(path_of(third))
+
+    Replies.clear(path_of(third))
+    click_button "Try again"
+    assert_open title
+    assert_no_text "Couldn't load the times."
+  end
 end
