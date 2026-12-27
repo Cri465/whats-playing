@@ -1,6 +1,6 @@
 GIT
   remote: https://github.com/Cri465/cinebase.git
-  revision: 8b4c63e78a22a03b57b55a92cfef414bb6b20112
+  revision: 5ef70719ef975d753ddb360ec26d0574f65bfac0
   branch: main
   specs:
     cinebase (5.11.0.pre1)
@@ -26,7 +26,7 @@ GIT
 
 GIT
   remote: https://github.com/Cri465/odeon_uk.git
-  revision: f95561842f8e8ce0aa3d7d941efe0774442d0374
+  revision: 6f5714df6fafe16918fde14021d5674fd4707eea
   branch: main
   specs:
     odeon_uk (5.4.0.pre1)
@@ -42,7 +42,7 @@ GIT
 
 GIT
   remote: https://github.com/Cri465/vue_uk.git
-  revision: 5bbf4c549398bad44edc115579dfb35b6cc88981
+  revision: 8f59064064dd8a7add6cefc97529eaa85f5cb9db
   branch: main
   specs:
     vue_uk (1.3.0.pre1)
