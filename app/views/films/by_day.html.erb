@@ -1,0 +1,50 @@
+<main class="wall-page">
+  <h1>What's on <%= day_phrase(@day) %></h1>
+
+  <% if @cinema_names.empty? %>
+    <%= render "following_none" %>
+  <% else %>
+    <nav class="days" aria-label="Days">
+      <ul data-controller="current-in-view">
+        <% @days.each_with_index do |day, index| %>
+          <% after_gap = index > 0 && day != @days[index - 1] + 1 %>
+          <% if after_gap %>
+            <li class="days__gap" aria-hidden="true">…</li>
+          <% end %>
+          <li><%= link_to day_label(day, after_gap: after_gap), wall_path(day: day, only: @only), class: "days__day", aria: { current: ("true" if day == @day) } %></li>
+        <% end %>
+      </ul>
+    </nav>
+
+    <%= render "filters", only: @only, path: ->(only) { wall_path(day: @day, only: only) } %>
+
+    <div class="wall-page__cinemas">
+      <ul aria-label="Your cinemas">
+        <% @cinema_names.each do |name| %>
+          <li class="wall-page__cinema"><%= name %></li>
+        <% end %>
+      </ul>
+      <%= link_to "Change cinemas", cinemas_path %>
+    </div>
+
+    <% if @listings.empty? %>
+      <p class="wall-page__empty">
+        <%= nothing_showing(@day, @only) %>
+        <% if @only.any? %>
+          <%= link_to "Clear filters", wall_path(day: @day, only: []) %>
+        <% end %>
+        <% if @day < @today + FilmsController::DAYS_AHEAD %>
+          <%= link_to @day == @today ? "See tomorrow" : "See the next day", wall_path(day: @day + 1, only: @only) %>
+        <% end %>
+      </p>
+    <% else %>
+      <%= render "wall", listings: @listings, path: ->(film) { film_path(film, day: @day, only: only_param(@only)) }, dated: false %>
+    <% end %>
+  <% end %>
+
+  <% if @unmatched_count.to_i > 0 %>
+    <p class="wall-page__unmatched"><span data-unmatched-count><%= @unmatched_count %></span> scraped <%= "title".pluralize(@unmatched_count) %> could not be matched to a film yet.</p>
+  <% end %>
+</main>
+
+<%= render "tmdb_credit" %>

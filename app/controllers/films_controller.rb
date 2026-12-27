@@ -1,5 +1,6 @@
-# The films on at the signed-in user's cinemas, one London day at a time. The day
-# and filters come from the address, and nonsense there means today and everything.
+# The films on at the signed-in user's cinemas, one London day at a time or all
+# together. The day and filters come from the address, and nonsense there means
+# today and everything.
 class FilmsController < ApplicationController
   DAYS_AHEAD = 365
   # The days the row always offers, today included, showings or not.
@@ -9,7 +10,13 @@ class FilmsController < ApplicationController
   before_action :leave_session_alone, only: %i[show days], if: :turbo_frame_request?
   before_action :read_choices
 
+  # Every film with a showing to come, whatever its days.
   def index
+    @following = current_user.followed_cinemas.exists?
+    @listings = @following ? films_showing(day: nil).films : []
+  end
+
+  def by_day
     @unmatched_count = FilmAlias.unmatched.count if current_user.admin?
     @cinema_names = current_user.followed_cinemas.reorder(:name, :id).pluck(:name)
     return @listings = [] if @cinema_names.empty?
@@ -68,5 +75,7 @@ class FilmsController < ApplicationController
     (fortnight | later | [ @day ]).sort
   end
 
-  def films_showing = FilmsShowingQuery.new(cinemas: current_user.followed_cinemas, day: @day, only: @only)
+  def films_showing(day: @day)
+    FilmsShowingQuery.new(cinemas: current_user.followed_cinemas, day: day, only: @only)
+  end
 end

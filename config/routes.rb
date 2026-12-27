@@ -11,8 +11,8 @@ Rails.application.routes.draw do
   # get "service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker
 
   # Defines the root path route ("/")
-  root "films#index"
-  resources :films, only: :show do
+  root "films#by_day"
+  resources :films, only: %i[index show] do
     get :days, on: :member
   end
   resources :places, only: :index

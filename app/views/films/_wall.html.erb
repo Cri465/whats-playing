@@ -1,0 +1,29 @@
+<%# The posters, each with a closed row for its film's times. path gives the address of
+    a film's times. dated says when a film is from, if that's a while away. %>
+<ul class="film-wall" data-controller="film-wall" data-action="load@window->film-wall#watch turbo:before-fetch-response->film-wall#replied turbo:frame-missing->film-wall#missing turbo:before-cache@document->film-wall#leave">
+  <% listings.each_with_index do |listing, index| %>
+    <% film = listing.film %>
+    <% times_id = "film_#{film.id}_times" %>
+    <li class="film-card" id="film_<%= film.id %>" style="<%= tile_style(film) %>">
+      <%= link_to path.call(film), class: "film-card__link", aria: { controls: times_id },
+                  data: { film_wall_target: "link", action: "film-wall#choose", turbo_prefetch: false } do %>
+        <span class="film-card__poster<%= " film-card__poster--tile" unless film.poster_url(342) %>">
+          <%= poster_tag(film, lazy: index >= 6) if film.poster_url(342) %>
+          <span class="film-card__title"><%= film.title %></span>
+        </span>
+      <% end %>
+      <%# The poster's link already says it. %>
+      <p class="film-card__caption" aria-hidden="true"><%= film.title %></p>
+      <% if dated && far_off?(listing) %>
+        <p class="film-card__from">From <%= listing.first_at.strftime("%-d %b") %></p>
+      <% end %>
+    </li>
+    <li class="film-panel" style="<%= tile_style(film) %>" hidden>
+      <button type="button" class="film-panel__close" data-action="film-wall#close">Close</button>
+      <%= turbo_frame_tag times_id, target: "_top" %>
+    </li>
+  <% end %>
+  <template data-film-wall-target="problem">
+    <p class="film-panel__problem" role="alert">Couldn't load the times. <button type="button" data-action="film-wall#retry">Try again</button>.</p>
+  </template>
+</ul>

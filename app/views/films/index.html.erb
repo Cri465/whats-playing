@@ -1,72 +1,23 @@
+<% content_for :title, "All films" %>
+
 <main class="wall-page">
-  <h1>What's on <%= day_phrase(@day) %></h1>
+  <h1>All films</h1>
 
-  <% if @cinema_names.empty? %>
-    <p class="wall-page__following-none">You aren't following any cinemas yet. <%= link_to "Find cinemas", cinemas_path %></p>
+  <% if !@following %>
+    <%= render "following_none" %>
   <% else %>
-    <nav class="days" aria-label="Days">
-      <ul data-controller="current-in-view">
-        <% @days.each_with_index do |day, index| %>
-          <% after_gap = index > 0 && day != @days[index - 1] + 1 %>
-          <% if after_gap %>
-            <li class="days__gap" aria-hidden="true">…</li>
-          <% end %>
-          <li><%= link_to day_label(day, after_gap: after_gap), wall_path(day: day, only: @only), class: "days__day", aria: { current: ("true" if day == @day) } %></li>
-        <% end %>
-      </ul>
-    </nav>
-
-    <%= render "filters", only: @only, path: ->(only) { wall_path(day: @day, only: only) } %>
-
-    <div class="wall-page__cinemas">
-      <ul aria-label="Your cinemas">
-        <% @cinema_names.each do |name| %>
-          <li class="wall-page__cinema"><%= name %></li>
-        <% end %>
-      </ul>
-      <%= link_to "Change cinemas", cinemas_path %>
-    </div>
+    <%= render "filters", only: @only, path: ->(only) { films_path(only: only_param(only)) } %>
 
     <% if @listings.empty? %>
       <p class="wall-page__empty">
-        <%= nothing_showing(@day, @only) %>
+        <%= nothing_showing(nil, @only) %>
         <% if @only.any? %>
-          <%= link_to "Clear filters", wall_path(day: @day, only: []) %>
-        <% end %>
-        <% if @day < @today + FilmsController::DAYS_AHEAD %>
-          <%= link_to @day == @today ? "See tomorrow" : "See the next day", wall_path(day: @day + 1, only: @only) %>
+          <%= link_to "Clear filters", films_path %>
         <% end %>
       </p>
     <% else %>
-      <ul class="film-wall" data-controller="film-wall" data-action="load@window->film-wall#watch turbo:before-fetch-response->film-wall#replied turbo:frame-missing->film-wall#missing turbo:before-cache@document->film-wall#leave">
-        <% @listings.each_with_index do |listing, index| %>
-          <% film = listing.film %>
-          <% times_id = "film_#{film.id}_times" %>
-          <li class="film-card" id="film_<%= film.id %>" style="<%= tile_style(film) %>">
-            <%= link_to film_path(film, day: @day, only: only_param(@only)), class: "film-card__link", aria: { controls: times_id },
-                        data: { film_wall_target: "link", action: "film-wall#choose", turbo_prefetch: false } do %>
-              <span class="film-card__poster<%= " film-card__poster--tile" unless film.poster_url(342) %>">
-                <%= poster_tag(film, lazy: index >= 6) if film.poster_url(342) %>
-                <span class="film-card__title"><%= film.title %></span>
-              </span>
-            <% end %>
-            <%# The poster's link already says it. %>
-            <p class="film-card__caption" aria-hidden="true"><%= film.title %></p>
-          </li>
-          <li class="film-panel" style="<%= tile_style(film) %>" hidden>
-            <button type="button" class="film-panel__close" data-action="film-wall#close">Close</button>
-            <%= turbo_frame_tag times_id, target: "_top" %>
-          </li>
-        <% end %>
-        <template data-film-wall-target="problem">
-          <p class="film-panel__problem" role="alert">Couldn't load the times. <button type="button" data-action="film-wall#retry">Try again</button>.</p>
-        </template>
-      </ul>
+      <%= render "wall", listings: @listings, path: ->(film) { days_film_path(film, only: only_param(@only)) }, dated: true %>
     <% end %>
-  <% end %>
-
-  <% if @unmatched_count.to_i > 0 %>
-    <p class="wall-page__unmatched"><span data-unmatched-count><%= @unmatched_count %></span> scraped <%= "title".pluralize(@unmatched_count) %> could not be matched to a film yet.</p>
   <% end %>
 </main>
 

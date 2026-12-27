@@ -59,10 +59,15 @@ module FilmsHelper
     only.include?(filter) ? only - [ filter ] : FilmsShowingQuery::FILTERS & [ *only, filter ]
   end
 
-  # Why the wall is empty. With filters there may be other showings, so they're named.
+  # Whether a film has nothing on in the next 7 days, today included.
+  def far_off?(listing) = listing.first_at.to_date >= Date.current + 7
+
+  # Why the wall is empty, on a day or, with none, on any. With filters there may be
+  # other showings, so they're named.
   def nothing_showing(day, only)
     today = day == Date.current
-    at = "at your cinemas #{"on " unless today}#{day_phrase(day)}"
+    at = "at your cinemas"
+    at += " #{"on " unless today}#{day_phrase(day)}" if day
     return "Nothing #{at} matches #{FILTER_LABELS.values_at(*only).to_sentence}." if only.any?
 
     "#{today ? "Nothing more" : "Nothing"} is showing #{at}."

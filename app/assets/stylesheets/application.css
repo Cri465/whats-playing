@@ -354,7 +354,7 @@ input:is([type="search"], [type="number"], [type="email"], [type="password"]) {
   scrollbar-color: var(--field-line) transparent;
 }
 
-.filters {
+.days + .filters {
   margin-top: -16px;
 }
 
@@ -484,6 +484,12 @@ input:is([type="search"], [type="number"], [type="email"], [type="password"]) {
   font-size: 1rem;
   font-weight: 600;
   line-height: 1.3;
+}
+
+.film-card__from {
+  margin: -4px 0 0;
+  color: var(--muted);
+  font-size: 0.875rem;
 }
 
 /* A film's times, on its tile colour: a page's box, or on the wall a row of its

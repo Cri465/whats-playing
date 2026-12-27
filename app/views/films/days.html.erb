@@ -2,6 +2,8 @@
 <% day_frame = "film_#{params[:id].to_i}_day" %>
 
 <main class="film-times-page">
+  <p><%= link_to "All films", films_path(only: only_param(@only)), class: "film-times-page__back" %></p>
+
   <%= turbo_frame_tag "film_#{params[:id].to_i}_times", target: "_top" do %>
     <article class="film-times"<% if @film %> style="<%= tile_style(@film) %>"<% end %>>
       <div class="film-times__about">
