@@ -51,6 +51,18 @@ class FilmDaysTest < ApplicationSystemTestCase
     assert_selector "[aria-live=polite]", visible: :all, exact_text: words
   end
 
+  # Picks Wednesday, which has been made to fail, then puts it right.
+  def assert_try_again_works
+    click_link "Wed 2"
+    assert_text "Couldn't load that day."
+    assert_day "Today"
+
+    Replies.clear(path_for("2027-06-02"))
+    click_button "Try again"
+    assert_day "Wed 2"
+    assert_no_text "Couldn't load that day."
+  end
+
   # A held reply shows nothing new, so this looks for the request at the server.
   def wait_until_asked_for(path)
     page.document.synchronize do
@@ -124,6 +136,18 @@ class FilmDaysTest < ApplicationSystemTestCase
     click_link "Wed 2"
 
     assert_read_out "Wednesday 2 June"
+  end
+
+  test "a day that fails says so, and Try again shows it" do
+    open_panel
+    Replies.fail(path_for("2027-06-02"))
+    assert_try_again_works
+  end
+
+  test "a day cut off part way says so, and Try again shows it" do
+    open_panel
+    Replies.cut_off(path_for("2027-06-02"))
+    assert_try_again_works
   end
 
   test "on a phone, a day can be picked" do
