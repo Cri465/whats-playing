@@ -10,6 +10,7 @@ class User < ApplicationRecord
   scope :guests, -> { where(guest: true) }
 
   URGENT_LIMIT = 10
+  GUEST_LIMIT = 30
 
   def self.create_guest!
     create!(guest: true, last_visited_at: Time.current)
@@ -30,8 +31,14 @@ class User < ApplicationRecord
       Showings::QueueRefresh.call(rest, queue: "within_5_minutes")
   end
 
+  # Returns the follow, or nil if a guest already follows GUEST_LIMIT others.
   def follow(cinema)
-    user_cinemas.find_or_create_by!(cinema:)
+    return user_cinemas.find_or_create_by!(cinema:) unless guest?
+
+    # Locked, so two follows at once can't both be the last one allowed.
+    with_lock do
+      user_cinemas.find_or_create_by!(cinema:) if user_cinemas.where.not(cinema:).count < GUEST_LIMIT
+    end
   end
 
   def unfollow(cinema)

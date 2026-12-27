@@ -103,6 +103,58 @@ class UserTest < ActiveSupport::TestCase
     assert_nothing_raised { user.unfollow(cinema) }
   end
 
+  # Follows without queueing refreshes. Returns the cinemas, oldest follow first.
+  def follow_new_cinemas(user, count)
+    Array.new(count) do |i|
+      cinema = chains(:vue).cinemas.create!(name: "Vue #{i}", site_slug: "c#{i}")
+      UserCinema.insert!({ user_id: user.id, cinema_id: cinema.id, created_at: (count - i).hours.ago })
+      cinema
+    end
+  end
+
+  test "a guest can follow 30 cinemas and no more" do
+    guest = users(:kim)
+    follow_new_cinemas(guest, 29)
+    assert_kind_of UserCinema, guest.follow(cinemas(:odeon_hull))
+    assert_no_enqueued_jobs { assert_nil guest.follow(cinemas(:vue_hull)) }
+    assert_equal 30, guest.user_cinemas.count
+    assert_not_includes guest.cinemas, cinemas(:vue_hull)
+  end
+
+  test "a guest following 30 cinemas can follow one of them again" do
+    guest = users(:kim)
+    followed = follow_new_cinemas(guest, 30)
+    assert_equal guest.user_cinemas.find_by!(cinema: followed.first), guest.follow(followed.first)
+    assert_equal 30, guest.user_cinemas.count
+  end
+
+  test "a guest can follow another cinema after unfollowing one" do
+    guest = users(:kim)
+    followed = follow_new_cinemas(guest, 30)
+    guest.unfollow(followed.first)
+    assert_kind_of UserCinema, guest.follow(cinemas(:vue_hull))
+  end
+
+  test "an account can follow more than 30 cinemas" do
+    user = users(:jo)
+    follow_new_cinemas(user, 30)
+    assert_kind_of UserCinema, user.follow(cinemas(:vue_hull))
+    assert_equal 31, user.user_cinemas.count
+  end
+
+  test "a guest's limit counts follows made since the guest was loaded" do
+    guest = users(:kim)
+    assert_empty guest.user_cinemas.to_a
+    follow_new_cinemas(User.find(guest.id), 30)
+    assert_nil guest.follow(cinemas(:vue_hull))
+  end
+
+  test "a guest's follow queues the cinema's refresh" do
+    assert_enqueued_jobs 1, only: Showings::RefreshCinemaJob do
+      users(:kim).follow(cinemas(:odeon_hull))
+    end
+  end
+
   def queued_refreshes
     enqueued_jobs.select { |job| job["job_class"] == "Showings::RefreshCinemaJob" }.map do |job|
       [ job["arguments"].first["_aj_globalid"][/\d+\z/].to_i, job["queue_name"] ]
