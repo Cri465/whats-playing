@@ -237,12 +237,12 @@ class FilmsPageTest < ActionDispatch::IntegrationTest
     assert_equal [ "Vertigo" ], titles
   end
 
-  test "following nothing links to finding cinemas" do
+  test "following nothing offers the search for cinemas" do
     @user = users(:jo)
     open_wall
 
     assert_select "p", /You aren't following any cinemas yet\./
-    assert_select "a[href='/cinemas']", "Find cinemas"
+    assert_select "main form[action='/cinemas']", count: 1
     assert_select ".film-wall, .wall-page__cinemas, .wall-page__empty", count: 0
   end
 

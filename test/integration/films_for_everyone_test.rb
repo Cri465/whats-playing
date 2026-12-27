@@ -27,6 +27,7 @@ class FilmsForEveryoneTest < ActionDispatch::IntegrationTest
       get path
       assert_response :success, path
       assert_select ".film-card__title", { text: "Vertigo", count: 1 }, path
+      assert_select "main form", { count: 0 }, path
     end
     @own_pages.product([ {}, in_wall ]).each do |path, headers|
       get path, headers: headers
@@ -41,6 +42,13 @@ class FilmsForEveryoneTest < ActionDispatch::IntegrationTest
       get path
       assert_response :success, path
       assert_select "main p", { text: /You aren't following any cinemas yet\./, count: 1 }, path
+      assert_select "main form[action='/cinemas'][method=get][data-controller=location]", { count: 1 }, path do
+        assert_select "input[name=q]:not([value]), input[name=q][value='']", { count: 1 }, path
+        assert_select "input[name=radius][value='10']", { count: 1 }, path
+        assert_select "button[data-action='location#locate']", { text: "Use my location" }, path
+      end
+      assert_select "[data-controller=map]", { count: 0 }, path
+      assert_no_match(/click the map/, response.body, path)
       assert_select ".film-wall, .wall-page__empty, nav.filters, nav.switch", { count: 0 }, path
     end
     @own_pages.product([ {}, in_wall ]).each do |path, headers|

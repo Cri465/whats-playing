@@ -327,7 +327,6 @@ input:is([type="search"], [type="number"], [type="email"], [type="password"]) {
 
 /* Links on a line of text, made tall enough to tap. */
 .wall-page__empty a,
-.wall-page__following-none a,
 .film-times-page__back,
 .film-times__name a {
   display: inline-flex;

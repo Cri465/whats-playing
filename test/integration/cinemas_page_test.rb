@@ -63,6 +63,7 @@ class CinemasPageTest < ActionDispatch::IntegrationTest
   test "the map starts at the chosen point, if there is one" do
     get "/cinemas"
     assert_select "head link[rel=stylesheet][href*=leaflet]"
+    assert_select "form p", text: "Or click the map to choose a point."
     assert_select "form [data-controller=map]:not([data-map-latitude-value])"
     get "/cinemas", params: { lat: "53.74", lng: "-0.34" }
     assert_select "form [data-controller=map][data-map-latitude-value='53.74'][data-map-longitude-value='-0.34']"
@@ -185,7 +186,8 @@ class CinemasPageTest < ActionDispatch::IntegrationTest
     assert_select "footer a[href='https://www.geonames.org/']", text: "GeoNames"
     assert_select "footer a[href='https://creativecommons.org/licenses/by/4.0/']"
     get "/"
-    assert_select "p", text: "You aren't following any cinemas yet. Find cinemas"
+    assert_select "p", text: "You aren't following any cinemas yet."
+    assert_select "main form[action='/cinemas']"
     @user.follow(cinemas(:vue_leeds))
     get "/"
     assert_select "a[href='/cinemas']", text: "Change cinemas"

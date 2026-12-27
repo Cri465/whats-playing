@@ -176,12 +176,12 @@ class AllFilmsPageTest < ActionDispatch::IntegrationTest
     assert_select ".wall-page__empty a, .film-wall", count: 0
   end
 
-  test "following nothing links to finding cinemas" do
+  test "following nothing offers the search for cinemas" do
     @user = users(:jo)
     open_films
 
     assert_select "p", /You aren't following any cinemas yet\./
-    assert_select "main a[href='/cinemas']", "Find cinemas"
+    assert_select "main form[action='/cinemas']", count: 1
     assert_select ".film-wall, .wall-page__empty, nav.filters, nav.switch", count: 0
   end
 

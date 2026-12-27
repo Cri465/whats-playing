@@ -1,0 +1,28 @@
+<%# locals: (text: nil, radius: NearbyCinemasQuery::DEFAULT_RADIUS, location: nil, map: false) -%>
+<%# The search for cinemas, filled in with the last one. Only one to a page, as its list
+    of places has an id. A map needs the leaflet stylesheet in the page's head. %>
+<%= form_with url: cinemas_path, method: :get, data: { controller: "location", action: "map:pick->location#pick suggestions:pick->location#pick" } do |form| %>
+  <%= form.label :q, "Search for location" %>
+  <%# Submit is captured, because Turbo stops it before it gets to the window. %>
+  <%= tag.div data: { controller: "suggestions", suggestions_url_value: places_path,
+        action: "submit@window->suggestions#close:capture turbo:before-cache@window->suggestions#close" } do %>
+    <%= form.search_field :q, value: text, placeholder: "Search for location", autocomplete: "off", role: "combobox",
+          aria: { autocomplete: "list", controls: "place-suggestions", expanded: false },
+          data: { location_target: "text", suggestions_target: "input",
+            action: "input->suggestions#input blur->suggestions#close keydown.esc->suggestions#escape " \
+              "keydown.down->suggestions#next keydown.up->suggestions#previous keydown.enter->suggestions#enter" } %>
+    <ul id="place-suggestions" role="listbox" aria-label="Places" hidden data-suggestions-target="list" data-action="mousedown->suggestions#keepFocus click->suggestions#choose"></ul>
+  <% end %>
+  <%= form.label :radius, "Radius (miles)" %>
+  <%= form.number_field :radius, value: radius, min: 1, max: 500 %>
+  <%= form.hidden_field :lat, value: location&.latitude, data: { location_target: "latitude" } %>
+  <%= form.hidden_field :lng, value: location&.longitude, data: { location_target: "longitude" } %>
+  <%= form.hidden_field :place, value: location&.label, data: { location_target: "place" } %>
+  <%= form.submit "Search", name: nil %>
+  <button type="button" data-action="location#locate">Use my location</button>
+  <p data-location-target="problem" role="status"></p>
+  <% if map %>
+    <p>Or click the map to choose a point.</p>
+    <%= tag.div style: "height: 400px", data: { controller: "map", map_latitude_value: location&.latitude, map_longitude_value: location&.longitude } %>
+  <% end %>
+<% end %>
