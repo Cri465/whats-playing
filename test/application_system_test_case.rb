@@ -1,5 +1,6 @@
 require "test_helper"
 require_relative "support/chrome_reset"
+require_relative "support/replies"
 
 # Tests in a real browser. Each is signed in as Sam, who follows ODEON Hull, at
 # noon on 1 June 2027.
@@ -11,13 +12,25 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
     options.add_argument("--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1")
   end
 
-  Capybara.server = :puma, { Silent: true }
+  Capybara.app = Replies.new(Capybara.app)
+  # Each held request keeps a thread, so more than the usual four.
+  Capybara.server = :puma, { Silent: true, Threads: "0:16" }
 
   setup do
     travel_to Time.zone.local(2027, 6, 1, 12)
     # The fixture showing's time depends on when the fixtures were loaded.
     Showing.delete_all
     sign_in users(:sam)
+  end
+
+  # Capybara leaves the page in super, once every reply has gone, so let held ones go
+  # first. By then the page may have asked for more, so forget those too. A teardown
+  # block would run too late.
+  def after_teardown
+    Replies.reset
+    super
+  ensure
+    Replies.reset
   end
 
   # Rails has a show of its own, which prints where a failed test's screenshot is.
