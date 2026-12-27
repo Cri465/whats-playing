@@ -2,6 +2,7 @@ require "test_helper"
 
 class UserTest < ActiveSupport::TestCase
   include ActiveJob::TestHelper
+  include ActionMailer::TestHelper
 
   test "email and password are required" do
     user = User.new
@@ -16,6 +17,55 @@ class UserTest < ActiveSupport::TestCase
 
   test "admin defaults to false" do
     assert_equal false, User.create!(email: "new@example.com", password: "password123").reload.admin
+  end
+
+  test "a new account is not a guest" do
+    assert_equal false, User.create!(email: "new@example.com", password: "password123").reload.guest
+  end
+
+  test "create_guest! makes a guest without an email or password, just visited" do
+    freeze_time do
+      guest = User.create_guest!.reload
+      assert guest.guest?
+      assert_nil guest.email
+      assert_empty guest.encrypted_password
+      assert_equal Time.current, guest.last_visited_at
+    end
+  end
+
+  test "there can be many guests" do
+    assert_difference -> { User.guests.count }, 2 do
+      2.times { User.create_guest! }
+    end
+  end
+
+  test "guests leaves out accounts" do
+    assert_equal [ users(:kim) ], User.guests.to_a
+  end
+
+  test "the database refuses an account without an email" do
+    error = assert_raises(ActiveRecord::StatementInvalid) { User.new.save!(validate: false) }
+    assert_kind_of PG::CheckViolation, error.cause
+  end
+
+  test "no email or password signs in to a guest" do
+    [ nil, "", " " ].each do |blank|
+      found = User.find_for_database_authentication(email: blank)
+      [ nil, "", " ", "password123" ].each { |password| assert_not found&.valid_password?(password) }
+      assert_not users(:kim).valid_password?(blank)
+    end
+  end
+
+  test "a password reset can't find a guest" do
+    [ {}, { email: nil }, { email: "" }, { email: " " } ].each do |attributes|
+      assert_no_emails { assert_not User.send_reset_password_instructions(attributes).persisted? }
+    end
+    [ nil, "" ].each do |token|
+      reset = User.reset_password_by_token(reset_password_token: token, password: "password123", password_confirmation: "password123")
+      assert_not reset.persisted?
+    end
+    assert_nil users(:kim).reload.reset_password_token
+    assert_empty users(:kim).encrypted_password
   end
 
   test "followed_cinemas is newest follow first" do

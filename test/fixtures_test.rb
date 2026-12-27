@@ -16,7 +16,7 @@ class FixturesTest < ActiveSupport::TestCase
     end
   end
 
-  test "everyone's password is password123" do
-    User.find_each { |user| assert user.valid_password?("password123"), user.email }
+  test "every account's password is password123" do
+    User.where(guest: false).find_each { |user| assert user.valid_password?("password123"), user.email }
   end
 end

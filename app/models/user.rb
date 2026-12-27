@@ -6,7 +6,14 @@ class User < ApplicationRecord
   has_many :user_films, dependent: :destroy
   has_many :films, through: :user_films
 
+  # People using the site without an account: no email or password.
+  scope :guests, -> { where(guest: true) }
+
   URGENT_LIMIT = 10
+
+  def self.create_guest!
+    create!(guest: true, last_visited_at: Time.current)
+  end
 
   def followed_cinemas
     cinemas.reorder("user_cinemas.created_at desc")
@@ -29,5 +36,15 @@ class User < ApplicationRecord
 
   def unfollow(cinema)
     user_cinemas.where(cinema:).destroy_all
+  end
+
+  private
+
+  def email_required?
+    !guest? && super
+  end
+
+  def password_required?
+    !guest? && super
   end
 end
