@@ -3,6 +3,7 @@ module Films
   # title, year and runtime (and year or runtime was actually compared), or only one
   # of those that do has exactly our runtime. Borderline:
   # candidates look alike but can't be told apart; an admin decides. None: nothing alike.
+  # A stage broadcast is never clear: TMDB is full of other productions of the same show.
   # Saves nothing.
   class TmdbMatch
     Result = Data.define(:outcome, :movie, :candidates)
@@ -29,7 +30,7 @@ module Films
       agreeing = movies.select { title_agrees?(_1) }
       survivors = agreeing.select { year_agrees?(_1) && runtime_agrees?(_1) && compared?(_1) }
       survivors = survivors.select { same_runtime?(_1) } if survivors.many?
-      return Result.new(outcome: :clear, movie: survivors.first, candidates: []) if survivors.one?
+      return Result.new(outcome: :clear, movie: survivors.first, candidates: []) if survivors.one? && !@film.stage_broadcast?
 
       candidates = (agreeing + (movies - agreeing).select { close?(_1) }).first(CANDIDATE_LIMIT)
       return Result.new(outcome: :none, movie: nil, candidates: []) if candidates.empty?

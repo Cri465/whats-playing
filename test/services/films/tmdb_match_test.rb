@@ -101,6 +101,15 @@ class Films::TmdbMatchTest < ActiveSupport::TestCase
     assert_equal [ 1, 2 ], result.candidates.map(&:id)
   end
 
+  test "a stage broadcast is never clear" do
+    film = Film.create!(title: "Götterdämmerung", year: nil, runtime_minutes: 350)
+    film.film_aliases.create!(source_chain: chains(:odeon), raw_title: "RBO Cinema Season 2026-27: Gotterdammerung")
+    result = match(film, "Götterdämmerung" => [ tmdb_movie(id: 1, title: "Götterdämmerung", year: 2012, runtime: 350) ])
+    assert_equal :borderline, result.outcome
+    assert_nil result.movie
+    assert_equal [ 1 ], result.candidates.map(&:id)
+  end
+
   test "a year two out disagrees" do
     film = Film.create!(title: "Dune", year: 2026, runtime_minutes: 100)
     result = match(film, "Dune" => [ tmdb_movie(id: 1, title: "Dune", year: 2024, runtime: 100) ])

@@ -1,6 +1,27 @@
 require "test_helper"
 
 class FilmTest < ActiveSupport::TestCase
+  test "stage broadcasts are known by a cinema's title for them" do
+    film = films(:vertigo)
+    [ "RBO 2026-27: Swan Lake", "RBO Cinema Season 26-27: Tosca", "Royal Ballet and Opera: Tosca", "The Royal Ballet: Swan Lake",
+      "Met Opera 2026-27: Tosca", "National Theatre Live: Hay Fever", "NT Live: Hay Fever", "Bolshoi Ballet: Swan Lake" ].each do |raw_title|
+      film.film_aliases.destroy_all
+      film.film_aliases.create!(source_chain: chains(:vue), raw_title: "Something else")
+      assert_not film.reload.stage_broadcast?
+      film.film_aliases.create!(source_chain: chains(:odeon), raw_title: raw_title)
+      assert film.reload.stage_broadcast?, raw_title
+    end
+  end
+
+  test "films that only mention a stage are not stage broadcasts" do
+    film = films(:vertigo)
+    [ "The Royal Tenenbaums", "A Night at the Met Opera", "National Treasure", "RBOs", "Metropolis" ].each do |raw_title|
+      film.film_aliases.destroy_all
+      film.film_aliases.create!(source_chain: chains(:odeon), raw_title: raw_title)
+      assert_not film.reload.stage_broadcast?, raw_title
+    end
+  end
+
   include ActiveJob::TestHelper
 
   test "verified and unverified scopes split films by tmdb_id" do

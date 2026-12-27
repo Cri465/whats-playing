@@ -4,6 +4,9 @@ class Film < ApplicationRecord
   # A bare file name, so TMDB's text can't point the image anywhere else.
   POSTER_PATH = %r{\A/[\w.-]+\z}
 
+  # How cinemas' titles for filmed stage shows start.
+  STAGE_BROADCAST = /\A\s*(?:RBO|(?:The )?Royal (?:Ballet|Opera)|Met Opera|National Theatre|NT Live|RSC Live|Bolshoi|Paris Opera)\b/i
+
   normalizes :tmdb_id, with: ->(value) { value.strip.presence }
 
   has_many :film_aliases, dependent: :nullify
@@ -31,6 +34,9 @@ class Film < ApplicationRecord
   validates :tmdb_id, uniqueness: true, allow_nil: true
 
   def verified? = tmdb_id.present?
+
+  # A filmed stage show, going by any cinema's title for it.
+  def stage_broadcast? = film_aliases.any? { |film_alias| film_alias.raw_title.match?(STAGE_BROADCAST) }
 
   def poster_url(width)
     "https://image.tmdb.org/t/p/w#{width}#{poster_path}" if poster_path&.match?(POSTER_PATH)

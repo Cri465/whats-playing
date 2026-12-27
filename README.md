@@ -385,7 +385,9 @@ isn't running wait in the queue database.
 
 A match needs the same title, a year at most one out and a runtime within 10
 minutes. An unknown year or runtime is let through, but not both. If several TMDB
-films fit and just one has exactly our runtime, that one is chosen.
+films fit and just one has exactly our runtime, that one is chosen. Stage broadcasts
+("NT Live: ...", "RBO Cinema Season ...") are never matched automatically, as TMDB has
+other productions of the same show: an admin chooses.
 
 Admins (`users.admin`; the seeded demo user is one) can settle borderline
 matches at `/admin/film_reviews`: pick the right TMDB film for each unverified
