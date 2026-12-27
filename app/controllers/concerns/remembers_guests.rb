@@ -14,10 +14,12 @@ module RemembersGuests
 
   def viewer = current_user || remembered_guest
 
-  # Only ever a guest, so that the cookie can't open an account.
+  # Only ever a guest, so that the cookie can't open an account. Looked up once a
+  # request for each id the cookie has, found or not.
   def remembered_guest
     id = cookies.signed[:guest]
-    @remembered_guest ||= User.guests.find_by(id:) if id
+    @guests_by_id ||= Hash.new { |guests, id| guests[id] = User.guests.find_by(id:) }
+    @guests_by_id[id] if id
   end
 
   def remember_guest(guest)

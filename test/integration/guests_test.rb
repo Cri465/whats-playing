@@ -133,6 +133,18 @@ class GuestsTest < ActionDispatch::IntegrationTest
     assert_equal [ "ODEON Hull" ], followed
   end
 
+  test "a deleted guest is looked for once a request, and the new one is found on the same request" do
+    follow cinemas(:vue_leeds)
+    viewer.destroy!
+    # Counts the looks that Rails' query cache answers too.
+    queries = capture_notifications("sql.active_record") { get "/cinemas" }.map { |event| event.payload[:sql] }
+    assert_equal 1, queries.grep(/"users"."guest" =/).size
+    assert_nil viewer
+
+    follow cinemas(:odeon_hull)
+    assert_equal [ cinemas(:odeon_hull) ], viewer.followed_cinemas.to_a
+  end
+
   test "a guest can unfollow a cinema" do
     follow cinemas(:vue_leeds)
     follow cinemas(:odeon_hull)
