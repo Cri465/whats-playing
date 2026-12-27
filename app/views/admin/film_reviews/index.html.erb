@@ -12,6 +12,14 @@
         <% if film.runtime_minutes %> · <%= film.runtime_minutes %> min<% end %>
         <% if showing %> · <%= showing.cinema.chain.name %> · first showing <%= showing.starts_at.in_time_zone.strftime("%-d %B %Y") %><% end %>
       </p>
+      <% if (bookable = next_bookable_by_chain(film)).any? %>
+        <p>
+          Check the poster on the booking page (opens in a new tab):
+          <% bookable.each_with_index do |next_showing, index| %>
+            <%= " · " if index.positive? %><%= link_to "#{next_showing.cinema.chain.name}, #{next_showing.starts_at.in_time_zone.strftime("%-d %B %Y")}", next_showing.booking_url, target: "_blank", rel: "noopener noreferrer" %>
+          <% end %>
+        </p>
+      <% end %>
       <ul>
         <% film.candidates.select { |c| c.status == "pending" }.each do |candidate| %>
           <li data-candidate="<%= candidate.tmdb_id %>">

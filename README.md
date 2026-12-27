@@ -389,7 +389,8 @@ films fit and just one has exactly our runtime, that one is chosen.
 
 Admins (`users.admin`; the seeded demo user is one) can settle borderline
 matches at `/admin/film_reviews`: pick the right TMDB film for each unverified
-film, or "None of these" to leave it unverified. Everyone else gets a 404.
+film, or "None of these" to leave it unverified. Each film links to every chain's
+next booking page, as many show the poster. Everyone else gets a 404.
 
 Every day at 4am `Films::RetryUnverifiedJob` queues a lookup again for each
 unverified film that hasn't been checked in the last 24 hours and isn't waiting

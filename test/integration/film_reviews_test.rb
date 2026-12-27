@@ -43,6 +43,32 @@ class FilmReviewsTest < ActionDispatch::IntegrationTest
     assert_no_match(/Rejected Only|Verified One/, response.body)
   end
 
+  test "links to each chain's next booking page" do
+    release = Release.create!(film: @film, kind: "wide", starts_on: Date.new(2026, 6, 1))
+    showing = ->(cinema, starts_at, url, **rest) { Showing.create!(cinema: cinemas(cinema), release: release, starts_at: starts_at, booking_url: url, **rest) }
+    travel_to Time.zone.local(2027, 1, 4, 12) do
+      showing.(:odeon_hull, Time.zone.local(2027, 1, 3, 19), "https://odeon.test/past")
+      showing.(:odeon_hull, Time.zone.local(2027, 1, 5, 19), "https://odeon.test/withdrawn", withdrawn_at: Time.current)
+      showing.(:odeon_hull, Time.zone.local(2027, 1, 8, 19), "https://odeon.test/next")
+      showing.(:vue_hull, Time.zone.local(2027, 1, 7, 19), "https://vue.test/later")
+      showing.(:vue_leeds, Time.zone.local(2027, 1, 6, 19), "https://vue.test/next")
+      showing.(:curzon_soho, Time.zone.local(2027, 1, 6, 19), "javascript:alert(1)")
+      sign_in @admin
+      get admin_film_reviews_path
+      links = css_select("section[data-film='#{@film.id}'] a")
+      assert_equal [ "https://vue.test/next", "https://odeon.test/next" ], links.map { _1["href"] }
+      assert_equal [ "Vue, 6 January 2027", "ODEON, 8 January 2027" ], links.map { _1.text.strip }
+      assert_equal [ "_blank" ], links.map { _1["target"] }.uniq
+    end
+  end
+
+  test "a film with no booking pages has no links" do
+    sign_in @admin
+    get admin_film_reviews_path
+    assert_select "section[data-film='#{@film.id}'] a", 0
+    assert_select "section[data-film='#{@film.id}'] p", text: /Check/, count: 0
+  end
+
   test "says so when nothing is awaiting review" do
     sign_in @admin
     @film.candidates.update_all(status: "rejected")
