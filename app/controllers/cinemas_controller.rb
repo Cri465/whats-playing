@@ -1,10 +1,8 @@
 # Finds cinemas around a place, a postcode or a point. The location only ever
 # lives in the page address.
 class CinemasController < ApplicationController
-  before_action :authenticate_user!
-
   def index
-    @followed = current_user.followed_cinemas.reorder(:name, :id).to_a
+    @followed = followed_cinemas.reorder(:name, :id).to_a
     @text = text_param(:q)
     @radius = NearbyCinemasQuery.radius(params[:radius])
     found = locate

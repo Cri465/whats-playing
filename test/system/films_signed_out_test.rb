@@ -102,7 +102,8 @@ class FilmsSignedOutTest < ApplicationSystemTestCase
     # being refused would replace the session and hide one brought back.
     open_wall_and_lose_session
     visit cinemas_path
-    assert_sign_in_page
+    assert_link "Sign in"
+    assert_no_button "Sign out"
   end
 
   test "picking a day on a film's own page while signed out leads to signing in" do

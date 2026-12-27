@@ -8,10 +8,14 @@ class CinemasPageTest < ActionDispatch::IntegrationTest
 
   def listed = css_select("[data-cinema] [data-name]").map(&:text)
 
-  test "signed-out visitors are sent to sign in" do
+  test "searching needs no account" do
     sign_out @user
     get "/cinemas"
-    assert_redirected_to new_user_session_path
+    assert_response :success
+    assert_select "[data-followed]", count: 0
+    get "/cinemas", params: { q: "hull" }
+    assert_equal [ "Vue Hull", "ODEON Hull" ], listed
+    assert_select "[data-cinema] button", { count: 2, text: "Follow" }
   end
 
   test "before a search there is just the form" do

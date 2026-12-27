@@ -1,22 +1,7 @@
 require "test_helper"
 
 class PlacesTest < ActionDispatch::IntegrationTest
-  setup { sign_in users(:jo) }
-
   def options = css_select("li[role=option]")
-
-  test "signed-out visitors are sent to sign in" do
-    sign_out users(:jo)
-    get "/places", params: { q: "hull" }
-    assert_redirected_to new_user_session_path
-  end
-
-  test "a signed-out request from a script is refused, and isn't where signing in returns to" do
-    sign_out users(:jo)
-    get "/places", params: { q: "hull" }, xhr: true
-    assert_response :unauthorized
-    assert_nil session["user_return_to"]
-  end
 
   test "typed text gets the matching places as list options, without a page around them" do
     get "/places", params: { q: "hul" }
