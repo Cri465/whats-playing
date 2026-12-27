@@ -95,9 +95,10 @@ What they show:
 - **Filters.** "Premium screens" (see below), "Subtitled", "Audio described" and
   "Re-releases" (showings whose release is labelled one). They combine: a showing
   must match every one chosen. Clicking one adds it, or takes it off again, and "All
-  showings" clears them. They narrow the wall, the days offered and each film's
-  times. All films dims a filter that would leave nothing; By day never does, as
-  another day may have something.
+  showings" clears them. They narrow the wall, each film's times and the days in a
+  film's own row. In By day's row they narrow only the later days: today and the next
+  13 always stay. All films dims a filter that would leave nothing; By day never does,
+  as another day may have something.
 - **Address.** The day and filters are kept in it, the filters separated by commas
   (`/?day=2027-03-05&only=premium,subtitled`). `/films` takes only filters.
 - **Posters.** The film's title is underneath, cut off after two lines. All films
@@ -105,13 +106,10 @@ What they show:
   (nothing that matches, if filters are chosen).
   Only TMDB's poster path is stored (`films.poster_path`). Browsers load the images
   straight from TMDB, and a film without one gets a coloured tile.
-- **Times.** Clicking a poster opens the film's times in a row under it: that day's
-  on By day; on All films the days it's on and the times on the first, with the
-  others a click away. Once the page has loaded, the times for posters on screen are
-  fetched before any click, two at a time, unless the browser asks to save data.
-
-A poster's link is the film's own page, which is where it leads without JavaScript:
-`/films/:id` from By day, for one day's times, and `/films/:id/days` from All films.
+- **Times.** Clicking a poster opens the film's own page in a row under it:
+  `/films/:id` on By day, for that day's times, and `/films/:id/days` on All films.
+  Once the page has loaded, the times for posters on screen are fetched before any
+  click, two at a time, unless the browser asks to save data.
 
 **A film's days.** `/films/:id/days` has a row of only the days the film is on, up to
 a year ahead, then the times on one of them: `?day=` if the film is on that day, or
@@ -120,8 +118,9 @@ else its first. A film on for one day has no row.
 Each day is a link into a Turbo Frame holding only the chosen day, so picking one
 leaves the page, the row and the keyboard focus where they were.
 `film_days_controller.js` marks the day, makes sure the last one picked wins, and
-offers "Try again" if it doesn't load. Without JavaScript the links load the page
-for that day.
+offers "Try again" if it doesn't load.
+
+Without JavaScript, posters and days are plain links to those pages.
 
 On the film's own page the address follows the day, so reloading or coming back shows
 the same one. The controller changes it through Turbo's own history object, not with
