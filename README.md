@@ -383,6 +383,10 @@ it can't tell, or leaves the film unverified when nothing looks like it. TMDB
 errors are retried. Jobs only run while `bin/jobs` does; jobs queued while it
 isn't running wait in the queue database.
 
+A match needs the same title, a year at most one out and a runtime within 10
+minutes. An unknown year or runtime is let through, but not both. If several TMDB
+films fit and just one has exactly our runtime, that one is chosen.
+
 Admins (`users.admin`; the seeded demo user is one) can settle borderline
 matches at `/admin/film_reviews`: pick the right TMDB film for each unverified
 film, or "None of these" to leave it unverified. Everyone else gets a 404.

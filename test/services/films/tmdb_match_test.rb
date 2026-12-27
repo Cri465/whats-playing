@@ -65,8 +65,37 @@ class Films::TmdbMatchTest < ActiveSupport::TestCase
     assert_equal [ 1 ], result.candidates.map(&:id)
   end
 
-  test "two candidates that both agree are borderline" do
-    film = Film.create!(title: "Hamlet", year: 1996, runtime_minutes: 240)
+  test "the only exact runtime wins over a near one" do
+    film = Film.create!(title: "Labyrinth", year: nil, runtime_minutes: 101)
+    result = match(film, "Labyrinth" => [ tmdb_movie(id: 1, title: "Labyrinth", year: 2025, runtime: 94), tmdb_movie(id: 2, title: "Labyrinth", year: 1986, runtime: 101) ])
+    assert_equal :clear, result.outcome
+    assert_equal 2, result.movie.id
+    assert_empty result.candidates
+  end
+
+  test "two exact runtimes are borderline" do
+    film = Film.create!(title: "Labyrinth", year: nil, runtime_minutes: 101)
+    result = match(film, "Labyrinth" => [ tmdb_movie(id: 1, title: "Labyrinth", year: 2025, runtime: 101), tmdb_movie(id: 2, title: "Labyrinth", year: 1986, runtime: 101) ])
+    assert_equal :borderline, result.outcome
+    assert_equal [ 1, 2 ], result.candidates.map(&:id)
+  end
+
+  test "an exact runtime doesn't excuse a wrong year" do
+    film = Film.create!(title: "Labyrinth", year: 2025, runtime_minutes: 101)
+    result = match(film, "Labyrinth" => [ tmdb_movie(id: 1, title: "Labyrinth", year: 1986, runtime: 101), tmdb_movie(id: 2, title: "Labyrinth", year: 2025, runtime: 94) ])
+    assert_equal :clear, result.outcome
+    assert_equal 2, result.movie.id
+  end
+
+  test "two unknown runtimes are not an exact match" do
+    film = Film.create!(title: "Hamlet", year: 1996)
+    result = match(film, "Hamlet" => [ tmdb_movie(id: 1, title: "Hamlet", year: 1996, runtime: nil), tmdb_movie(id: 2, title: "Hamlet", year: 1996, runtime: 240) ])
+    assert_equal :borderline, result.outcome
+    assert_equal [ 1, 2 ], result.candidates.map(&:id)
+  end
+
+  test "two candidates that both nearly agree are borderline" do
+    film = Film.create!(title: "Hamlet", year: 1996, runtime_minutes: 241)
     result = match(film, "Hamlet" => [ tmdb_movie(id: 1, title: "Hamlet", year: 1996, runtime: 242), tmdb_movie(id: 2, title: "Hamlet", year: 1996, runtime: 240) ])
     assert_equal :borderline, result.outcome
     assert_equal [ 1, 2 ], result.candidates.map(&:id)

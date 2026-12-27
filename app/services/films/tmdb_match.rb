@@ -1,6 +1,7 @@
 module Films
   # Decides which TMDB film, if any, a local film is. Clear: one candidate agrees on
-  # title, year and runtime (and year or runtime was actually compared). Borderline:
+  # title, year and runtime (and year or runtime was actually compared), or only one
+  # of those that do has exactly our runtime. Borderline:
   # candidates look alike but can't be told apart; an admin decides. None: nothing alike.
   # Saves nothing.
   class TmdbMatch
@@ -27,6 +28,7 @@ module Films
 
       agreeing = movies.select { title_agrees?(_1) }
       survivors = agreeing.select { year_agrees?(_1) && runtime_agrees?(_1) && compared?(_1) }
+      survivors = survivors.select { same_runtime?(_1) } if survivors.many?
       return Result.new(outcome: :clear, movie: survivors.first, candidates: []) if survivors.one?
 
       candidates = (agreeing + (movies - agreeing).select { close?(_1) }).first(CANDIDATE_LIMIT)
@@ -49,6 +51,10 @@ module Films
 
     def runtime_agrees?(movie)
       @film.runtime_minutes.nil? || movie.runtime.nil? || (@film.runtime_minutes - movie.runtime).abs <= RUNTIME_TOLERANCE
+    end
+
+    def same_runtime?(movie)
+      @film.runtime_minutes.present? && @film.runtime_minutes == movie.runtime
     end
 
     def compared?(movie)
