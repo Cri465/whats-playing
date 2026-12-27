@@ -23,14 +23,26 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
     sign_in users(:sam)
   end
 
-  # Capybara leaves the page in super, once every reply has gone, so let held ones go
-  # first. By then the page may have asked for more, so forget those too. A teardown
-  # block would run too late.
-  def after_teardown
-    Replies.reset
+  # Super takes a failed test's screenshot. Then held replies are let go, and the page
+  # left until they have all gone: Capybara clears the cookies next, and a reply after
+  # that would sign the next test in. A teardown block would run too late.
+  def before_teardown
     super
   ensure
     Replies.reset
+    leave_page if Capybara::Session.instance_created?
+  end
+
+  # The page may have asked for more before it was left.
+  def after_teardown
+    super
+  ensure
+    Replies.reset
+  end
+
+  def leave_page
+    page.driver.browser.navigate.to("about:blank")
+    page.server.wait_for_pending_requests
   end
 
   # Rails has a show of its own, which prints where a failed test's screenshot is.

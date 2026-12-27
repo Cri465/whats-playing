@@ -97,4 +97,18 @@ class RepliesTest < ApplicationSystemTestCase
     ask_for "/films?only=premium"
     assert_text "[/films?only=premium 200]"
   end
+
+  # Five is also more than Capybara's own server would take at once.
+  test "pages still held when a test ends don't sign the next one in" do
+    Replies.hold(/films/)
+    5.times { |number| ask_for "/films?number=#{number}" }
+    wait_for_film_requests 5
+
+    # What ends a test.
+    before_teardown
+    Capybara.reset_sessions!
+
+    visit films_path
+    assert_current_path new_user_session_path
+  end
 end
