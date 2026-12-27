@@ -186,7 +186,7 @@ class CinemasPageTest < ActionDispatch::IntegrationTest
     assert_select "footer a[href='https://www.geonames.org/']", text: "GeoNames"
     assert_select "footer a[href='https://creativecommons.org/licenses/by/4.0/']"
     get "/"
-    assert_select "p", text: "You aren't following any cinemas yet."
+    assert_select "p", text: "Find cinemas near you and follow them to see what's on."
     assert_select "main form[action='/cinemas']"
     @user.follow(cinemas(:vue_leeds))
     get "/"

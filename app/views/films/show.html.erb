@@ -10,7 +10,9 @@
         <% if @film %>
           <%= render "about", film: @film, heading: heading, kinds: kind_badges(@showings.values.flatten) %>
         <% end %>
-        <p class="film-times__day"><%= times_heading(@day, @only) %></p>
+        <% if following? %>
+          <p class="film-times__day"><%= times_heading(@day, @only) %></p>
+        <% end %>
       </div>
 
       <div class="film-times__cinemas">

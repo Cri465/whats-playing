@@ -241,7 +241,7 @@ class FilmsPageTest < ActionDispatch::IntegrationTest
     @user = users(:jo)
     open_wall
 
-    assert_select "p", /You aren't following any cinemas yet\./
+    assert_select "p", "Find cinemas near you and follow them to see what's on."
     assert_select "main form[action='/cinemas']", count: 1
     assert_select ".film-wall, .wall-page__cinemas, .wall-page__empty", count: 0
   end

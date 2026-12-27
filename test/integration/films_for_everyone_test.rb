@@ -41,7 +41,7 @@ class FilmsForEveryoneTest < ActionDispatch::IntegrationTest
     @walls.each do |path|
       get path
       assert_response :success, path
-      assert_select "main p", { text: /You aren't following any cinemas yet\./, count: 1 }, path
+      assert_select "main p", { text: "Find cinemas near you and follow them to see what's on.", count: 1 }, path
       assert_select "main form[action='/cinemas'][method=get][data-controller=location]", { count: 1 }, path do
         assert_select "input[name=q]:not([value]), input[name=q][value='']", { count: 1 }, path
         assert_select "input[name=radius][value='10']", { count: 1 }, path
@@ -56,7 +56,7 @@ class FilmsForEveryoneTest < ActionDispatch::IntegrationTest
       assert_response :success, path
       assert_select "turbo-frame .film-times__empty", { text: "Follow a cinema to see its times.", count: 1 }, path
       assert_select "turbo-frame[target=_top] .film-times__empty a[href='/cinemas']", { text: "Follow a cinema" }, path
-      assert_select ".showtime", { count: 0 }, path
+      assert_select ".showtime, .film-times__day", { count: 0 }, path
       assert_no_match "No more showings", response.body
     end
   end
