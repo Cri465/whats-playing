@@ -127,9 +127,9 @@ On the film's own page the address follows the day, so reloading or coming back 
 the same one. The controller changes it through Turbo's own history object, not with
 `data-turbo-action`, which stops Turbo managing scrolling: the next page would open
 part way down, and Back would lose your place. That uses parts of Turbo that aren't
-documented and no test covers, so check it whenever Turbo is upgraded: swap a day,
-scroll down, go to another page (it should open at the top), then go Back (same place,
-same day).
+documented, so `test/system/film_days_test.rb` checks it: the next page opens at the
+top, and Back returns to the same place and day. Run the browser tests whenever Turbo
+is upgraded.
 
 ## Browser tests
 
@@ -146,6 +146,9 @@ and inherits from `ApplicationSystemTestCase`. Each test starts signed in as Sam
 follows ODEON Hull, at noon on 1 June 2027 with nothing showing.
 `show(films(:vertigo), 6, 2)` adds a showing there on 2 June at 19:00. Chrome can
 reach only the test server.
+
+Steps that several files need are in that class, such as `use_phone_screen`, or for the
+walls in `test/support/film_wall_steps.rb`.
 
 Don't sleep to wait for something: Capybara's assertions wait by themselves, and
 `Replies` controls when and how the server answers.
