@@ -120,4 +120,19 @@ class FilmWallLoadingTest < ApplicationSystemTestCase
     assert_open title
     assert_no_text "Couldn't load the times."
   end
+
+  test "clicking a poster whose times fail leads to the error page" do
+    open_held_wall
+    third = posters[2]
+    path = path_of(third)
+    Replies.fail(path)
+    # Nothing but the click asks for the page it leads to.
+    assert_current_path root_path
+    assert_not_includes asked_for, path
+
+    third.click
+    Replies.release
+    assert_text "500 Internal Server Error"
+    assert_current_path path
+  end
 end
