@@ -104,9 +104,23 @@ class FilmDaysPageTest < ActionDispatch::IntegrationTest
                         turbo:frame-missing->film-days#missing turbo:frame-render->film-days#arrived
                         film-wall:shut@document->film-days#abandon], elements.first["data-action"].split
         assert_select "nav a[data-film-days-target=link][data-action='film-days#choose']", count: 2
-        assert_select "turbo-frame#film_#{@film.id}_day[data-film-days-target=frame][aria-live=polite]", count: 1
+        assert_select "turbo-frame#film_#{@film.id}_day[data-film-days-target=frame]", count: 1
       end
     end
+  end
+
+  test "a swap is announced outside the frame, and only by the day's heading or that there's nothing left" do
+    show(6, 1, 13)
+    show(6, 2)
+    open_days
+
+    assert_select "[aria-live]", count: 1
+    assert_select "[data-controller=film-days] > p.visually-hidden[aria-live=polite][data-film-days-target=announcement]", count: 1, text: ""
+    assert_select "turbo-frame#film_#{@film.id}_day [data-film-days-target=heading]", count: 1, text: "Today"
+
+    Showing.delete_all
+    open_days
+    assert_select "turbo-frame#film_#{@film.id}_day [data-film-days-target=heading]", count: 1, text: "No more showings."
   end
 
   test "the times say which day they are, to be marked in the row" do

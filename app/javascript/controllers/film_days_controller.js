@@ -4,7 +4,7 @@ import { Turbo } from "@hotwired/turbo-rails"
 // Marks a film's day as chosen while Turbo swaps in its times, and says so if they
 // don't come. Without it each day is a plain link to the film's page for that day.
 export default class extends Controller {
-  static targets = ["link", "frame", "day", "problem"]
+  static targets = ["link", "frame", "day", "heading", "problem", "announcement"]
   // Whether this is the film's own page, rather than a panel on the wall.
   static values = { ownPage: Boolean }
 
@@ -80,8 +80,10 @@ export default class extends Controller {
   // last may still come first.
   arrived({ detail: { fetchResponse } }) {
     if (this.ownPageValue) this.follow()
-    if (this.waiting && !this.isAwaited(fetchResponse)) this.dim()
-    else this.settle()
+    if (this.waiting && !this.isAwaited(fetchResponse)) return this.dim()
+
+    this.settle()
+    this.announcementTarget.textContent = this.headingTarget.textContent
   }
 
   // Puts the shown day in the address, for reloading and coming back. Not left to
@@ -120,6 +122,8 @@ export default class extends Controller {
   settle() {
     this.waiting = null
     this.element.querySelector("[role=alert]")?.remove()
+    // Emptied so that the same words again are still a change, and read out.
+    this.announcementTarget.textContent = ""
     this.dayTarget.removeAttribute("aria-busy")
     this.mark(this.shownLink)
   }

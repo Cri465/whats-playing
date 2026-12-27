@@ -32,14 +32,17 @@
           </template>
         <% end %>
 
+        <%# Says the new day to screen readers after a swap, and not all its times. %>
+        <p class="visually-hidden" aria-live="polite" data-film-days-target="announcement"></p>
+
         <%# Holds only what changes with the day. A reply for it can't tell which page it's
             for, so its headings are the same on both. %>
-        <%= turbo_frame_tag day_frame, target: "_top", aria: { live: "polite" }, data: { film_days_target: "frame" } do %>
+        <%= turbo_frame_tag day_frame, target: "_top", data: { film_days_target: "frame" } do %>
           <div class="film-day" data-film-days-target="day" data-day="<%= @day %>">
             <% if @showings.empty? %>
-              <p class="film-times__empty">No more showings.</p>
+              <p class="film-times__empty" data-film-days-target="heading">No more showings.</p>
             <% else %>
-              <h3 class="film-day__name"><%= day_heading(@day, @only) %></h3>
+              <h3 class="film-day__name" data-film-days-target="heading"><%= day_heading(@day, @only) %></h3>
               <% kinds = kind_badges(@showings.values.flatten) %>
               <% if kinds.any? %>
                 <p class="film-times__details"><%= render "kinds", kinds: kinds %></p>
