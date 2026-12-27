@@ -10,7 +10,7 @@ class FollowsController < ApplicationController
 
   def create
     cinema = Cinema.scrapable.find(params[:cinema_id])
-    if (viewer || new_guest).follow(cinema)
+    if follow(cinema)
       return_to_results
     else
       return_to_results alert: "You can follow up to #{User::GUEST_LIMIT} cinemas without an account. Sign up to follow more."
@@ -23,6 +23,16 @@ class FollowsController < ApplicationController
   end
 
   private
+
+  # A guest can be deleted once this request has found them, by a move in another tab
+  # or the nightly job. They then start again as a new guest.
+  def follow(cinema)
+    (viewer || new_guest).follow(cinema)
+  rescue ActiveRecord::RecordNotFound
+    raise unless viewer.guest?
+
+    new_guest.follow(cinema)
+  end
 
   def new_guest = User.create_guest!.tap { |guest| remember_guest(guest) }
 

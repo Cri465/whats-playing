@@ -145,6 +145,48 @@ class GuestsTest < ActionDispatch::IntegrationTest
     assert_equal [ cinemas(:odeon_hull) ], viewer.followed_cinemas.to_a
   end
 
+  # Deletes the viewer once a request has found them, as a move in another tab or the
+  # nightly delete could.
+  def vanishing(person)
+    original = Cinema.method(:scrapable)
+    Cinema.define_singleton_method(:scrapable) do
+      User.find_by(id: person.id)&.destroy!
+      original.call
+    end
+    yield
+  ensure
+    Cinema.define_singleton_method(:scrapable, original)
+  end
+
+  test "a guest deleted while following a cinema becomes one new guest, who follows it" do
+    follow cinemas(:vue_leeds)
+    old = viewer
+    assert_no_difference(-> { User.guests.count }) do # one gone, one made
+      vanishing(old) { follow cinemas(:odeon_hull), "Referer" => RESULTS }
+    end
+    assert_redirected_to RESULTS
+    assert_not User.exists?(old.id)
+    get "/cinemas"
+    assert_equal [ "ODEON Hull" ], followed
+  end
+
+  test "a guest deleted while following a cinema that doesn't exist makes no new guest" do
+    follow cinemas(:vue_leeds)
+    assert_difference(-> { User.guests.count }, -1) do
+      vanishing(viewer) { post "/cinemas/0/follow" }
+    end
+    assert_response :not_found
+  end
+
+  test "an account deleted while following a cinema makes no guest" do
+    sign_in users(:jo)
+    assert_no_difference(-> { User.guests.count }) do
+      vanishing(users(:jo)) { follow cinemas(:odeon_hull) }
+    end
+    assert_response :not_found
+    assert_nil guest_cookie_set
+  end
+
   test "a guest can unfollow a cinema" do
     follow cinemas(:vue_leeds)
     follow cinemas(:odeon_hull)
