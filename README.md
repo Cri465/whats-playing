@@ -64,9 +64,9 @@ bin/rails films:refresh_all # queue a TMDB details refresh for every verified fi
 `scrape:all` prints the chain, its status, the counts created, updated and
 skipped, and the error if it failed. Showings that haven't changed are left
 alone and not counted. A chain that fails does not stop the next.
-Imports fetch only active cinemas that a user follows, a year ahead (today to
-today + 364, London dates), so early pre-sales are picked up. ODEON and Cineworld
-are asked only for the days they list.
+Imports fetch only active cinemas that someone follows, with or without an account,
+a year ahead (today to today + 364, London dates), so early pre-sales are picked up.
+ODEON and Cineworld are asked only for the days they list.
 `scrape:due` imports just the cinemas that are followed, active,
 have a `site_slug`, and were never scraped or last scraped longer ago than their
 chain's `refresh_interval_hours`; it prints the same line per chain and skips
@@ -88,6 +88,9 @@ them, keeping the filters:
 
 - **By day**, `/`: the films on one day.
 - **All films**, `/films`: every film with a showing to come, once each.
+
+To someone following no cinemas, both show the location search instead, and a film's
+own pages say "Follow a cinema to see its times."
 
 What they show:
 
@@ -184,13 +187,15 @@ is reset after each test.
 - `app/jobs/films/`: `VerifyJob` looks a film up on TMDB; `RetryUnverifiedJob`
   queues it again daily for films still unverified. `RefreshDetailsJob` asks
   about a verified film again; `RefreshDueJob` queues it daily for those due.
+- `app/jobs/users/`: `DeleteOldGuestsJob` deletes guests not seen for 90 days.
 - `app/jobs/showings/`: `RefreshCinemaJob` imports one cinema (locked per
   cinema, skipped if scraped or attempted within its chain's window unless forced);
   `RefreshChainJob` queues a forced cinema job per followed cinema of a chain.
 - `app/services/showings/queue_refresh.rb`: queues cinema refreshes on a named
   queue. `publish_report.rb` counts when a chain's new showings appeared.
-- `app/controllers/concerns/refreshes_followed_cinemas.rb`: the refresh on a
-  visit.
+- `app/controllers/concerns/`: `remembers_guests.rb` finds who is looking and moves
+  a guest's cinemas to their account. `refreshes_followed_cinemas.rb` is the refresh
+  on a visit.
 - `config/queue.yml`, `config/recurring.yml`: the workers and the schedule.
 - `app/services/releases/resolver.rb`: finds or makes the release (one spell of
   a film in cinemas) a showing belongs to.
@@ -199,8 +204,8 @@ is reset after each test.
   its changes so good listings aren't lost.
 - `app/queries/films_showing_query.rb`: the films on at some cinemas, on a day or
   on any, a film's times, the days with something on, and the filters worth adding.
-- `app/queries/followed_showings_query.rb`: the showings at the cinemas a user
-  follows, by days and kind.
+- `app/queries/followed_showings_query.rb`: the showings at the cinemas a user or
+  guest follows, by days and kind.
 - `app/queries/nearby_cinemas_query.rb`: the cinemas within a radius of a point.
   The only place the distance SQL is used.
 - `app/services/locations/search.rb`: what someone typed, as points to search
@@ -295,7 +300,7 @@ curl-impersonate.
 
 `/cinemas` lists the cinemas you follow, each with a way to unfollow it, and finds
 others around a location, and `/` shows what's on at the ones
-you follow. Following is the only choice a user makes about a cinema.
+you follow. Following is the only choice anyone makes about a cinema.
 
 A location comes from the search box, the browser, or a click on the map:
 
@@ -327,6 +332,22 @@ user.follow(cinema)                                  # also queues its first ref
 FollowedShowingsQuery.new(user:, days: 7).by_day
 ```
 
+## Guests
+
+Cinemas can be followed without an account. The first follow makes a guest, a `users`
+row with no email or password, and gives the browser a signed cookie that only ever
+finds guests. A visit without a follow makes nothing.
+
+- A guest follows at most 30 cinemas. Accounts have no limit.
+- One connection can make 30 new guests an hour. Each server process counts them in
+  memory, so that addresses never reach the database.
+- A guest is deleted once 90 days have passed since their last visit, by a daily job.
+- Signing up or in moves the guest's cinemas to the account.
+
+In controllers and views, `viewer` is the account, or else the guest, or `nil`. Use it
+for anything a guest can do, such as following. `current_user` is only ever an
+account: use it for anything that needs one, such as the admin pages.
+
 ## Refreshes
 
 Listings refresh in the background, so `bin/jobs` must run beside the server
@@ -335,14 +356,15 @@ running wait in the queue database.
 
 Queues are named for how soon their jobs should run:
 
-- `within_5_seconds`: refreshing the cinemas a user has just followed or is
+- `within_5_seconds`: refreshing the cinemas someone has just followed or is
   visiting. It has its own worker, polling every second.
 - `within_5_minutes`: `Films::VerifyJob` (TMDB lookups) and the visit refreshes
   beyond the cap below.
 - `within_1_hour`: the scheduled chain refreshes (`Showings::RefreshChainJob`
   and the cinema jobs it queues).
 - `within_1_day`: `Films::RetryUnverifiedJob`, `Films::RefreshDueJob`,
-  `Films::RefreshDetailsJob` and Solid Queue's own cleanup.
+  `Films::RefreshDetailsJob`, `Users::DeleteOldGuestsJob` and Solid Queue's own
+  cleanup.
 
 The last three share one worker polling every 10 seconds, fastest queue first.
 
@@ -364,8 +386,9 @@ timeout, HTTP 429 or 5xx) is tried up to three times in all.
 **Triggers.**
 
 - Following a cinema queues it on `within_5_seconds`.
-- A user's first page load after 30 minutes away queues their stale followed
-  cinemas: up to 10 on `within_5_seconds`, the rest on `within_5_minutes`.
+- The first page load after 30 minutes away, by a user or a guest, queues their stale
+  followed cinemas: up to 10 on `within_5_seconds`, the rest on `within_5_minutes`.
+  Turbo Frame requests don't count.
 - Either way, a cinema scraped or attempted within its chain's
   `refresh_window_minutes` (default 60) is skipped; the scheduled chain refresh forces it.
 - Seeded follows queue refreshes like any other, so a fresh development
