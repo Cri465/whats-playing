@@ -283,10 +283,17 @@ input:is([type="search"], [type="number"], [type="email"], [type="password"]) {
 }
 
 .wall-page__empty a {
+  margin-right: 12px;
+}
+
+/* Links on a line of text, made tall enough to tap. */
+.wall-page__empty a,
+.wall-page__following-none a,
+.film-times-page__back,
+.film-times__name a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  margin-right: 12px;
 }
 
 .wall-page__cinemas,
@@ -647,6 +654,12 @@ input:is([type="search"], [type="number"], [type="email"], [type="password"]) {
   margin-bottom: 6px;
   font-size: 1rem;
   line-height: 1.5;
+}
+
+/* Its extra height goes into the space around the name, down to the times. */
+.film-times__name a {
+  padding-block: 10px;
+  margin-block: -10px -6px;
 }
 
 .film-times__list {
