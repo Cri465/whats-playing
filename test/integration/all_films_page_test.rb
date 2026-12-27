@@ -153,7 +153,7 @@ class AllFilmsPageTest < ActionDispatch::IntegrationTest
 
     assert_select "p", /You aren't following any cinemas yet\./
     assert_select "main a[href='/cinemas']", "Find cinemas"
-    assert_select ".film-wall, .wall-page__empty, nav.filters", count: 0
+    assert_select ".film-wall, .wall-page__empty, nav.filters, nav.switch", count: 0
   end
 
   test "a day, and junk or nested filters, are ignored" do
@@ -165,6 +165,21 @@ class AllFilmsPageTest < ActionDispatch::IntegrationTest
       assert_response :success, query
       assert_equal [ "Alien", "Vertigo" ], titles, query
       assert_select "a.film-card__link[href='/films/#{@alien.id}/days']", { count: 1 }, query
+    end
+  end
+
+  test "a switch under the heading leads between the two pages, keeping the filters but not the day" do
+    sign_in @user
+
+    { "/" => "By day", "/films" => "All films" }.each do |page, current|
+      get page
+      assert_select "h1 + nav.switch[aria-label='Show films']", count: 1
+      assert_equal [ [ "By day", "/" ], [ "All films", "/films" ] ], css_select("nav.switch a").map { |link| [ link.text, link["href"] ] }
+
+      get page, params: { day: "2027-06-03", only: "premium,subtitled" }
+      assert_equal [ "/?only=premium%2Csubtitled", "/films?only=premium%2Csubtitled" ], css_select("nav.switch a").map { |link| link["href"] }
+      assert_select "nav.switch a[aria-current]", count: 1
+      assert_select "nav.switch a[aria-current=page]", current
     end
   end
 

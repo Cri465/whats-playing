@@ -6,6 +6,8 @@
   <% if !@following %>
     <%= render "following_none" %>
   <% else %>
+    <%= render "switch", only: @only, current: "All films" %>
+
     <%= render "filters", only: @only, path: ->(only) { films_path(only: only_param(only)) } %>
 
     <% if @listings.empty? %>

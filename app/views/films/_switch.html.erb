@@ -1,0 +1,6 @@
+<%# Between the two pages of films, keeping the filters. current is this page's name. %>
+<nav class="switch" aria-label="Show films">
+  <% { "By day" => root_path(only: only_param(only)), "All films" => films_path(only: only_param(only)) }.each do |name, path| %>
+    <%= link_to name, path, class: "switch__page", aria: { current: ("page" if name == current) } %>
+  <% end %>
+</nav>

@@ -4,6 +4,8 @@
   <% if @cinema_names.empty? %>
     <%= render "following_none" %>
   <% else %>
+    <%= render "switch", only: @only, current: "By day" %>
+
     <nav class="days" aria-label="Days">
       <ul data-controller="current-in-view">
         <% @days.each_with_index do |day, index| %>

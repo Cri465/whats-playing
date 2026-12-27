@@ -334,6 +334,30 @@ input:is([type="search"], [type="number"], [type="email"], [type="password"]) {
   }
 }
 
+/* Between the two pages of films, as a pill. */
+.switch {
+  display: flex;
+  align-self: flex-start;
+  padding: 4px;
+  border: 1px solid var(--box-line);
+  border-radius: 27px;
+  background: var(--box);
+}
+
+.switch__page {
+  padding: 10px 20px;
+  border-radius: 22px;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.switch__page[aria-current] {
+  background: #fff;
+  color: var(--page);
+  font-weight: 700;
+}
+
 /* The days, a row that scrolls sideways, and the filters, which wrap so all are seen. */
 .days ul,
 .filters ul {

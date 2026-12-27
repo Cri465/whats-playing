@@ -421,11 +421,11 @@ class FilmsPageTest < ActionDispatch::IntegrationTest
     assert_select "nav.filters a[href=?]", "/?day=2027-08-01", "All showings"
   end
 
-  test "following nothing offers no days or filters" do
+  test "following nothing offers no days, filters or switch" do
     @user = users(:jo)
     open_wall
 
-    assert_select "nav.days, nav.filters", count: 0
+    assert_select "nav.days, nav.filters, nav.switch", count: 0
   end
 
   test "admins are told how many titles are unmatched, following or not" do
