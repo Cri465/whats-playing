@@ -34,11 +34,12 @@ class User < ApplicationRecord
 
   # Returns the follow, or nil if a guest already follows GUEST_LIMIT others.
   def follow(cinema)
-    return user_cinemas.find_or_create_by!(cinema:) unless guest?
-
-    # Locked, so two follows at once can't both be the last one allowed.
+    # Locked, so two follows at once can't both be the last one allowed, and a follow
+    # and a move of the same cinema can't each wait for the other.
     with_lock do
-      user_cinemas.find_or_create_by!(cinema:) if user_cinemas.where.not(cinema:).count < GUEST_LIMIT
+      next if guest? && user_cinemas.where.not(cinema:).count >= GUEST_LIMIT
+
+      user_cinemas.find_or_create_by!(cinema:)
     end
   end
 

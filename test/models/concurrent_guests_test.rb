@@ -43,6 +43,14 @@ class ConcurrentGuestsTest < ActiveSupport::TestCase
     assert_not User.exists?(kim.id)
   end
 
+  test "an account's follow waiting for a move to finish doesn't hold it up" do
+    follow = UserCinema.create!(user: users(:kim), cinema: cinemas(:odeon_hull))
+    jo, kim = users(:jo, :kim)
+    _, second = at_once(-> { jo.lock! }, -> { User.find(jo.id).follow(cinemas(:odeon_hull)) }, -> { jo.take_follows_from(kim) })
+    assert_equal follow, second
+    assert_equal [ follow ], jo.user_cinemas.to_a
+  end
+
   test "a follow the guest is making as the move starts is moved too" do
     jo, kim = users(:jo, :kim)
     follow, = at_once(-> { User.find(kim.id).follow(cinemas(:odeon_hull)) }, -> { jo.take_follows_from(kim) })
@@ -53,8 +61,8 @@ class ConcurrentGuestsTest < ActiveSupport::TestCase
   private
 
   # Runs the first, and starts the second before the first is committed. The first
-  # commits only when the second is waiting on it or done.
-  def at_once(first, second)
+  # does the rest and commits only when the second is waiting on it or done.
+  def at_once(first, second, rest = -> { })
     cinemas(:odeon_hull, :vue_hull) # loaded here, not in the thread
     thread = pid = nil
     result = User.transaction do
@@ -66,6 +74,7 @@ class ConcurrentGuestsTest < ActiveSupport::TestCase
           end
         end
         wait_until { !thread.alive? || (pid && waiting_on_a_lock?(pid)) }
+        rest.call
       end
     end
     [ result, thread.value ]
