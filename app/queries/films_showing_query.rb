@@ -2,7 +2,7 @@
 class FilmsShowingQuery
   FILTERS = %w[premium subtitled audio_described re_release].freeze
 
-  Listing = Data.define(:film, :cinema_names, :first_at, :last_at, :formats)
+  Listing = Data.define(:film, :first_at)
 
   # cinemas is a Cinema relation. only lists the FILTERS a showing must all match;
   # other names in it, and anything that isn't a list, are ignored.
@@ -18,18 +18,10 @@ class FilmsShowingQuery
     rows = on_the_day.joins(release: :film)
       .group("films.id")
       .order(Arel.sql("COUNT(*) DESC"), "films.title", "films.id")
-      .pluck("films.id",
-             Arel.sql("array_agg(DISTINCT cinemas.name ORDER BY cinemas.name)"),
-             Arel.sql("MIN(showings.starts_at)"),
-             Arel.sql("MAX(showings.starts_at)"),
-             # Each different list of formats once: arrays of different lengths can't be aggregated as arrays.
-             Arel.sql("jsonb_agg(DISTINCT to_jsonb(showings.formats))"))
+      .pluck("films.id", Arel.sql("MIN(showings.starts_at)"))
     films = Film.where(id: rows.map(&:first)).index_by(&:id)
 
-    rows.map do |film_id, cinema_names, first_at, last_at, formats|
-      Listing.new(film: films.fetch(film_id), cinema_names: cinema_names, first_at: first_at.in_time_zone,
-                  last_at: last_at.in_time_zone, formats: formats.flatten.uniq.sort)
-    end
+    rows.map { |film_id, first_at| Listing.new(film: films.fetch(film_id), first_at: first_at.in_time_zone) }
   end
 
   # The film's showings by cinema, cinemas by name and showings by time.

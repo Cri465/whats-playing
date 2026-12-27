@@ -151,6 +151,7 @@ class FilmsPageTest < ActionDispatch::IntegrationTest
     open_wall
 
     assert_select "a.film-card__link .film-card__poster--tile .film-card__title", count: 2
+    assert_select ".film-card__caption", count: 2
     assert_select ".film-wall img", count: 0
     assert_no_match "evil.example.com", response.body
   end
@@ -166,43 +167,29 @@ class FilmsPageTest < ActionDispatch::IntegrationTest
     assert_equal [ nil ] * 6 + [ "lazy" ] * 2, css_select("li.film-card img").map { |image| image["loading"] }
   end
 
-  test "the caption gives the certificate, the one cinema, the London times and labels" do
-    @vertigo.update!(certificate: "12A")
-    show(at: Time.utc(2027, 6, 1, 21), formats: [ "subtitled", "iSense" ])
-    show(at: Time.zone.local(2027, 6, 1, 13, 10), formats: [ "audio described" ])
-    open_wall
-
-    assert_select ".film-card__certificate", "12A"
-    assert_select ".film-card__cinemas", "ODEON Hull"
-    assert_select ".film-card__times", "13:10 to 22:00"
-    assert_select ".film-card .label", count: 3
-    assert_select ".film-card .label", text: "Subtitled"
-    assert_select ".film-card .label", text: "iSense"
-    assert_select ".film-card .label .visually-hidden", "Audio described"
-    assert_select ".film-card .label--quiet", count: 1, text: /AD/
-  end
-
-  test "the caption counts several cinemas, gives one time once and leaves out what isn't there" do
+  test "the caption under a poster is the film's title and nothing else" do
     @user.follow(@vue)
-    show
-    show(cinema: @vue)
+    @vertigo.update!(certificate: "12A")
+    show(formats: [ "subtitled" ])
+    show(cinema: @vue, at: Time.zone.local(2027, 6, 1, 21), formats: [ "audio described" ])
     open_wall
 
-    assert_select ".film-card__cinemas", "2 cinemas"
-    assert_select ".film-card__times", "19:30"
-    assert_select ".film-card__certificate, .film-card .labels", count: 0
+    # The poster's link already says it.
+    assert_select "li.film-card > a + p.film-card__caption[aria-hidden=true]", "Vertigo"
+    assert_select "li.film-card > *", count: 2
+    assert_equal [ "Vertigo", "Vertigo" ], css_select("li.film-card").text.split
   end
 
   test "text from chains and TMDB is escaped" do
-    @vertigo.update!(title: "<script>x()</script>", certificate: "<b>18</b>")
+    @vertigo.update!(title: "<script>x()</script>")
     @odeon.update!(name: "<img src=x>")
-    show(formats: [ "<i>35mm</i>" ])
+    show
     open_wall
 
     assert_select ".film-card__title", "<script>x()</script>"
-    assert_select ".film-card__cinemas", "<img src=x>"
-    assert_select ".label", "<i>35mm</i>"
-    assert_select "main script, main img, main i, main b", count: 0
+    assert_select ".film-card__caption", "<script>x()</script>"
+    assert_select ".wall-page__cinema", "<img src=x>"
+    assert_select "main script, main img", count: 0
   end
 
   test "gives only the cinemas you follow" do

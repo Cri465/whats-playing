@@ -31,27 +31,15 @@ class FilmsShowingQueryTest < ActiveSupport::TestCase
     found.size
   end
 
-  test "lists a film with its cinema names, first and last times and formats" do
-    show(cinema: @leeds, at: Time.zone.local(2027, 3, 2, 21), formats: [ "IMAX", "subtitled" ])
-    show(cinema: @hull, at: Time.zone.local(2027, 3, 2, 10), formats: [ "subtitled" ])
-    show(cinema: @hull, at: Time.zone.local(2027, 3, 2, 14), formats: [ "3D", "IMAX" ])
-    show(cinema: @soho, at: Time.zone.local(2027, 3, 2, 15))
+  test "lists a film with its first start time" do
+    show(cinema: @leeds, at: Time.zone.local(2027, 3, 2, 21))
+    show(cinema: @hull, at: Time.zone.local(2027, 3, 2, 10))
 
     listing = query.films.sole
 
     assert_equal @alien, listing.film
-    assert_equal [ "Curzon Soho", "Vue Hull", "Vue Leeds" ], listing.cinema_names
     assert_equal Time.zone.local(2027, 3, 2, 10), listing.first_at
-    assert_equal Time.zone.local(2027, 3, 2, 21), listing.last_at
     assert_instance_of ActiveSupport::TimeWithZone, listing.first_at
-    assert_instance_of ActiveSupport::TimeWithZone, listing.last_at
-    assert_equal [ "3D", "IMAX", "subtitled" ], listing.formats
-  end
-
-  test "a film with no formats has an empty list" do
-    show
-
-    assert_equal [], query.films.sole.formats
   end
 
   test "gives only the cinemas given" do
@@ -82,14 +70,16 @@ class FilmsShowingQueryTest < ActiveSupport::TestCase
     { Date.new(2027, 3, 28) => [ Time.utc(2027, 3, 28, 0, 0), Time.utc(2027, 3, 28, 22, 59) ],
       Date.new(2027, 10, 31) => [ Time.utc(2027, 10, 30, 23, 0), Time.utc(2027, 10, 31, 23, 59) ] }.each do |day, (first, last)|
       Showing.delete_all
-      show(at: first)
-      show(at: last)
+      late = show(at: last)
+      early = show(at: first)
       show(@hamlet, at: first - 1.minute)
       show(@vertigo, at: last + 1.minute)
 
-      listing = query(day: day).films.sole
+      chosen = query(day: day)
+      listing = chosen.films.sole
 
-      assert_equal [ @alien, first, last ], [ listing.film, listing.first_at, listing.last_at ], day.to_s
+      assert_equal [ @alien, first ], [ listing.film, listing.first_at ], day.to_s
+      assert_equal({ @hull => [ early, late ] }, chosen.times(@alien), day.to_s)
     end
   end
 
@@ -118,10 +108,7 @@ class FilmsShowingQueryTest < ActiveSupport::TestCase
     preview = @alien.releases.create!(kind: "preview", starts_on: DAY)
     Showing.create!(release: preview, cinema: @hull, starts_at: Time.zone.local(2027, 3, 2, 20))
 
-    listing = query.films.sole
-
-    assert_equal Time.zone.local(2027, 3, 2, 10), listing.first_at
-    assert_equal Time.zone.local(2027, 3, 2, 20), listing.last_at
+    assert_equal Time.zone.local(2027, 3, 2, 10), query.films.sole.first_at
   end
 
   test "most showings first, then by title" do
@@ -137,13 +124,13 @@ class FilmsShowingQueryTest < ActiveSupport::TestCase
     show(@alien, premium_screen: true)
     show(@hamlet, formats: [ "subtitled" ])
     show(@vertigo, formats: [ "audio described" ])
-    show(@vertigo, at: Time.zone.local(2027, 3, 2, 20))
+    show(@vertigo, at: Time.zone.local(2027, 3, 2, 10))
 
     assert_equal [ "premium", "subtitled", "audio_described", "re_release" ], FilmsShowingQuery::FILTERS
     assert_equal [ @alien ], listed(only: [ "premium" ])
     assert_equal [ @hamlet ], listed(only: [ "subtitled" ])
     assert_equal [ @vertigo ], listed(only: [ "audio_described" ])
-    assert_equal Time.zone.local(2027, 3, 2, 18), query(only: [ "audio_described" ]).films.sole.last_at
+    assert_equal Time.zone.local(2027, 3, 2, 18), query(only: [ "audio_described" ]).films.sole.first_at
   end
 
   test "the re-release filter keeps only showings of a re-release" do
@@ -156,7 +143,7 @@ class FilmsShowingQueryTest < ActiveSupport::TestCase
 
     listing = chosen.films.sole
 
-    assert_equal [ old.starts_at, old.starts_at ], [ listing.first_at, listing.last_at ]
+    assert_equal old.starts_at, listing.first_at
     assert_equal({ @hull => [ old ] }, chosen.times(@alien))
     assert_equal [ DAY ], chosen.days
     assert_empty query(only: [ "premium", "re_release" ]).films
@@ -174,7 +161,7 @@ class FilmsShowingQueryTest < ActiveSupport::TestCase
   test "several filters keep only the showings that match them all" do
     at = ->(day, hour) { Time.zone.local(2027, 3, day, hour) }
     both = show(premium_screen: true, formats: [ "subtitled" ])
-    show(at: at.(2, 19), premium_screen: true)
+    show(at: at.(2, 10), premium_screen: true)
     show(at: at.(3, 18), formats: [ "subtitled" ])
     show(@hamlet, premium_screen: true)
     show(@hamlet, at: at.(2, 19), formats: [ "subtitled" ])
@@ -182,7 +169,7 @@ class FilmsShowingQueryTest < ActiveSupport::TestCase
 
     listing = chosen.films.sole
 
-    assert_equal [ @alien, both.starts_at, both.starts_at ], [ listing.film, listing.first_at, listing.last_at ]
+    assert_equal [ @alien, both.starts_at ], [ listing.film, listing.first_at ]
     assert_equal({ @hull => [ both ] }, chosen.times(@alien))
     assert_equal [ DAY ], chosen.days
   end

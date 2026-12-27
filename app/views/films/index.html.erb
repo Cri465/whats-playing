@@ -50,18 +50,8 @@
                 <span class="film-card__title"><%= film.title %></span>
               </span>
             <% end %>
-            <p class="film-card__caption">
-              <% if film.certificate.present? %><span class="film-card__certificate"><%= film.certificate %></span><% end %>
-              <span class="film-card__cinemas"><%= listing.cinema_names.one? ? listing.cinema_names.first : "#{listing.cinema_names.size} cinemas" %></span>
-              <span class="film-card__times"><%= time_range(listing) %></span>
-            </p>
-            <% if listing.formats.any? %>
-              <ul class="labels">
-                <% listing.formats.each do |format| %>
-                  <li class="<%= label_class(format) %>"><%= format_label(format) %></li>
-                <% end %>
-              </ul>
-            <% end %>
+            <%# The poster's link already says it. %>
+            <p class="film-card__caption" aria-hidden="true"><%= film.title %></p>
           </li>
           <li class="film-panel" style="<%= tile_style(film) %>" hidden>
             <button type="button" class="film-panel__close" data-action="film-wall#close">Close</button>

@@ -76,11 +76,6 @@ module FilmsHelper
             alt: "", referrerpolicy: "no-referrer", loading: ("lazy" if lazy))
   end
 
-  # A listing's first and last start times in London, or the one time.
-  def time_range(listing)
-    [ listing.first_at, listing.last_at ].map { |time| time.in_time_zone.strftime("%H:%M") }.uniq.join(" to ")
-  end
-
   private
 
   def audio_described_label

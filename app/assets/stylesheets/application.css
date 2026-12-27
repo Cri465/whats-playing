@@ -247,7 +247,7 @@ input:is([type="search"], [type="number"], [type="email"], [type="password"]) {
   white-space: nowrap;
 }
 
-/* A showing's or a film's labels, side by side. */
+/* A showing's labels, side by side. */
 .labels {
   display: flex;
   flex-wrap: wrap;
@@ -474,30 +474,16 @@ input:is([type="search"], [type="number"], [type="email"], [type="password"]) {
   }
 }
 
+/* The title under a poster. */
 .film-card__caption {
+  display: -webkit-box;
   margin: 0;
-  color: var(--muted);
-  font-size: 0.875rem;
-}
-
-.film-card__certificate::after {
-  content: ",";
-}
-
-.film-card__times {
-  display: block;
-}
-
-.film-card .label {
-  padding: 0 6px;
-  border-radius: 4px;
-  background: var(--field);
-}
-
-.film-card .label--quiet {
-  padding: 0;
-  background: none;
-  color: var(--muted);
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.3;
 }
 
 /* A film's times, on its tile colour: a page's box, or on the wall a row of its
