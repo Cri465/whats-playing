@@ -1,5 +1,7 @@
 <% content_for :title, "Find cinemas" %>
 <% content_for :head, stylesheet_link_tag("leaflet") %>
+<%# Following comes back to this page: update it where it is, unless there's something to say at the top. %>
+<% turbo_refreshes_with method: :morph, scroll: flash.any? ? :reset : :preserve %>
 
 <h1>Find cinemas</h1>
 
@@ -38,9 +40,9 @@
 
 <% if @cinemas.present? %>
   <h2>Cinemas within <%= pluralize(@radius, "mile") %> of <%= @location.label %></h2>
-  <ul>
+  <%= tag.ul data: { controller: "hold-place", action: "submit->hold-place#choose turbo:before-render@document->hold-place#measure turbo:morph@document->hold-place#restore" } do %>
     <% @cinemas.each do |cinema| %>
-      <li data-cinema>
+      <li id="<%= dom_id(cinema) %>" data-cinema>
         <span data-name><%= cinema.name %></span>
         <%= number_with_precision(cinema.distance_miles, precision: 1) %> mi
         <% if @followed.include?(cinema) %>
@@ -50,5 +52,5 @@
         <% end %>
       </li>
     <% end %>
-  </ul>
+  <% end %>
 <% end %>

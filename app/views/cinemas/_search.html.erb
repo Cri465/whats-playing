@@ -23,6 +23,6 @@
   <p data-location-target="problem" role="status"></p>
   <% if map %>
     <p>Or click the map to choose a point.</p>
-    <%= tag.div style: "height: 400px", data: { controller: "map", map_latitude_value: location&.latitude, map_longitude_value: location&.longitude } %>
+    <%= tag.div style: "height: 400px", data: { controller: "map", action: "turbo:before-morph-element->map#keep", map_latitude_value: location&.latitude, map_longitude_value: location&.longitude } %>
   <% end %>
 <% end %>

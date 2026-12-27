@@ -31,6 +31,11 @@ export default class extends Controller {
     })
   }
 
+  // Leaves the map alone when the page is updated in place, as Leaflet drew it.
+  keep(event) {
+    if (event.target === this.element) event.preventDefault()
+  }
+
   disconnect() {
     this.map?.remove()
     this.map = null
