@@ -1,0 +1,137 @@
+require "application_system_test_case"
+
+class FilmDaysTest < ApplicationSystemTestCase
+  TIMES = { "Today" => "19:00", "Wed 2" => "20:00", "Sat 5 Jun" => "21:00" }
+
+  setup do
+    show film, 6, 1, 19
+    show film, 6, 2, 20
+    show film, 6, 5, 21
+  end
+
+  # Not in the test itself, or a failure's screenshot would be of the full-size page.
+  teardown { page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride") }
+
+  def film = films(:vertigo)
+
+  def path_for(day) = days_film_path(film, day: day)
+
+  # Opens the film's times on All films, where they show its first day.
+  def open_panel
+    visit films_path
+    assert_selector "a[aria-expanded=false]", text: "Vertigo"
+    click_link "Vertigo"
+    assert_day "Today"
+  end
+
+  def assert_marked(day)
+    within "nav[aria-label=Days]" do
+      assert_selector "a[aria-current=true]", count: 1
+      assert_selector "a[aria-current=true]", exact_text: day
+    end
+  end
+
+  # The day is marked, and its times and no others are shown, not faded.
+  def assert_day(day)
+    assert_marked day
+    assert_text TIMES[day]
+    TIMES.except(day).each_value { |time| assert_no_text time }
+    assert_no_selector ".film-day[aria-busy=true]"
+  end
+
+  # The day is marked, and the times of the one before are faded until its own come.
+  def assert_waiting(day, showing:)
+    assert_marked day
+    assert_selector ".film-day[aria-busy=true]", text: TIMES[showing]
+  end
+
+  # The words for screen readers, which are hidden from sight. If a day changes the
+  # address, it does so at the same moment.
+  def assert_read_out(words)
+    assert_selector "[aria-live=polite]", visible: :all, exact_text: words
+  end
+
+  # A held reply shows nothing new, so this looks for the request at the server.
+  def wait_until_asked_for(path)
+    page.document.synchronize do
+      raise Capybara::ExpectationNotMet, "#{path} wasn't asked for" if Replies.requests.exclude?(path)
+    end
+  end
+
+  # A headless window can't be made this narrow.
+  def use_phone_screen
+    page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: 390, height: 844, deviceScaleFactor: 1, mobile: false)
+  end
+
+  test "picking a day on All films shows its times and marks it, and the address stays" do
+    open_panel
+    click_link "Wed 2"
+
+    assert_day "Wed 2"
+    assert_read_out "Wednesday 2 June"
+    assert_current_path films_path
+  end
+
+  test "the last day picked is shown, even if one picked before is answered later" do
+    open_panel
+    execute_script <<~JS
+      window.daysShown = []
+      addEventListener("turbo:frame-render", ({ target }) => daysShown.push(target.querySelector("h3").textContent))
+    JS
+    Replies.hold(path_for("2027-06-02"))
+    click_link "Wed 2"
+    wait_until_asked_for path_for("2027-06-02")
+    click_link "Sat 5 Jun"
+    assert_day "Sat 5 Jun"
+
+    Replies.release
+    page.server.wait_for_pending_requests
+    # Asked for after Wednesday was answered, so once this shows, Wednesday would have.
+    click_link "Today"
+    assert_day "Today"
+    assert_equal [ "Saturday 5 June", "Today" ], evaluate_script("window.daysShown")
+  end
+
+  test "a day picked as another is being put in place still comes" do
+    open_panel
+    Replies.hold(path_for("2027-06-05"))
+    # Turbo says this once it has all of Wednesday's times, just before they show.
+    execute_script <<~JS, find_link("Sat 5 Jun")
+      const saturday = arguments[0]
+      addEventListener("turbo:before-frame-render", () => saturday.click(), { once: true })
+    JS
+    click_link "Wed 2"
+    assert_waiting "Sat 5 Jun", showing: "Wed 2"
+
+    Replies.release
+    assert_day "Sat 5 Jun"
+  end
+
+  test "shutting the times while a day is loading, then opening them, shows the first day" do
+    open_panel
+    Replies.hold(path_for("2027-06-02"))
+    click_link "Wed 2"
+    assert_waiting "Wed 2", showing: "Today"
+
+    click_button "Close"
+    assert_no_text TIMES["Today"]
+    click_link "Vertigo"
+    assert_day "Today"
+  end
+
+  test "a new day is read out to screen readers" do
+    open_panel
+    click_link "Wed 2"
+
+    assert_read_out "Wednesday 2 June"
+  end
+
+  test "on a phone, a day can be picked" do
+    use_phone_screen
+    open_panel
+    assert_equal 390, evaluate_script("window.innerWidth")
+    click_link "Sat 5 Jun"
+
+    assert_day "Sat 5 Jun"
+  end
+end
