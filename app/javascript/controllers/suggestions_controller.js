@@ -28,12 +28,8 @@ export default class extends Controller {
     const { signal } = this.request
     let options = ""
     try {
-      const response = await fetch(`${this.urlValue}?${new URLSearchParams({ q: text })}`, {
-        // Marked as from a script, which nothing depends on: places need no account.
-        headers: { "X-Requested-With": "XMLHttpRequest" },
-        signal
-      })
-      if (response.ok && !response.redirected) options = await response.text()
+      const response = await fetch(`${this.urlValue}?${new URLSearchParams({ q: text })}`, { signal })
+      if (response.ok) options = await response.text()
     } catch {
       // Cancelled, or the network failed.
     }

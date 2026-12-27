@@ -139,10 +139,9 @@ export default class extends Controller {
     this.dayTarget.setAttribute("aria-busy", "true")
   }
 
-  // Whether a reply is for the day picked last. One sent on from elsewhere no longer
-  // says which day it was for, so it counts for any.
+  // Whether a reply is for the day picked last.
   isAwaited({ response }) {
-    return this.waiting && (response.redirected || response.url === this.waiting.href)
+    return this.waiting && response.url === this.waiting.href
   }
 
   get shownLink() {
