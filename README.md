@@ -45,9 +45,10 @@ The seeds can be run again at any time without duplicating anything.
 Rake tasks with brackets are quoted because zsh treats unquoted `[...]` as a glob and fails with "no matches found".
 
 ```sh
-bin/rails test              # the test suite
+bin/rails test              # the test suite, without the browser tests
+bin/rails test:system       # the browser tests (see "Browser tests")
 bin/rubocop                 # style
-bin/ci                      # setup, style, audits, Brakeman, tests and seeds
+bin/ci                      # setup, style, audits, Brakeman, seeds and all the tests
 bin/rails scrape:all        # import every active chain, one line each
 bin/rails 'scrape:all[vue]'   # import just the chains named (comma-separated slugs)
 bin/rails scrape:due        # import the cinemas due for a refresh, one line per chain
@@ -129,6 +130,37 @@ part way down, and Back would lose your place. That uses parts of Turbo that are
 documented and no test covers, so check it whenever Turbo is upgraded: swap a day,
 scroll down, go to another page (it should open at the top), then go Back (same place,
 same day).
+
+## Browser tests
+
+`bin/rails test:system` runs the tests in `test/system/` in headless Chrome. They
+are for what the films pages' JavaScript does, which `bin/rails test` can't check.
+GitHub runs them as a separate job, and keeps screenshots of any that fail; here those
+go in `tmp/screenshots`.
+
+Selenium uses the Chrome you have, or else downloads one to `~/.cache/selenium` the
+first time, along with its driver.
+
+To add one, make a `test/system/*_test.rb` that requires `application_system_test_case`
+and inherits from `ApplicationSystemTestCase`. Each test starts signed in as Sam, who
+follows ODEON Hull, at noon on 1 June 2027 with nothing showing.
+`show(films(:vertigo), 6, 2)` adds a showing there on 2 June at 19:00. Chrome can
+reach only the test server.
+
+Don't sleep to wait for something: Capybara's assertions wait by themselves, and
+`Replies` controls when and how the server answers.
+
+```ruby
+Replies.hold(%r{/films/\d+})       # keep these waiting, for up to 10 seconds
+Replies.release                    # let them go
+Replies.fail("/films", status: 500)
+Replies.cut_off("/films")          # drop the connection half way through
+Replies.clear("/films")            # back to normal
+Replies.requests                   # every path asked for so far, assets too
+```
+
+A String must be the whole path with its query; a Regexp can match any part. All of it
+is reset after each test.
 
 ## Structure
 
