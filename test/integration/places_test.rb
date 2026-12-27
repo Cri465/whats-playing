@@ -1,6 +1,8 @@
 require "test_helper"
 
 class PlacesTest < ActionDispatch::IntegrationTest
+  include ActiveJob::TestHelper
+
   def options = css_select("li[role=option]")
 
   test "typed text gets the matching places as list options, without a page around them" do
@@ -38,5 +40,40 @@ class PlacesTest < ActionDispatch::IntegrationTest
     log = logged { get "/places?q=hull" }
     assert_includes log, "/places"
     assert_no_match(/hull/i, log)
+  end
+
+  # One arriving after signing out would bring back the account's session, and after
+  # signing up or in the guest's cookie.
+  test "a reply sets no cookies and saves no visit for a guest, but the next page does" do
+    post cinema_follow_path(cinemas(:vue_leeds))
+    guest = viewer
+    suggests_without_a_visit
+
+    assert_enqueued_with(job: Showings::RefreshCinemaJob) { get "/cinemas" }
+    assert_equal guest, viewer
+    assert_equal Time.current, guest.reload.last_visited_at
+    assert_match(/^guest=/, Array(response.headers["Set-Cookie"]).join("\n"))
+  end
+
+  test "a reply sets no cookies and saves no visit for an account, but the next page does" do
+    users(:jo).follow(cinemas(:vue_leeds))
+    sign_in users(:jo)
+    suggests_without_a_visit
+
+    assert_enqueued_with(job: Showings::RefreshCinemaJob) { get "/cinemas" }
+    assert_equal users(:jo), viewer
+    assert_equal Time.current.to_i, session[:refreshed_at]
+  end
+
+  # Asks for places 31 minutes after a page, with a stale cinema followed.
+  def suggests_without_a_visit
+    get "/cinemas"
+    freeze_time
+    travel 31.minutes
+    Cinema.update_all(refresh_attempted_at: nil)
+
+    assert_no_enqueued_jobs { get "/places", params: { q: "hul" } }
+    assert_equal [ "Kingston upon Hull, England" ], options.map { |option| option["data-place"] }
+    assert_nil response.headers["Set-Cookie"]
   end
 end
