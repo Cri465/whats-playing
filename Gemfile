@@ -41,7 +41,7 @@ gem "thruster", require: false
 gem "devise", "~> 5.0"
 
 # HTTP client for the TMDB API, postcodes.io and GeoNames
-gem "faraday", "~> 2.0"
+gem "faraday", "~> 2.17"
 
 # Opens the GeoNames download
 gem "rubyzip", "~> 3.0", require: "zip"
