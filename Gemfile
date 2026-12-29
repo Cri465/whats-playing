@@ -80,4 +80,4 @@ group :test do
   gem "selenium-webdriver"
 end
 
-gem "webmock", "~> 5.1", group: :test, require: false
+gem "webmock", "~> 6.0", group: :test, require: false
